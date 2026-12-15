@@ -2,6 +2,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'island-age-campaign-v2';
+const DISPLAY_MODE_KEY = 'island-age-display-mode';
+let displayMode = localStorage.getItem(DISPLAY_MODE_KEY) || (window.matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v) => Math.floor(v).toLocaleString('en-GB');
 const totalAssigned = (a) => Object.values(a).reduce((n, v) => n + v, 0);
@@ -47,6 +49,14 @@ const buildings = [
   {id:'tower',name:'Watchtower',icon:'ðŸ—¼',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
 ];
 
+function setDisplayMode(mode, persist=true){
+ if(!['desktop','mobile'].includes(mode))return;
+ displayMode=mode;document.body.classList.toggle('mode-mobile',mode==='mobile');document.body.classList.toggle('mode-desktop',mode==='desktop');
+ document.querySelectorAll('.mode-choice').forEach(b=>b.classList.toggle('selected',b.id.endsWith(mode)));
+ if(persist)localStorage.setItem(DISPLAY_MODE_KEY,mode);
+ $('left-panel').classList.remove('mobile-open');$('right-panel').classList.remove('mobile-open');
+ resize3D();
+}
 function freshState(){
   return {
     version:2,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
@@ -392,6 +402,10 @@ function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'â–
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
  document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
+ $('choose-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
+ $('choose-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
+ $('menu-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
+ $('menu-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
  $('new-game').addEventListener('click',newCampaign);$('continue-game').addEventListener('click',continueSaved);
  $('pause-btn').addEventListener('click',()=>setPaused(!S.paused));$('save-btn').addEventListener('click',()=>saveGame(true));$('menu-btn').addEventListener('click',()=>$('menu-screen').classList.remove('hidden'));
  $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
@@ -405,5 +419,5 @@ function wireUI(){
  document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen'].forEach(id=>$(id).classList.add('hidden'));}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});
 }
-init3D();wireUI();renderAll();renderEvents();
+setDisplayMode(displayMode,false);init3D();wireUI();renderAll();renderEvents();
 if(localStorage.getItem(SAVE_KEY))$('continue-game').textContent='Continue saved game';
