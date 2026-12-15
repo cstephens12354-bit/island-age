@@ -65,6 +65,8 @@ let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dra
 let orbit=0,zoom=1.0;
 const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColour=0xe2c078;
 const mats={};
+const battleVisuals=[];
+let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function box(parent,x,y,z,w,h,d,material){return mesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);}
@@ -75,7 +77,7 @@ function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
 function init3D(){
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1c24);scene.fog=new THREE.Fog(0x0a1c24,33,65);
-  const aspect=window.innerWidth/window.innerHeight;camera=new THREE.OrthographicCamera(-17*aspect,17*aspect,17,-17,.1,120);camera.position.set(21,27,24);camera.lookAt(0,0,0);
+  const aspect=window.innerWidth/window.innerHeight;camera=new THREE.OrthographicCamera(-16,16,16/aspect,-16/aspect,.1,120);camera.position.set(21,27,24);camera.lookAt(0,0,0);
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('world').appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xd9eee7,0x58674e,2.05));const sun=new THREE.DirectionalLight(0xffe0ac,3.1);sun.position.set(-11,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
   world=new THREE.Group();scene.add(world);
@@ -91,7 +93,7 @@ function init3D(){
   canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.65,1.8);camera.zoom=zoom;camera.updateProjectionMatrix();},{passive:false});
   window.addEventListener('resize',resize3D);
-  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
+  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
 function createRegionVisual(i){
   const r=S.regions[i],angle=i*Math.PI/4-Math.PI/2,x=Math.cos(angle)*7.05,z=Math.sin(angle)*7.05;
@@ -113,7 +115,7 @@ function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+r.owner,ownerColour(r.owner));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+r.owner,ownerColour(r.owner));const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=i===S.selected;}
   rebuildRegionDecor(i);
 }
-function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-17*aspect;camera.right=17*aspect;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);}
+function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-16;camera.right=16;camera.top=16/aspect;camera.bottom=-16/aspect;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);}
 function onPointerDown(e){if(e.button!==0)return;dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}
 function onPointerMove(e){if(!dragging||!dragStart)return;const dx=e.clientX-dragStart.px,dy=e.clientY-dragStart.py;if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>5)dragMoved=true;orbit+=dx*.006;dragStart.px=e.clientX;dragStart.py=e.clientY;}
 function onPointerUp(e){if(!dragging)return;dragging=false;if(dragMoved)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(regionMeshes.filter(Boolean),false);if(hits.length){const index=hits[0].object.userData.regionIndex;if(Number.isInteger(index))selectRegion(index);}}
@@ -129,38 +131,63 @@ function spend(cost){if(!canAfford(cost))return false;Object.entries(cost).forEa
 function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
 function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7;}
 function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
+function regionWorldPoint(index){const angle=index*Math.PI/4-Math.PI/2;return new THREE.Vector3(Math.cos(angle)*7.05,1.28,Math.sin(angle)*7.05);}
+function makeBattleSoldier(parent,x,z,colour){
+ const unit=new THREE.Group();
+ const body=mesh(unit,new THREE.CylinderGeometry(.12,.16,.42,7),mat('soldierBody'+colour,colour),0,.25,0);
+ const head=mesh(unit,new THREE.SphereGeometry(.12,8,7),mat('soldierHead'+colour,0xd6b18b),0,.53,0);
+ mesh(unit,new THREE.BoxGeometry(.22,.25,.07),mat('soldierShield'+colour,colour===0x4d91bd?0x8eb7c8:0xc16d59),.17,.25,.03);
+ unit.position.set(x,0,z);parent.add(unit);return unit;
+}
+function animateBattle(source,target,attacker,complete){
+ const from=regionWorldPoint(source),to=regionWorldPoint(target);
+ const attackColour=attacker==='player'?0x4d91bd:0xb94e43;
+ const defendColour=attacker==='player'?0xb94e43:0x4d91bd;
+ const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
+ for(let i=0;i<5;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-.5)*.42;makeBattleSoldier(attackGroup,x,z,attackColour);}
+ for(let i=0;i<4;i++){const x=(i%2-.5)*.42,z=(Math.floor(i/2)-.5)*.42;makeBattleSoldier(defendGroup,x,z,defendColour);}
+ attackGroup.position.copy(from);defendGroup.position.copy(to);
+ battleVisuals.push({attackGroup,defendGroup,from,to,elapsed:0,duration:2.6,complete});
+}
+function updateBattleVisuals(dt){
+ for(let i=battleVisuals.length-1;i>=0;i--){
+  const b=battleVisuals[i];b.elapsed+=dt;const t=clamp(b.elapsed/b.duration,0,1);
+  const approach=Math.min(1,t*1.55);b.attackGroup.position.lerpVectors(b.from,b.to,approach);
+  b.attackGroup.position.y=1.28+Math.sin(t*22)*.07;
+  b.defendGroup.position.y=1.28+Math.sin(t*25+1)*.09;
+  b.attackGroup.rotation.y=Math.sin(t*28)*.2;b.defendGroup.rotation.y=-Math.sin(t*25)*.2;
+  if(t>=1){world.remove(b.attackGroup);world.remove(b.defendGroup);battleVisuals.splice(i,1);b.complete();}
+ }
+}
 function startCombat(source,target,attacker){
-  const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
-  const defender=to.owner;
-  const attack=attackPower(troops,attacker,from)+(Math.random()*3.5);
-  const defence=getRegionDefence(to,defender)+(Math.random()*2.5);
-  const win=attack>=defence;
-  const attackerLosses=win
-    ?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1))
-    :clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
-  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
+ if(battleInProgress)return false;
+ const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
+ battleInProgress=true;
+ const defender=to.owner;
+ const attack=attackPower(troops,attacker,from)+(Math.random()*3.5);
+ const defence=getRegionDefence(to,defender)+(Math.random()*2.5);
+ const win=attack>=defence;
+ const attackerLosses=win
+  ?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1))
+  :clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
+ const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
+ toast('⚔️ Armies are marching to '+to.name+'!');
+ animateBattle(source,target,attacker,()=>{
   from.garrison=Math.max(1,from.garrison-troops);
-  if(isPlayer){
-    S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);
-    if(defender==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);
-  }else{
-    S.enemy.army=Math.max(0,S.enemy.army-attackerLosses);
-    if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);
-  }
+  if(isPlayer){S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);if(defender==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);}
+  else{S.enemy.army=Math.max(0,S.enemy.army-attackerLosses);if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
   if(win){
-    to.owner=attacker;
-    to.garrison=Math.max(1,troops-attackerLosses);
-    to.defence=attacker==='player'?0:1;
-    if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}
-    else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}
+   to.owner=attacker;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;
+   if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}
+   else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}
   }else{
-    // Survivors fall back to their starting sector; defenders keep the ground.
-    from.garrison+=troops-attackerLosses;
-    to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);
-    if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
-    else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}
+   from.garrison+=troops-attackerLosses;to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);
+   if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
+   else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}
   }
-  syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);return win;
+  battleInProgress=false;syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
+ });
+ return win;
 }
 function claimRegion(index,owner='player'){
   const r=S.regions[index];const source=transferSource(index,owner);if(source<0)return false;
@@ -169,7 +196,7 @@ function claimRegion(index,owner='player'){
   syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
 }
 function reinforceRegion(index){const target=S.regions[index];const source=findAdjacentOwner(index,'player').map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];if(!source){toast('No spare neighbouring troops available.');return;}const amount=source.g-1;S.regions[source.i].garrison-=amount;target.garrison+=amount;syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);}
-function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=8)return;S.selected=i;S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
+function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=8)return;S.selected=i;if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim region';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' troops';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
@@ -329,6 +356,8 @@ function wireUI(){
  $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
  $('menu-new').addEventListener('click',()=>{if(confirm('Start a new campaign? Export your current save first if you want to keep it.'))newCampaign();});
  $('next-year').addEventListener('click',()=>{if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
+ $('mobile-manage').addEventListener('click',()=>{const p=$('left-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('right-panel').classList.remove('mobile-open');});
+ $('mobile-sector').addEventListener('click',()=>{const p=$('right-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('left-panel').classList.remove('mobile-open');});
  $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
  $('help-btn').addEventListener('click',()=>$('help-screen').classList.remove('hidden'));$('help-close').addEventListener('click',()=>$('help-screen').classList.add('hidden'));
  $('message-ok').addEventListener('click',hideChronicle);
