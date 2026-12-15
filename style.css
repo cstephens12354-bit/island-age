@@ -186,3 +186,5 @@ body.mode-desktop .mobile-nav{display:none}
  body.mode-mobile #bottom-bar{left:6px;right:6px;bottom:6px;gap:3px}
  body.mode-mobile .primary,body.mode-mobile .secondary{padding:8px 7px;font-size:10px}
 }
+
+/* Display mode selector rollout deployment refresh. */
