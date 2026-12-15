@@ -78,6 +78,8 @@ const mats={};
 const battleVisuals=[];
 let workerAnimations=[];
 const flagAnimations=[];
+const waterWaves=[],weatherClouds=[],windmillAnimations=[],animalAnimations=[];
+let weatherParticles=null;
 let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -118,6 +120,21 @@ function addTower(parent,x,z,scale=1,colour=0x8d9b86){
  g.position.set(x,.34,z);parent.add(g);return g;
 }
 function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;flagAnimations.push({flag,baseY:flag.rotation.y,phase:flagAnimations.length*.8});}
+function addWindmill(parent,x,z,scale=1){
+ const g=new THREE.Group(),wood=mat('windmillWood',0x75553b);
+ mesh(g,new THREE.CylinderGeometry(.22*scale,.38*scale,1.2*scale,8),mat('windmillStone',0xb6aa8c),0,.6*scale,0);
+ mesh(g,new THREE.ConeGeometry(.34*scale,.42*scale,8),mat('windmillRoof',0x875b45),0,1.38*scale,0);
+ const sails=new THREE.Group();sails.position.set(0,1.25*scale,.32*scale);
+ for(let k=0;k<4;k++){const sail=box(sails,0,.43*scale,0,.12*scale,.82*scale,.045*scale,mat('windmillSail',0xe5d8b8));sail.rotation.z=k*Math.PI/2;}
+ g.add(sails);g.position.set(x,.34,z);parent.add(g);windmillAnimations.push({sails,phase:windmillAnimations.length*.7});return g;
+}
+function addFarmAnimal(parent,x,z,scale=1,kind='sheep'){
+ const g=new THREE.Group(),coat=mat('animal'+kind,kind==='sheep'?0xe4dfd0:0x8a6046),dark=mat('animalFeet',0x51483d);
+ const body=mesh(g,new THREE.SphereGeometry(.22*scale,9,7),coat,0,.25*scale,0);body.scale.set(1.35,.8,.8);
+ mesh(g,new THREE.SphereGeometry(.12*scale,8,6),coat,.22*scale,.34*scale,.02);
+ for(const dx of [-.13,.13])for(const dz of [-.11,.11])mesh(g,new THREE.CylinderGeometry(.025*scale,.03*scale,.18*scale,5),dark,dx*scale,.09*scale,dz*scale);
+ g.position.set(x,.34,z);parent.add(g);animalAnimations.push({group:g,phase:animalAnimations.length*.9});
+}
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
 function createVillagers(index){
  const region=regionGroups[index];if(!region)return;
@@ -125,29 +142,37 @@ function createVillagers(index){
  const owner=S.regions[index].owner;if(owner==='neutral'){workerAnimations=workerAnimations.filter(w=>w.region!==index);return;}
  workerAnimations=workerAnimations.filter(w=>w.region!==index);
  const group=new THREE.Group();group.name='villagers';region.add(group);
- const count=owner==='player'?Math.max(3,Math.min(8,Math.ceil(S.population/5))):Math.max(3,Math.min(6,Math.ceil((S.regions[index].garrison||2)/2)));
- const tunic=mat('villagerTunic'+owner,owner==='player'?0x668cba:0xa85a4e);
+ const count=owner==='player'?Math.max(4,Math.min(10,Math.ceil(S.population/4))):Math.max(4,Math.min(8,Math.ceil((S.regions[index].garrison||2)/2)));
+ const tunic=mat('villagerTunic'+owner,owner==='player'?0x668cba:0xa95649);
  const skin=mat('villagerSkin',0xd7ad83),trousers=mat('villagerTrousers',0x514b42),toolMat=mat('villagerTool',0x8a7657);
+ const jobs=['farmers','woodcutters','miners','researchers','builders','soldiers'];
  for(let n=0;n<count;n++){
-  const person=new THREE.Group();
+  const role=owner==='enemy'?'soldiers':jobs[n%jobs.length],person=new THREE.Group();
   mesh(person,new THREE.CylinderGeometry(.095,.12,.27,7),tunic,0,.28,0);
   mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
-  const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0);
-  const legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
-  const armL=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,-.13,.29,0);
-  const armR=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);
+  if(role==='soldiers')mesh(person,new THREE.ConeGeometry(.105,.13,7),mat('workerHelmet'+owner,owner==='player'?0x9aaeb9:0x9c765d),0,.61,0);
+  const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0),legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
+  const armL=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,-.13,.29,0),armR=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);
   armL.rotation.z=.45;armR.rotation.z=-.45;
-  if(n%3===1){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.32,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.16,.035,.04),toolMat,.27,.52,0);}
+  if(role==='woodcutters'){const axe=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);axe.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.17,.09,.045),mat('axeHead',0x9ca7a8),.27,.52,0);}
+  else if(role==='miners'){const pick=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);pick.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.22,.035,.045),mat('pickHead',0x9ca7a8),.27,.52,0);}
+  else if(role==='farmers')mesh(person,new THREE.BoxGeometry(.18,.12,.13),mat('harvestBasket',0xb18b55),.19,.34,0);
+  else if(role==='researchers')mesh(person,new THREE.BoxGeometry(.2,.14,.035),mat('researchBook',0x8c654a),.18,.34,.03);
+  else if(role==='builders')mesh(person,new THREE.BoxGeometry(.18,.1,.12),mat('builderToolbox',0x9b7952),.19,.34,0);
+  else if(role==='soldiers')mesh(person,new THREE.BoxGeometry(.2,.25,.07),mat('workerShield'+owner,owner==='player'?0x8eb7c8:0xc16d59),.17,.25,.03);
   group.add(person);
-  const workType=S.regions[index].resource||'food';
-  const stationX=workType==='wood'?-.82:workType==='stone'?.82:workType==='iron'?.82:-.82;
-  const stationZ=workType==='wood'?-.62:workType==='stone'?.62:workType==='iron'?-.62:.62;
-  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,workType,stationX:stationX+(n%2)*.22,stationZ:stationZ+Math.floor(n/2)*.16});
+  const station={farmers:[-.82,.62],woodcutters:[-1.05,-.48],miners:[.92,-.55],researchers:[.1,-1.05],builders:[.95,.72],soldiers:[-.15,.95]}[role];
+  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,role,stationX:station[0]+(n%2)*.22,stationZ:station[1]+Math.floor(n/2)*.16});
  }
 }
 function updateVillagers(dt){
  const clock=performance.now()*.001;
  for(const f of flagAnimations){f.flag.rotation.y=f.baseY+Math.sin(clock*2.1+f.phase)*.18;f.flag.rotation.z=Math.sin(clock*2.8+f.phase)*.045;}
+ for(const w of windmillAnimations)w.sails.rotation.z=clock*1.1+w.phase;
+ for(const a of animalAnimations){a.group.rotation.y=Math.sin(clock*.8+a.phase)*.12;a.group.position.x+=Math.sin(clock*.5+a.phase)*.0007;}
+ for(const w of waterWaves){w.mesh.scale.setScalar(1+Math.sin(clock*.55+w.phase)*.018);w.mesh.material.opacity=.12+((Math.sin(clock*.7+w.phase)+1)*.055);}
+ for(const c of weatherClouds){c.cloud.position.x+=c.speed*.0015;if(c.cloud.position.x>25)c.cloud.position.x=-25;}
+ if(weatherParticles){const p=weatherParticles.geometry.attributes.position.array,rain=(Math.sin(clock*.12)+.35)>0.82;weatherParticles.material.opacity=rain?.28:0;for(let i=0;i<p.length;i+=3){p[i+1]-=rain?.16:.015;if(p[i+1]<0){p[i+1]=18+Math.random()*5;p[i]=(Math.random()-.5)*36;p[i+2]=(Math.random()-.5)*36;}}weatherParticles.geometry.attributes.position.needsUpdate=true;}
  for(const w of workerAnimations){
   const t=performance.now()*.001*w.speed+w.phase;
   const workCycle=t*.72+w.phase,step=Math.sin(workCycle*2.2);
@@ -169,6 +194,13 @@ function init3D(){
   mesh(world,new THREE.CylinderGeometry(12.45,12.55,.42,48),mat('islandgrass',0x78915b),0,.72,0);
   // Layered shoreline, worn paths and natural ground cover give the island a less board-game-like silhouette.
   const shore=mesh(world,new THREE.TorusGeometry(12.36,.13,7,96),mat('shoreline',0xc4b58a),0,.96,0);shore.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){const wave=mesh(world,new THREE.TorusGeometry(13.8+i*1.5,.025,4,96),new THREE.MeshStandardMaterial({color:0x8fc4c4,transparent:true,opacity:.15,roughness:.3}),0,-1.35+i*.015,0);wave.rotation.x=Math.PI/2;waterWaves.push({mesh:wave,phase:i*1.3});}
+  const weather=new THREE.Group();weather.name='weather';scene.add(weather);
+  for(let i=0;i<6;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=mesh(cloud,new THREE.SphereGeometry(1.05+(j%2)*.25,9,7),new THREE.MeshStandardMaterial({color:0xd6e1df,transparent:true,opacity:.14,roughness:1}),j*.75,.1+(j%2)*.2,0);puff.scale.set(1.2,.35,.65);}cloud.position.set(-22+i*9,13+(i%3)*1.4,-18+(i%4)*10);weather.add(cloud);weatherClouds.push({cloud,speed:.35+(i%3)*.08});}
+  const dropCount=displayMode==='mobile'?90:180,dropPositions=new Float32Array(dropCount*3);
+  for(let i=0;i<dropCount;i++){dropPositions[i*3]=(Math.random()-.5)*36;dropPositions[i*3+1]=Math.random()*18+2;dropPositions[i*3+2]=(Math.random()-.5)*36;}
+  const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
+  weatherParticles=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9d4dc,size:.045,transparent:true,opacity:0,depthWrite:false}));weather.add(weatherParticles);
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4-Math.PI/2,mid=4.35;
    const path=box(world,Math.cos(a)*mid,1.005,Math.sin(a)*mid,.42,.055,2.35,mat('dirtpath',0xb29a6d));
@@ -203,7 +235,16 @@ function createRegionVisual(i){
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress')addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,type==='tower'?0x8c9c8d:type==='fortress'?0x92958b:0x9a795c);else if(type==='farm'){box(group,x,.37,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.47,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress'){
+   const age=S.age||1,stone=age>=4?0xb8b8ae:age>=3?0x92958b:age>=2?0x9a795c:0x8c9c8d;
+   addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,stone);
+   if(age>=3&&type==='fortress')addFlag(group,x+.2,z+.2,0xd6b56d);
+  }else if(type==='farm'){
+   const age=S.age||1;box(group,x,.37,z,.82,.08,.62,mat('farmplot',age>=3?0x8b794d:0xa58d55));
+   for(let k=0;k<4;k++){const rowZ=z-.2+k*.13;for(let j=0;j<3;j++){const crop=box(group,x-.25+j*.22,.47,rowZ,.045,.16+(j%2)*.05,.035,mat('cropAge'+age,age>=4?0x91a95b:age>=2?0xa4ae59:0x9caf5d));crop.rotation.z=(j%2?-.12:.12);}}
+   addFarmAnimal(group,x-.53,z+.42,.72,'sheep');addFarmAnimal(group,x+.52,z+.4,.72,'cow');
+   if(age>=2)addWindmill(group,x+.58,z-.45,.68);
+  }else if(type==='house')addHouse(group,x,z,.7,S.age>=3?0x665c55:S.age>=2?0x8a6848:0x985a47);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
   if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54,.34);}
   // Small ground details scale with the region and keep unbuilt land from looking empty.
   for(let k=0;k<7;k++){
@@ -233,22 +274,27 @@ function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k
 function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7;}
 function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
 function regionWorldPoint(index){const angle=index*Math.PI/4-Math.PI/2;return new THREE.Vector3(Math.cos(angle)*7.05,1.28,Math.sin(angle)*7.05);}
-function makeBattleSoldier(parent,x,z,colour){
- const unit=new THREE.Group();
- const body=mesh(unit,new THREE.CylinderGeometry(.12,.16,.42,7),mat('soldierBody'+colour,colour),0,.25,0);
- const head=mesh(unit,new THREE.SphereGeometry(.12,8,7),mat('soldierHead'+colour,0xd6b18b),0,.53,0);
+function makeBattleSoldier(parent,x,z,colour,index=0){
+ const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
+ mesh(unit,new THREE.CylinderGeometry(.12,.16,.42,7),mat('soldierBody'+colour,colour),0,.25,0);
+ mesh(unit,new THREE.SphereGeometry(.12,8,7),mat('soldierHead'+colour,0xd6b18b),0,.53,0);
+ mesh(unit,new THREE.SphereGeometry(.13,8,6),metal,0,.63,0).scale.set(1,.48,1);
  mesh(unit,new THREE.BoxGeometry(.22,.25,.07),mat('soldierShield'+colour,colour===0x4d91bd?0x8eb7c8:0xc16d59),.17,.25,.03);
- unit.position.set(x,0,z);parent.add(unit);return unit;
+ const spear=mesh(unit,new THREE.CylinderGeometry(.018,.025,.68,5),leather,-.18,.48,-.02);spear.rotation.z=-.12;
+ mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,.88,-.02);
+ const legL=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,-.06,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,.06,.09,0);
+ unit.position.set(x,0,z);parent.add(unit);return {unit,legL,legR,phase:index*.9};
 }
 function animateBattle(source,target,attacker,complete){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0x4d91bd:0xb94e43;
  const defendColour=attacker==='player'?0xb94e43:0x4d91bd;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
- for(let i=0;i<5;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-.5)*.42;makeBattleSoldier(attackGroup,x,z,attackColour);}
- for(let i=0;i<4;i++){const x=(i%2-.5)*.42,z=(Math.floor(i/2)-.5)*.42;makeBattleSoldier(defendGroup,x,z,defendColour);}
+ const attackers=[],defenders=[];
+ for(let i=0;i<7;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-1)*.38;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i));}
+ for(let i=0;i<6;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-.5)*.4;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i));}
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,from,to,elapsed:0,duration:2.6,complete});
+ battleVisuals.push({attackGroup,defendGroup,attackers,defenders,from,to,elapsed:0,duration:3.1,complete});
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
@@ -256,7 +302,7 @@ function updateBattleVisuals(dt){
   const approach=Math.min(1,t*1.55);b.attackGroup.position.lerpVectors(b.from,b.to,approach);
   b.attackGroup.position.y=1.28+Math.sin(t*22)*.07;
   b.defendGroup.position.y=1.28+Math.sin(t*25+1)*.09;
-  b.attackGroup.rotation.y=Math.sin(t*28)*.2;b.defendGroup.rotation.y=-Math.sin(t*25)*.2;
+  b.attackGroup.rotation.y=Math.sin(t*28)*.2;b.defendGroup.rotation.y=-Math.sin(t*25)*.2;for(const soldier of [...b.attackers,...b.defenders]){const stride=Math.sin(b.elapsed*8+soldier.phase);soldier.legL.rotation.x=stride*.45;soldier.legR.rotation.x=-stride*.45;soldier.unit.position.y=Math.abs(stride)*.035;}
   if(t>=1){world.remove(b.attackGroup);world.remove(b.defendGroup);battleVisuals.splice(i,1);b.complete();}
  }
 }
