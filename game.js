@@ -131,15 +131,36 @@ function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;r
 function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
 function startCombat(source,target,attacker){
   const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
-  const a=attackPower(troops,attacker,from)+(Math.random()*3.5),d=getRegionDefence(to,to.owner)+(Math.random()*2.5);
-  const win=a>=d;let losses,defenderLosses;
-  if(win){losses=clamp(Math.floor(troops*(.16+(d/(a+d))*.32)),1,Math.max(1,troops-1));defenderLosses=to.garrison||0;if(isPlayer&&to.owner==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);if(!isPlayer&&to.owner==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
-  else{losses=clamp(Math.ceil(troops*(.36+(d/(a+d))*.28)),1,troops);defenderLosses=Math.max(0,Math.floor(troops*.45));}
-  from.garrison-=troops;
-  if(isPlayer){S.jobs.soldiers-=losses;}else{S.enemy.army-=losses;}
-  if(win){to.owner=attacker;to.garrison=Math.max(1,troops-losses);to.defence=attacker==='player'?0:1;if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}}
-  else{to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+losses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}}
-  from.garrison=Math.max(1,from.garrison);syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);return win;
+  const defender=to.owner;
+  const attack=attackPower(troops,attacker,from)+(Math.random()*3.5);
+  const defence=getRegionDefence(to,defender)+(Math.random()*2.5);
+  const win=attack>=defence;
+  const attackerLosses=win
+    ?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1))
+    :clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
+  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
+  from.garrison=Math.max(1,from.garrison-troops);
+  if(isPlayer){
+    S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);
+    if(defender==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);
+  }else{
+    S.enemy.army=Math.max(0,S.enemy.army-attackerLosses);
+    if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);
+  }
+  if(win){
+    to.owner=attacker;
+    to.garrison=Math.max(1,troops-attackerLosses);
+    to.defence=attacker==='player'?0:1;
+    if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}
+    else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}
+  }else{
+    // Survivors fall back to their starting sector; defenders keep the ground.
+    from.garrison+=troops-attackerLosses;
+    to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);
+    if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
+    else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}
+  }
+  syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);return win;
 }
 function claimRegion(index,owner='player'){
   const r=S.regions[index];const source=transferSource(index,owner);if(source<0)return false;
