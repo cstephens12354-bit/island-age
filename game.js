@@ -3,7 +3,16 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.m
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'island-age-campaign-v2';
 const DISPLAY_MODE_KEY = 'island-age-display-mode';
-let displayMode = localStorage.getItem(DISPLAY_MODE_KEY) || (window.matchMedia('(max-width: 700px)').matches ? 'mobile' : 'desktop');
+// Storage can be unavailable in embedded/private browser contexts. It must never
+// prevent the game interface from starting.
+function safeStorageGet(key) {
+  try { return window.localStorage.getItem(key); } catch (_) { return null; }
+}
+function safeStorageSet(key, value) {
+  try { window.localStorage.setItem(key, value); return true; } catch (_) { return false; }
+}
+const prefersMobile = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 700px)').matches;
+let displayMode = safeStorageGet(DISPLAY_MODE_KEY) || (prefersMobile ? 'mobile' : 'desktop');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v) => Math.floor(v).toLocaleString('en-GB');
 const totalAssigned = (a) => Object.values(a).reduce((n, v) => n + v, 0);
@@ -53,7 +62,7 @@ function setDisplayMode(mode, persist=true){
  if(!['desktop','mobile'].includes(mode))return;
  displayMode=mode;document.body.classList.toggle('mode-mobile',mode==='mobile');document.body.classList.toggle('mode-desktop',mode==='desktop');
  document.querySelectorAll('.mode-choice').forEach(b=>b.classList.toggle('selected',b.id.endsWith(mode)));
- if(persist)localStorage.setItem(DISPLAY_MODE_KEY,mode);
+ if(persist)safeStorageSet(DISPLAY_MODE_KEY,mode);
  $('left-panel').classList.remove('mobile-open');$('right-panel').classList.remove('mobile-open');
  resize3D();
 }
@@ -529,4 +538,4 @@ setDisplayMode(displayMode,false);
 wireUI();
 try{init3D();}catch(error){console.error('Island Age 3D initialisation failed:',error);toast('3D graphics could not start. Try refreshing or using another browser.');}
 renderAll();renderEvents();
-if(localStorage.getItem(SAVE_KEY))$('continue-game').textContent='Continue saved game';
+if(safeStorageGet(SAVE_KEY))$('continue-game').textContent='Continue saved game';
