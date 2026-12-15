@@ -66,6 +66,7 @@ let orbit=0,zoom=1.0;
 const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColour=0xe2c078;
 const mats={};
 const battleVisuals=[];
+const workerAnimations=[];
 let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -75,6 +76,35 @@ function addHouse(parent,x,z,scale=1,roof=0x985a47){const g=new THREE.Group();bo
 function addTower(parent,x,z,scale=1,colour=0x8d9b86){const g=new THREE.Group();mesh(g,new THREE.CylinderGeometry(.25*scale,.34*scale,1.5*scale,8),mat('tower'+colour,colour),0,.75*scale,0);mesh(g,new THREE.CylinderGeometry(.39*scale,.39*scale,.18*scale,8),mat('towercap'+colour,0x6d5141),0,1.47*scale,0);g.position.set(x,.9,z);parent.add(g);}
 function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;}
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
+function createVillagers(index){
+ const region=regionGroups[index];if(!region)return;
+ const old=region.getObjectByName('villagers');if(old)region.remove(old);
+ const owner=S.regions[index].owner;if(owner==='neutral'){workerAnimations=workerAnimations.filter(w=>w.region!==index);return;}
+ workerAnimations=workerAnimations.filter(w=>w.region!==index);
+ const group=new THREE.Group();group.name='villagers';region.add(group);
+ const count=owner==='player'?Math.max(3,Math.min(8,Math.ceil(S.population/5))):Math.max(3,Math.min(6,Math.ceil((S.regions[index].garrison||2)/2)));
+ const tunic=mat('villagerTunic'+owner,owner==='player'?0x668cba:0xa85a4e);
+ const skin=mat('villagerSkin',0xd7ad83),trousers=mat('villagerTrousers',0x514b42),toolMat=mat('villagerTool',0x8a7657);
+ for(let n=0;n<count;n++){
+  const person=new THREE.Group();
+  mesh(person,new THREE.CylinderGeometry(.095,.12,.27,7),tunic,0,.28,0);
+  mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
+  const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0);
+  const legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
+  const arm=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);arm.rotation.z=-.55;
+  if(n%3===1){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.32,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.16,.035,.04),toolMat,.27,.52,0);}
+  group.add(person);
+  workerAnimations.push({region:index,person,legL,legR,phase:n*1.7,speed:.65+(n%3)*.12,radius:1.05+(n%3)*.18});
+ }
+}
+function updateVillagers(dt){
+ for(const w of workerAnimations){
+  const t=performance.now()*.001*w.speed+w.phase;
+  w.person.position.set(Math.cos(t)*w.radius,.39+Math.abs(Math.sin(t*5))*.035,Math.sin(t)*w.radius);
+  w.person.rotation.y=-t+Math.PI/2;
+  w.legL.rotation.x=Math.sin(t*5)*.55;w.legR.rotation.x=-Math.sin(t*5)*.55;
+ }
+}
 function init3D(){
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1c24);scene.fog=new THREE.Fog(0x0a1c24,33,65);
   const aspect=window.innerWidth/window.innerHeight;camera=new THREE.OrthographicCamera(-16,16,16/aspect,-16/aspect,.1,120);camera.position.set(21,27,24);camera.lookAt(0,0,0);
@@ -93,7 +123,7 @@ function init3D(){
   canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.65,1.8);camera.zoom=zoom;camera.updateProjectionMatrix();},{passive:false});
   window.addEventListener('resize',resize3D);
-  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
+  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateVillagers(dt);renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
 function createRegionVisual(i){
   const r=S.regions[i],angle=i*Math.PI/4-Math.PI/2,x=Math.cos(angle)*7.05,z=Math.sin(angle)*7.05;
@@ -103,7 +133,7 @@ function createRegionVisual(i){
   const rim=mesh(group,new THREE.TorusGeometry(2.04,.07,8,32),mat('rim'+i,0xe3c98d),0,.37,0);rim.rotation.x=Math.PI/2;rim.userData.regionIndex=i;rim.visible=i===S.selected;
   const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=1.55;
   addFlag(group,1.25,.55,ownerColour(r.owner));
-  decorGroups[i]=new THREE.Group();group.add(decorGroups[i]);rebuildRegionDecor(i);
+  decorGroups[i]=new THREE.Group();group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);
 }
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
@@ -113,7 +143,7 @@ function rebuildRegionDecor(i){
 }
 function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+r.owner,ownerColour(r.owner));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+r.owner,ownerColour(r.owner));const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=i===S.selected;}
-  rebuildRegionDecor(i);
+  rebuildRegionDecor(i);createVillagers(i);
 }
 function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-16;camera.right=16;camera.top=16/aspect;camera.bottom=-16/aspect;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);}
 function onPointerDown(e){if(e.button!==0)return;dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}
