@@ -66,7 +66,7 @@ let orbit=0,zoom=1.0;
 const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColour=0xe2c078;
 const mats={};
 const battleVisuals=[];
-const workerAnimations=[];
+let workerAnimations=[];
 let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
