@@ -102,7 +102,7 @@ function createRegionVisual(i){
   decorGroups[i]=new THREE.Group();group.add(decorGroups[i]);rebuildRegionDecor(i);
 }
 function rebuildRegionDecor(i){
-  const group=decorGroups[i];if(!group)return;while(group.children.length){const child=group.children.pop();group.remove(child);}
+  const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
   let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks')addTower(group,x,z,type==='tower'?.8:.62,type==='tower'?0x8c9c8d:0x9a795c);else if(type==='farm'){box(group,x,.19,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.28,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.12,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.22,z+.15);}}});
   if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54);}
@@ -131,7 +131,7 @@ function startCombat(source,target,attacker){
   const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
   const a=attackPower(troops,attacker,from)+(Math.random()*3.5),d=getRegionDefence(to,to.owner)+(Math.random()*2.5);
   const win=a>=d;let losses,defenderLosses;
-  if(win){losses=clamp(Math.floor(troops*(.16+(d/(a+d))*.32)),1,Math.max(1,troops-1));defenderLosses=to.garrison||0;}
+  if(win){losses=clamp(Math.floor(troops*(.16+(d/(a+d))*.32)),1,Math.max(1,troops-1));defenderLosses=to.garrison||0;if(isPlayer&&to.owner==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);if(!isPlayer&&to.owner==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
   else{losses=clamp(Math.ceil(troops*(.36+(d/(a+d))*.28)),1,troops);defenderLosses=Math.max(0,Math.floor(troops*.45));}
   from.garrison-=troops;
   if(isPlayer){S.jobs.soldiers-=losses;}else{S.enemy.army-=losses;}
@@ -145,21 +145,22 @@ function claimRegion(index,owner='player'){
   S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
   syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
 }
+function reinforceRegion(index){const target=S.regions[index];const source=findAdjacentOwner(index,'player').map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];if(!source){toast('No spare neighbouring troops available.');return;}const amount=source.g-1;S.regions[source.i].garrison-=amount;target.garrison+=amount;syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=8)return;S.selected=i;S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim region';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' troops';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
-  const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;
+  const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;const support=adj.map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];
   let action='';
   if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two garrisoned soldiers.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
   else if(owner==='enemy')action='<div class="divider"></div><div class="section-label">Military action</div><p class="tiny">'+(src<0?'No neighbouring friendly garrison can reach this sector.':'Launch an assault from '+S.regions[src].name+'. Your force: '+(S.regions[src].garrison-1)+' soldiers. Enemy defence: '+Math.ceil(getRegionDefence(r,'enemy'))+'.')+'</p><button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
-  else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div><button class="secondary" id="sector-build">Open building menu</button>';
+  else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div>'+(support?'<button class="secondary" id="sector-reinforce">Reinforce from '+S.regions[support.i].name+' · '+(support.g-1)+' troops</button>':'')+'<p class="tiny">Move spare soldiers from a neighbouring sector to strengthen this position or prepare an assault.</p><button class="secondary" id="sector-build">Open building menu</button>';
   const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Farmstead',house:'Longhouse',tower:'Watchtower',barracks:'Barracks',sawmill:'Sawmill',quarry:'Quarry',mine:'Iron Mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
   $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
   const claim=$('sector-claim');if(claim)claim.addEventListener('click',()=>{if(claimRegion(S.selected))saveGame(false);else toast('Cannot claim — check resources and neighbouring troops.');});
   const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=transferSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
-  const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
+  const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
 }
 function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();}
 function jobRow(role){const current=S.jobs[role.id]||0,assigned=totalAssigned(S.jobs),canPlus=assigned<S.population;return '<div class="metric"><span>'+role.icon+' '+role.name+'</span><strong>'+current+'</strong></div><div style="display:flex;gap:5px;margin:-3px 0 8px"><button class="secondary" data-job="'+role.id+'" data-delta="-1" '+(current<=0?'disabled':'')+'>−</button><button class="secondary" data-job="'+role.id+'" data-delta="1" '+(!canPlus?'disabled':'')+'>+</button><span class="tiny" style="align-self:center">'+role.desc+'</span></div>';}
@@ -219,12 +220,12 @@ function recruitSoldier(){
 function annualProduction(){
  const b=S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>{for(const [k,v] of Object.entries(r.buildings||{}))sum[k]=(sum[k]||0)+v;return sum;},{});
  const foodMultiplier=S.tech.includes('agriculture')?1.25:1;
- const foodGain=Math.floor(S.jobs.farmers*4.2*foodMultiplier+b.farm*3);
+ const foodGain=Math.floor(S.jobs.farmers*6.3*foodMultiplier+(b.farm||0)*3);
  const woodGain=S.jobs.woodcutters*3+(b.sawmill||0)*2;
  const stoneGain=S.jobs.miners*2+(b.quarry||0)*2;
  const ironGain=Math.floor(S.jobs.miners*.45+(b.mine||0)*1);
  const loreGain=S.jobs.researchers*2+(b.library||0)*2;
- const foodUse=Math.ceil(S.population*1.85);
+ const foodUse=Math.ceil(S.population*1.7);
  S.resources.food=clamp(S.resources.food+foodGain-foodUse,0,9999);
  S.resources.wood=clamp(S.resources.wood+woodGain,0,9999);
  S.resources.stone=clamp(S.resources.stone+stoneGain,0,9999);
@@ -248,6 +249,8 @@ function runEnemyTurn(){
   const choices=[];S.regions.forEach((r,i)=>{if(r.owner==='neutral'&&findAdjacentOwner(i,'enemy').length){const sources=findAdjacentOwner(i,'enemy').filter(j=>S.regions[j].garrison>2);if(sources.length)choices.push({i,source:sources.sort((a,b)=>S.regions[b].garrison-S.regions[a].garrison)[0]});}});
   if(choices.length&&Math.random()<.72){const c=choices.sort((a,b)=>Math.abs(a.i-4)-Math.abs(b.i-4))[0];S.regions[c.source].garrison--;S.regions[c.i].owner='enemy';S.regions[c.i].garrison=1;S.regions[c.i].buildings=S.regions[c.i].buildings||{};syncRegionVisual(c.source);syncRegionVisual(c.i);logEvent('🚩 Iron Crown has occupied '+S.regions[c.i].name+'.','enemy');}
  }
+ // Reinforce forward positions from the nearest friendly sector before an assault.
+ S.regions.forEach((r,i)=>{if(r.owner==='enemy'&&findAdjacentOwner(i,'player').length&&r.garrison<6){const donor=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>2).sort((a,b)=>b.g-a.g)[0];if(donor){const moved=Math.min(2,donor.g-1);S.regions[donor.i].garrison-=moved;r.garrison+=moved;S.regions[donor.i].garrison=Math.max(1,S.regions[donor.i].garrison);}}});
  // Look for an exposed friendly frontier. AI will not throw away its last two defenders.
  const targets=[];S.regions.forEach((r,i)=>{if(r.owner==='player'){const src=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>3).sort((a,b)=>b.g-a.g)[0];if(src)targets.push({target:i,source:src.i});}});
  if(targets.length&&Math.random()<.34){const t=targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'))[0];startCombat(t.source,t.target,'enemy');}
