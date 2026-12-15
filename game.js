@@ -41,13 +41,15 @@ const buildings = [
   {id:'sawmill',name:'Sawmill',icon:'🪚',cost:{wood:22,stone:8},age:1,desc:'Produces 2 extra timber each year.'},
   {id:'quarry',name:'Quarry',icon:'🪨',cost:{wood:16,stone:12},age:1,desc:'Produces 2 extra stone each year.'},
   {id:'mine',name:'Iron Mine',icon:'⛏️',cost:{wood:24,stone:18},age:3,desc:'Produces 1 extra iron each year.'},
-  {id:'barracks',name:'Barracks',icon:'🛡️',cost:{wood:24,stone:18},age:2,desc:'Adds strength to attacks launched from here.'},
+  {id:'barracks',name:'Barracks',icon:'🛡️',cost:{wood:24,stone:18,iron:4},age:2,desc:'Adds strength to attacks launched from here.'},
+  {id:'armoury',name:'Armoury',icon:'⚔️',cost:{wood:28,stone:12,iron:5},age:2,desc:'Adds a strong attack bonus to armies from this sector.'},
+  {id:'fortress',name:'Fortress',icon:'🏰',cost:{wood:30,stone:34,iron:8},age:3,desc:'Adds 6 defence to this sector.'},
   {id:'tower',name:'Watchtower',icon:'🗼',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
 ];
 
 function freshState(){
   return {
-    version:2,year:1,age:1,paused:false,speed:1,tab:'overview',selected:0,
+    version:2,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
     resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
     population:18,housing:24,
     jobs:{farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4},
@@ -104,7 +106,7 @@ function createRegionVisual(i){
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks')addTower(group,x,z,type==='tower'?.8:.62,type==='tower'?0x8c9c8d:0x9a795c);else if(type==='farm'){box(group,x,.19,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.28,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.12,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.22,z+.15);}}});
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress')addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,type==='tower'?0x8c9c8d:type==='fortress'?0x92958b:0x9a795c);else if(type==='farm'){box(group,x,.19,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.28,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.12,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.22,z+.15);}}});
   if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54);}
 }
 function syncRegionVisual(i){
@@ -125,8 +127,8 @@ function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
 function spend(cost){if(!canAfford(cost))return false;Object.entries(cost).forEach(([k,v])=>S.resources[k]-=v);return true;}
 function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
-function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5;}
-function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
+function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7;}
+function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
 function startCombat(source,target,attacker){
   const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
   const a=attackPower(troops,attacker,from)+(Math.random()*3.5),d=getRegionDefence(to,to.owner)+(Math.random()*2.5);
@@ -201,7 +203,7 @@ function buildStructure(id){
  if(S.age<b.age){toast('You need '+ageNames[b.age-1]+' technology.');return;}
  if(!spend(b.cost)){toast('Not enough resources.');return;}
  r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;if(id==='house')S.housing+=6;
- if(id==='tower')r.defence+=1;
+ if(id==='tower')r.defence+=1;if(id==='fortress')r.defence+=6;
  syncRegionVisual(S.selected);logEvent(b.icon+' '+b.name+' completed in '+r.name+'.','good');toast(b.name+' built in '+r.name+'.');renderAll();saveGame(false);
 }
 function researchTech(id){
@@ -214,7 +216,7 @@ function researchTech(id){
 }
 function recruitSoldier(){
  if(S.population<=totalAssigned(S.jobs)){toast('You need an unassigned person to recruit.');return;}
- if(!spend({food:12,wood:3})){toast('Not enough food or timber.');return;}
+ const cost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};if(!spend(cost)){toast('Not enough food, timber or iron.');return;}
  S.jobs.soldiers++;S.regions[0].garrison++;logEvent('🛡️ A new soldier has joined the Hearthland garrison.','good');toast('Soldier recruited.');renderAll();saveGame(false);
 }
 function annualProduction(){
@@ -223,7 +225,7 @@ function annualProduction(){
  const foodGain=Math.floor(S.jobs.farmers*6.3*foodMultiplier+(b.farm||0)*3);
  const woodGain=S.jobs.woodcutters*3+(b.sawmill||0)*2;
  const stoneGain=S.jobs.miners*2+(b.quarry||0)*2;
- const ironGain=Math.floor(S.jobs.miners*.45+(b.mine||0)*1);
+ const ironGain=Math.floor(S.jobs.miners*.8+(b.mine||0)*2);
  const loreGain=S.jobs.researchers*2+(b.library||0)*2;
  const foodUse=Math.ceil(S.population*1.7);
  S.resources.food=clamp(S.resources.food+foodGain-foodUse,0,9999);
@@ -249,6 +251,8 @@ function runEnemyTurn(){
   const choices=[];S.regions.forEach((r,i)=>{if(r.owner==='neutral'&&findAdjacentOwner(i,'enemy').length){const sources=findAdjacentOwner(i,'enemy').filter(j=>S.regions[j].garrison>2);if(sources.length)choices.push({i,source:sources.sort((a,b)=>S.regions[b].garrison-S.regions[a].garrison)[0]});}});
   if(choices.length&&Math.random()<.72){const c=choices.sort((a,b)=>Math.abs(a.i-4)-Math.abs(b.i-4))[0];S.regions[c.source].garrison--;S.regions[c.i].owner='enemy';S.regions[c.i].garrison=1;S.regions[c.i].buildings=S.regions[c.i].buildings||{};syncRegionVisual(c.source);syncRegionVisual(c.i);logEvent('🚩 Iron Crown has occupied '+S.regions[c.i].name+'.','enemy');}
  }
+ // Reinforce thin enemy outposts so the rival can develop a connected front line.
+ S.regions.forEach((r,i)=>{if(r.owner==='enemy'&&r.garrison<3){const donor=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>3).sort((a,b)=>b.g-a.g)[0];if(donor){const moved=Math.min(2,donor.g-1);S.regions[donor.i].garrison-=moved;r.garrison+=moved;}}});
  // Reinforce forward positions from the nearest friendly sector before an assault.
  S.regions.forEach((r,i)=>{if(r.owner==='enemy'&&findAdjacentOwner(i,'player').length&&r.garrison<6){const donor=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>2).sort((a,b)=>b.g-a.g)[0];if(donor){const moved=Math.min(2,donor.g-1);S.regions[donor.i].garrison-=moved;r.garrison+=moved;S.regions[donor.i].garrison=Math.max(1,S.regions[donor.i].garrison);}}});
  // Look for an exposed friendly frontier. AI will not throw away its last two defenders.
@@ -291,7 +295,7 @@ function exportSave(){
 function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
 }
-function newCampaign(){S=freshState();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new campaign begins.');logEvent('🌅 Your people have settled Hearthland. The island awaits.','good');}
+function newCampaign(){S=freshState();S.paused=false;S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new campaign begins.');logEvent('🌅 Your people have settled Hearthland. The island awaits.','good');}
 function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
