@@ -195,3 +195,10 @@ body.mode-desktop .mobile-nav{display:none}
 .mode-choice{transition:transform .18s ease,border-color .18s ease,background .18s ease}
 .mode-choice:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){.mode-choice{transition:none}}
+
+/* Always-available touch zoom controls: independent of gesture handling. */
+#zoom-controls{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;gap:8px;}
+#zoom-controls button{width:48px;height:48px;border:1px solid rgba(232,205,145,.55);border-radius:13px;background:rgba(12,28,34,.88);color:#f5e4bd;font-size:30px;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#zoom-controls button:active{background:rgba(95,117,78,.98);transform:scale(.94)}
+body.mode-desktop #zoom-controls{display:none}
+@media(max-width:900px){body.mode-desktop #zoom-controls{display:flex}}
