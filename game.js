@@ -222,6 +222,8 @@ function init3D(){
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
   S.regions.forEach((r,i)=>createRegionVisual(i));
   const canvas=renderer.domElement;
+  const zoomControls=document.createElement('div');zoomControls.id='zoom-controls';zoomControls.setAttribute('aria-label','Map zoom controls');zoomControls.innerHTML='<button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Zoom out" title="Zoom out">−</button>';document.body.appendChild(zoomControls);
+  const zoomButtons=zoomControls.querySelectorAll('button');zoomButtons[0].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom*1.25);});zoomButtons[1].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom/1.25);});
   canvas.style.touchAction='none';canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;dragStart=null;});canvas.addEventListener('touchstart',onTouchStart,{passive:false});canvas.addEventListener('touchmove',onTouchMove,{passive:false});canvas.addEventListener('touchend',onTouchEnd,{passive:false});canvas.addEventListener('touchcancel',onTouchEnd,{passive:false});
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.65,1.8);camera.zoom=zoom;camera.updateProjectionMatrix();},{passive:false});
   window.addEventListener('resize',resize3D);
