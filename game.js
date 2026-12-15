@@ -167,6 +167,9 @@ function createVillagers(index){
 }
 function updateVillagers(dt){
  const clock=performance.now()*.001;
+ flagAnimations.splice(0,flagAnimations.length,...flagAnimations.filter(f=>f.flag.parent));
+ windmillAnimations.splice(0,windmillAnimations.length,...windmillAnimations.filter(w=>w.sails.parent));
+ animalAnimations.splice(0,animalAnimations.length,...animalAnimations.filter(a=>a.group.parent));
  for(const f of flagAnimations){f.flag.rotation.y=f.baseY+Math.sin(clock*2.1+f.phase)*.18;f.flag.rotation.z=Math.sin(clock*2.8+f.phase)*.045;}
  for(const w of windmillAnimations)w.sails.rotation.z=clock*1.1+w.phase;
  for(const a of animalAnimations){a.group.rotation.y=Math.sin(clock*.8+a.phase)*.12;a.group.position.x+=Math.sin(clock*.5+a.phase)*.0007;}
@@ -406,7 +409,7 @@ function researchTech(id){
  if(!t.requires.every(x=>S.tech.includes(x))){toast('Research the prerequisites first.');return;}
  if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
  if(S.resources.knowledge<t.cost){toast('You need more Lore.');return;}
- S.resources.knowledge-=t.cost;S.tech.push(id);if(t.age>S.age){S.age=t.age;showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
+ S.resources.knowledge-=t.cost;S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
  renderAll();saveGame(false);
 }
 function recruitSoldier(){
