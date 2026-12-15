@@ -180,7 +180,7 @@ function renderSector(){
   else if(owner==='enemy')action='<div class="divider"></div><div class="section-label">Military action</div><p class="tiny">'+(src<0?'No neighbouring friendly garrison can reach this sector.':'Launch an assault from '+S.regions[src].name+'. Your force: '+(S.regions[src].garrison-1)+' soldiers. Enemy defence: '+Math.ceil(getRegionDefence(r,'enemy'))+'.')+'</p><button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
   else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div>'+(support?'<button class="secondary" id="sector-reinforce">Reinforce from '+S.regions[support.i].name+' · '+(support.g-1)+' troops</button>':'')+'<p class="tiny">Move spare soldiers from a neighbouring sector to strengthen this position or prepare an assault.</p><button class="secondary" id="sector-build">Open building menu</button>';
   const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Farmstead',house:'Longhouse',tower:'Watchtower',barracks:'Barracks',sawmill:'Sawmill',quarry:'Quarry',mine:'Iron Mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
-  $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
+  $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Territory yield</span><strong>+'+(resource==='iron'?1:2)+' / year</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
   const claim=$('sector-claim');if(claim)claim.addEventListener('click',()=>{if(claimRegion(S.selected))saveGame(false);else toast('Cannot claim — check resources and neighbouring troops.');});
   const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=transferSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
   const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
@@ -248,11 +248,12 @@ function annualProduction(){
  const stoneGain=S.jobs.miners*2+(b.quarry||0)*2;
  const ironGain=Math.floor(S.jobs.miners*.8+(b.mine||0)*2);
  const loreGain=S.jobs.researchers*2+(b.library||0)*2;
+ const territoryBonus=S.regions.filter(r=>r.owner==='player').reduce((bonus,r)=>{if(r.resource==='food')bonus.food+=2;if(r.resource==='wood')bonus.wood+=2;if(r.resource==='stone')bonus.stone+=2;if(r.resource==='iron')bonus.iron+=1;return bonus;},{food:0,wood:0,stone:0,iron:0});
  const foodUse=Math.ceil(S.population*1.7);
- S.resources.food=clamp(S.resources.food+foodGain-foodUse,0,9999);
- S.resources.wood=clamp(S.resources.wood+woodGain,0,9999);
- S.resources.stone=clamp(S.resources.stone+stoneGain,0,9999);
- S.resources.iron=clamp(S.resources.iron+ironGain,0,9999);
+ S.resources.food=clamp(S.resources.food+foodGain+territoryBonus.food-foodUse,0,9999);
+ S.resources.wood=clamp(S.resources.wood+woodGain+territoryBonus.wood,0,9999);
+ S.resources.stone=clamp(S.resources.stone+stoneGain+territoryBonus.stone,0,9999);
+ S.resources.iron=clamp(S.resources.iron+ironGain+territoryBonus.iron,0,9999);
  S.resources.knowledge=clamp(S.resources.knowledge+loreGain,0,9999);
  if(S.resources.food===0&&foodGain<foodUse){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain)/5)));for(let i=0;i<losses;i++)removePopulation();logEvent('🥀 A food shortage has caused hardship. Reassign workers to farming.','enemy');}
  else if(S.population<S.housing&&S.resources.food>35&&S.year%2===0){S.population++;logEvent('👶 A new villager has joined your settlement.','good');}
@@ -267,6 +268,8 @@ function runEnemyTurn(){
  S.enemy.yearAction++;
  if(S.year>=8&&S.enemy.age<2)S.enemy.age=2;if(S.year>=18&&S.enemy.age<3)S.enemy.age=3;if(S.year>=30&&S.enemy.age<4)S.enemy.age=4;
  if(S.year%2===0){S.enemy.army++;const cap=S.regions.findIndex(r=>r.owner==='enemy'&&r.name==='Iron Crown');if(cap>=0)S.regions[cap].garrison++;}
+ // The rival improves its fortifications as the campaign develops.
+ if(S.year%4===0){const frontier=S.regions.map((r,i)=>({r,i})).filter(x=>x.r.owner==='enemy').sort((a,b)=>findAdjacentOwner(b.i,'player').length-findAdjacentOwner(a.i,'player').length)[0];if(frontier){frontier.r.buildings=frontier.r.buildings||{};frontier.r.buildings.tower=(frontier.r.buildings.tower||0)+1;frontier.r.defence=(frontier.r.defence||0)+1;syncRegionVisual(frontier.i);logEvent('🗼 Iron Crown has strengthened the defences at '+frontier.r.name+'.','enemy');}}
  // Opponent tries to expand along the frontier before committing to assaults.
  if(S.year%2===0||Math.random()<.3){
   const choices=[];S.regions.forEach((r,i)=>{if(r.owner==='neutral'&&findAdjacentOwner(i,'enemy').length){const sources=findAdjacentOwner(i,'enemy').filter(j=>S.regions[j].garrison>2);if(sources.length)choices.push({i,source:sources.sort((a,b)=>S.regions[b].garrison-S.regions[a].garrison)[0]});}});
