@@ -1,4 +1,5 @@
 name: Deploy Island Age to GitHub Pages
+# Fresh run avoids duplicate artifacts left by retrying the previous run
 
 on:
   push:
