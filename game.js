@@ -67,6 +67,7 @@ const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColo
 const mats={};
 const battleVisuals=[];
 let workerAnimations=[];
+const flagAnimations=[];
 let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -74,7 +75,7 @@ function box(parent,x,y,z,w,h,d,material){return mesh(parent,new THREE.BoxGeomet
 function addTree(parent,x,z,s=1){const g=new THREE.Group();mesh(g,new THREE.CylinderGeometry(.09*s,.14*s,.65*s,6),mat('trunk',0x70503a),0,.33*s,0);for(let j=0;j<3;j++)mesh(g,new THREE.ConeGeometry((.47-j*.08)*s,.68*s,7),mat('leaf'+j,[0x6b985d,0x83a969,0x557b52][j]),0,(.76+j*.31)*s,0);g.position.set(x,.9,z);parent.add(g);return g;}
 function addHouse(parent,x,z,scale=1,roof=0x985a47){const g=new THREE.Group();box(g,0,.45,0,.72*scale,.85*scale,.68*scale,mat('housewood',0x8d6847));const top=mesh(g,new THREE.ConeGeometry(.62*scale,.65*scale,4),mat('roof'+roof,roof),0,1.08*scale,0);top.rotation.y=Math.PI/4;g.position.set(x,.9,z);parent.add(g);}
 function addTower(parent,x,z,scale=1,colour=0x8d9b86){const g=new THREE.Group();mesh(g,new THREE.CylinderGeometry(.25*scale,.34*scale,1.5*scale,8),mat('tower'+colour,colour),0,.75*scale,0);mesh(g,new THREE.CylinderGeometry(.39*scale,.39*scale,.18*scale,8),mat('towercap'+colour,0x6d5141),0,1.47*scale,0);g.position.set(x,.9,z);parent.add(g);}
-function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;}
+function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;flagAnimations.push({flag,baseY:flag.rotation.y,phase:flagAnimations.length*.8});}
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
 function createVillagers(index){
  const region=regionGroups[index];if(!region)return;
@@ -100,6 +101,8 @@ function createVillagers(index){
  }
 }
 function updateVillagers(dt){
+ const clock=performance.now()*.001;
+ for(const f of flagAnimations){f.flag.rotation.y=f.baseY+Math.sin(clock*2.1+f.phase)*.18;f.flag.rotation.z=Math.sin(clock*2.8+f.phase)*.045;}
  for(const w of workerAnimations){
   const t=performance.now()*.001*w.speed+w.phase;
   w.person.position.set(Math.cos(t)*w.radius,.39+Math.abs(Math.sin(t*5))*.035,Math.sin(t)*w.radius);
