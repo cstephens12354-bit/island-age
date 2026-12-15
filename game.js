@@ -82,7 +82,7 @@ let battleInProgress=false;
 function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
 function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function box(parent,x,y,z,w,h,d,material){return mesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);}
-function addTree(parent,x,z,s=1){
+function addTree(parent,x,z,s=1,groundY=.9){
  const g=new THREE.Group(),variant=Math.abs(Math.floor((x*17+z*31)*10))%3;
  mesh(g,new THREE.CylinderGeometry(.075*s,.13*s,.72*s,7),mat('trunk',0x70503a),0,.36*s,0);
  if(variant===0){
@@ -90,16 +90,16 @@ function addTree(parent,x,z,s=1){
  }else{
   for(let j=0;j<3;j++)mesh(g,new THREE.ConeGeometry((.49-j*.075)*s,.72*s,variant===1?7:6),mat('leaf'+j,[0x557b50,0x71985b,0x91a968][j]),0,(.72+j*.3)*s,0);
  }
- g.position.set(x,.9,z);parent.add(g);return g;
+ g.position.set(x,groundY,z);parent.add(g);return g;
 }
 function addRock(parent,x,y,z,s=1,colour=0x898b7b){
  const rock=mesh(parent,new THREE.DodecahedronGeometry(.28*s,0),mat('rock'+colour,colour),x,y,z);
  rock.scale.set(1.2,.72,.92);rock.rotation.set(.12*x,.3*z,.08*z);return rock;
 }
-function addGrassTuft(parent,x,z,s=1){
+function addGrassTuft(parent,x,z,s=1,groundY=.98){
  const group=new THREE.Group(),m=mat('grassTuft',0x91a968);
  for(let i=0;i<3;i++){const blade=mesh(group,new THREE.ConeGeometry(.045*s,.34*s,4),m,(i-1)*.07*s,.17*s,0);blade.rotation.z=(i-1)*.28;}
- group.position.set(x,.98,z);parent.add(group);return group;
+ group.position.set(x,groundY,z);parent.add(group);return group;
 }
 function addHouse(parent,x,z,scale=1,roof=0x985a47){
  const g=new THREE.Group();
@@ -108,14 +108,14 @@ function addHouse(parent,x,z,scale=1,roof=0x985a47){
  box(g,0,.23*scale,.367*scale,.17*scale,.43*scale,.035*scale,mat('doorwood',0x503c2d));
  for(const wx of [-.23,.23]){box(g,wx,.57*scale,.374*scale,.12*scale,.13*scale,.025*scale,mat('windowglow',0xd5c18a));}
  const chimney=box(g,.23*scale,1.12*scale,-.12*scale,.12*scale,.42*scale,.13*scale,mat('chimney',0x756457));
- g.position.set(x,.9,z);parent.add(g);return g;
+ g.position.set(x,.34,z);parent.add(g);return g;
 }
 function addTower(parent,x,z,scale=1,colour=0x8d9b86){
  const g=new THREE.Group();
  mesh(g,new THREE.CylinderGeometry(.25*scale,.34*scale,1.5*scale,8),mat('tower'+colour,colour),0,.75*scale,0);
  mesh(g,new THREE.CylinderGeometry(.39*scale,.39*scale,.18*scale,8),mat('towercap'+colour,0x6d5141),0,1.47*scale,0);
  for(let i=0;i<8;i++){const a=i*Math.PI/4;box(g,Math.cos(a)*.31*scale,1.61*scale,Math.sin(a)*.31*scale,.15*scale,.22*scale,.15*scale,mat('battlement'+colour,colour));}
- g.position.set(x,.9,z);parent.add(g);return g;
+ g.position.set(x,.34,z);parent.add(g);return g;
 }
 function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;flagAnimations.push({flag,baseY:flag.rotation.y,phase:flagAnimations.length*.8});}
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
@@ -172,7 +172,7 @@ function init3D(){
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4-Math.PI/2,mid=4.35;
    const path=box(world,Math.cos(a)*mid,1.005,Math.sin(a)*mid,.42,.055,2.35,mat('dirtpath',0xb29a6d));
-   path.rotation.y=-a;
+   path.rotation.y=Math.PI/2-a;
   }
   for(let i=0;i<42;i++){
    const a=i*2.399,r=3.2+(i%7)*1.22,x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -203,13 +203,13 @@ function createRegionVisual(i){
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress')addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,type==='tower'?0x8c9c8d:type==='fortress'?0x92958b:0x9a795c);else if(type==='farm'){box(group,x,.19,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.28,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.12,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.22,z+.15);}}});
-  if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54);}
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress')addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,type==='tower'?0x8c9c8d:type==='fortress'?0x92958b:0x9a795c);else if(type==='farm'){box(group,x,.37,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.47,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
+  if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54,.34);}
   // Small ground details scale with the region and keep unbuilt land from looking empty.
   for(let k=0;k<7;k++){
    const a=k*2.399,rad=.9+(k%3)*.25;
-   if(k%2===0)addGrassTuft(group,Math.cos(a)*rad,Math.sin(a)*rad,.55);
-   else addRock(group,Math.cos(a)*rad,.19,Math.sin(a)*rad,.48,k%4===1?0x96958a:0x7f857a);
+   if(k%2===0)addGrassTuft(group,Math.cos(a)*rad,Math.sin(a)*rad,.55,.34);
+   else addRock(group,Math.cos(a)*rad,.46,Math.sin(a)*rad,.48,k%4===1?0x96958a:0x7f857a);
   }
 }
 function syncRegionVisual(i){
