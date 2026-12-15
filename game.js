@@ -97,7 +97,10 @@ function createVillagers(index){
   armL.rotation.z=.45;armR.rotation.z=-.45;
   if(n%3===1){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.32,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.16,.035,.04),toolMat,.27,.52,0);}
   group.add(person);
-  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,radius:1.05+(n%3)*.18});
+  const workType=S.regions[index].resource||'food';
+  const stationX=workType==='wood'?-.82:workType==='stone'?.82:workType==='iron'?.82:-.82;
+  const stationZ=workType==='wood'?-.62:workType==='stone'?.62:workType==='iron'?-.62:.62;
+  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,workType,stationX:stationX+(n%2)*.22,stationZ:stationZ+Math.floor(n/2)*.16});
  }
 }
 function updateVillagers(dt){
@@ -105,10 +108,12 @@ function updateVillagers(dt){
  for(const f of flagAnimations){f.flag.rotation.y=f.baseY+Math.sin(clock*2.1+f.phase)*.18;f.flag.rotation.z=Math.sin(clock*2.8+f.phase)*.045;}
  for(const w of workerAnimations){
   const t=performance.now()*.001*w.speed+w.phase;
-  w.person.position.set(Math.cos(t)*w.radius,.39+Math.abs(Math.sin(t*5))*.035,Math.sin(t)*w.radius);
-  w.person.rotation.y=-t+Math.PI/2;
-  w.legL.rotation.x=Math.sin(t*5)*.55;w.legR.rotation.x=-Math.sin(t*5)*.55;
-  w.armL.rotation.x=-Math.sin(t*5)*.42;w.armR.rotation.x=Math.sin(t*5)*.42;
+  const workCycle=t*.72+w.phase,step=Math.sin(workCycle*2.2);
+  w.person.position.set(w.stationX+Math.cos(workCycle)*.2,.39+Math.abs(step)*.025,w.stationZ+Math.sin(workCycle)*.16);
+  w.person.rotation.y=-workCycle+Math.PI/2;
+  w.legL.rotation.x=step*.22;w.legR.rotation.x=-step*.22;
+  const workSwing=Math.sin(t*4.2+w.phase)*.72;
+  w.armL.rotation.x=-.35+workSwing*.25;w.armR.rotation.x=.45-workSwing*.85;
  }
 }
 function init3D(){
