@@ -523,5 +523,10 @@ function wireUI(){
  document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen'].forEach(id=>$(id).classList.add('hidden'));}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});
 }
-setDisplayMode(displayMode,false);init3D();wireUI();renderAll();renderEvents();
+setDisplayMode(displayMode,false);
+// Wire the interface before creating WebGL. If a mobile browser cannot initialise
+// its graphics context, the start/menu controls must still remain responsive.
+wireUI();
+try{init3D();}catch(error){console.error('Island Age 3D initialisation failed:',error);toast('3D graphics could not start. Try refreshing or using another browser.');}
+renderAll();renderEvents();
 if(localStorage.getItem(SAVE_KEY))$('continue-game').textContent='Continue saved game';
