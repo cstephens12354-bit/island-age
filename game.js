@@ -91,10 +91,12 @@ function createVillagers(index){
   mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
   const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0);
   const legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
-  const arm=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);arm.rotation.z=-.55;
+  const armL=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,-.13,.29,0);
+  const armR=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);
+  armL.rotation.z=.45;armR.rotation.z=-.45;
   if(n%3===1){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.32,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.16,.035,.04),toolMat,.27,.52,0);}
   group.add(person);
-  workerAnimations.push({region:index,person,legL,legR,phase:n*1.7,speed:.65+(n%3)*.12,radius:1.05+(n%3)*.18});
+  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,radius:1.05+(n%3)*.18});
  }
 }
 function updateVillagers(dt){
@@ -103,6 +105,7 @@ function updateVillagers(dt){
   w.person.position.set(Math.cos(t)*w.radius,.39+Math.abs(Math.sin(t*5))*.035,Math.sin(t)*w.radius);
   w.person.rotation.y=-t+Math.PI/2;
   w.legL.rotation.x=Math.sin(t*5)*.55;w.legR.rotation.x=-Math.sin(t*5)*.55;
+  w.armL.rotation.x=-Math.sin(t*5)*.42;w.armR.rotation.x=Math.sin(t*5)*.42;
  }
 }
 function init3D(){
