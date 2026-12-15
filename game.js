@@ -1,0 +1,308 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = 'island-age-campaign-v2';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (v) => Math.floor(v).toLocaleString('en-GB');
+const totalAssigned = (a) => Object.values(a).reduce((n, v) => n + v, 0);
+const roles = [
+  {id:'farmers',name:'Farmers',icon:'🌾',desc:'Grow food for your people.'},
+  {id:'woodcutters',name:'Woodcutters',icon:'🪵',desc:'Gather timber from the island.'},
+  {id:'miners',name:'Miners',icon:'⛏️',desc:'Extract stone and ore.'},
+  {id:'researchers',name:'Researchers',icon:'📜',desc:'Generate Lore for new discoveries.'},
+  {id:'builders',name:'Builders',icon:'🛠️',desc:'Required to construct buildings.'},
+  {id:'soldiers',name:'Soldiers',icon:'🛡️',desc:'Garrison sectors and invade rivals.'}
+];
+const resourceNames = {food:'Food',wood:'Timber',stone:'Stone',iron:'Iron',knowledge:'Lore'};
+const resourceIcons = {food:'🌾',wood:'🪵',stone:'🪨',iron:'⛓️',knowledge:'📜'};
+const regionSeed = [
+  {name:'Hearthland',type:'Homeland',resource:'food',owner:'player',garrison:4,buildings:{farm:1,house:1,barracks:0,tower:1},defence:0,desc:'Your first settlement. A fertile plain with room to grow.'},
+  {name:'Golden Meadow',type:'Grassland',resource:'food',owner:'neutral',garrison:0,buildings:{},defence:0,desc:'Open grassland with rich soil and abundant grazing.'},
+  {name:'Whispering Grove',type:'Forest',resource:'wood',owner:'neutral',garrison:0,buildings:{},defence:0,desc:'A dense woodland, ideal for a timber industry.'},
+  {name:'Granite Rise',type:'Highland',resource:'stone',owner:'neutral',garrison:0,buildings:{},defence:1,desc:'A rocky ridge with natural defensive high ground.'},
+  {name:'Iron Crown',type:'Citadel',resource:'iron',owner:'enemy',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Crown stronghold. Capture it to unite the island.'},
+  {name:'Redreach',type:'War Camp',resource:'food',owner:'enemy',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'A rival frontier camp guarding the southern road.'},
+  {name:'Silver Coast',type:'Coast',resource:'iron',owner:'neutral',garrison:0,buildings:{},defence:0,desc:'A rugged coast with veins of useful metal.'},
+  {name:'Greenhollow',type:'Farmland',resource:'food',owner:'neutral',garrison:0,buildings:{},defence:0,desc:'A broad valley that could feed a growing population.'}
+];
+const techs = [
+  {id:'agriculture',name:'Improved Agriculture',icon:'🌱',age:1,cost:18,requires:[],desc:'Better crop rotations. Farmers produce 25% more food.'},
+  {id:'masonry',name:'Stone Masonry',icon:'🧱',age:1,cost:22,requires:[],desc:'Unlocks stronger fortifications and improved quarries.'},
+  {id:'bronze',name:'Bronze Working',icon:'🟠',age:2,cost:34,requires:['masonry'],desc:'Enter the Bronze Age. Stronger soldiers and bronze tools.'},
+  {id:'tactics',name:'Military Tactics',icon:'⚔️',age:2,cost:30,requires:['bronze'],desc:'Disciplined formations increase attack strength.'},
+  {id:'iron',name:'Iron Smelting',icon:'🔥',age:3,cost:48,requires:['bronze'],desc:'Enter the Iron Age. Unlock iron mines and advanced arms.'},
+  {id:'engineering',name:'Civil Engineering',icon:'🏛️',age:3,cost:44,requires:['masonry','iron'],desc:'Unlocks advanced construction and stronger towers.'},
+  {id:'steel',name:'Steel Forging',icon:'⚒️',age:4,cost:65,requires:['iron','engineering'],desc:'Enter the Kingdom Age. The finest weapons and armour.'}
+];
+const ageNames = ['Stone Age','Bronze Age','Iron Age','Kingdom Age'];
+const buildings = [
+  {id:'house',name:'Longhouse',icon:'🏠',cost:{wood:18,stone:5},age:1,desc:'Adds 6 population capacity.'},
+  {id:'farm',name:'Farmstead',icon:'🌾',cost:{wood:15,stone:5},age:1,desc:'Produces 3 extra food each year.'},
+  {id:'sawmill',name:'Sawmill',icon:'🪚',cost:{wood:22,stone:8},age:1,desc:'Produces 2 extra timber each year.'},
+  {id:'quarry',name:'Quarry',icon:'🪨',cost:{wood:16,stone:12},age:1,desc:'Produces 2 extra stone each year.'},
+  {id:'mine',name:'Iron Mine',icon:'⛏️',cost:{wood:24,stone:18},age:3,desc:'Produces 1 extra iron each year.'},
+  {id:'barracks',name:'Barracks',icon:'🛡️',cost:{wood:24,stone:18},age:2,desc:'Adds strength to attacks launched from here.'},
+  {id:'tower',name:'Watchtower',icon:'🗼',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
+];
+
+function freshState(){
+  return {
+    version:2,year:1,age:1,paused:false,speed:1,tab:'overview',selected:0,
+    resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
+    population:18,housing:24,
+    jobs:{farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4},
+    tech:[],regions:regionSeed.map(r=>({...r,buildings:{...r.buildings}})),
+    enemy:{name:'Iron Crown',age:1,army:14,yearAction:0,mood:'Expanding'},
+    campaignEnded:false,won:false,events:[],lastSave:0
+  };
+}
+let S = freshState();
+let scene,camera,renderer,world,raycaster,mouse;
+let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[];
+let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
+let orbit=0,zoom=1.0;
+const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColour=0xe2c078;
+const mats={};
+function mat(key,colour,roughness=.9){if(!mats[key])mats[key]=new THREE.MeshStandardMaterial({color:colour,roughness});return mats[key];}
+function mesh(parent,geometry,material,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function box(parent,x,y,z,w,h,d,material){return mesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);}
+function addTree(parent,x,z,s=1){const g=new THREE.Group();mesh(g,new THREE.CylinderGeometry(.09*s,.14*s,.65*s,6),mat('trunk',0x70503a),0,.33*s,0);for(let j=0;j<3;j++)mesh(g,new THREE.ConeGeometry((.47-j*.08)*s,.68*s,7),mat('leaf'+j,[0x6b985d,0x83a969,0x557b52][j]),0,(.76+j*.31)*s,0);g.position.set(x,.9,z);parent.add(g);return g;}
+function addHouse(parent,x,z,scale=1,roof=0x985a47){const g=new THREE.Group();box(g,0,.45,0,.72*scale,.85*scale,.68*scale,mat('housewood',0x8d6847));const top=mesh(g,new THREE.ConeGeometry(.62*scale,.65*scale,4),mat('roof'+roof,roof),0,1.08*scale,0);top.rotation.y=Math.PI/4;g.position.set(x,.9,z);parent.add(g);}
+function addTower(parent,x,z,scale=1,colour=0x8d9b86){const g=new THREE.Group();mesh(g,new THREE.CylinderGeometry(.25*scale,.34*scale,1.5*scale,8),mat('tower'+colour,colour),0,.75*scale,0);mesh(g,new THREE.CylinderGeometry(.39*scale,.39*scale,.18*scale,8),mat('towercap'+colour,0x6d5141),0,1.47*scale,0);g.position.set(x,.9,z);parent.add(g);}
+function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;}
+function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
+function init3D(){
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1c24);scene.fog=new THREE.Fog(0x0a1c24,33,65);
+  const aspect=window.innerWidth/window.innerHeight;camera=new THREE.OrthographicCamera(-17*aspect,17*aspect,17,-17,.1,120);camera.position.set(21,27,24);camera.lookAt(0,0,0);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('world').appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xd9eee7,0x58674e,2.05));const sun=new THREE.DirectionalLight(0xffe0ac,3.1);sun.position.set(-11,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+  world=new THREE.Group();scene.add(world);
+  mesh(world,new THREE.CircleGeometry(32,80),mat('sea',0x285f6c),0,-2.2,0).rotation.x=-Math.PI/2;
+  mesh(world,new THREE.CylinderGeometry(12.6,13.2,1.45,48),mat('islandrock',0x8d836c),0,-.1,0);
+  mesh(world,new THREE.CylinderGeometry(12.45,12.55,.42,48),mat('islandgrass',0x78915b),0,.72,0);
+  // Low central ridge gives the island a recognisable silhouette.
+  const hill=mesh(world,new THREE.ConeGeometry(3.6,2.8,9),mat('hill',0x71815a),0,2.12,-.2);hill.scale.set(1.12,1,.9);
+  for(let i=0;i<34;i++){const a=i*2.399,r=3.3+(i%5)*1.18;const t=addTree(world,Math.cos(a)*r,Math.sin(a)*r,.72+(i%3)*.12);trees.push(t);}
+  raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
+  S.regions.forEach((r,i)=>createRegionVisual(i));
+  const canvas=renderer.domElement;
+  canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.65,1.8);camera.zoom=zoom;camera.updateProjectionMatrix();},{passive:false});
+  window.addEventListener('resize',resize3D);
+  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
+}
+function createRegionVisual(i){
+  const r=S.regions[i],angle=i*Math.PI/4-Math.PI/2,x=Math.cos(angle)*7.05,z=Math.sin(angle)*7.05;
+  const group=new THREE.Group();group.position.set(x,.96,z);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
+  const base=mesh(group,new THREE.CylinderGeometry(2.12,2.3,.42,8),mat('sectorbase',0x776b55),0,0,0);base.userData.regionIndex=i;
+  const pad=mesh(group,new THREE.CylinderGeometry(2.04,2.17,.16,8),mat('sector'+i,ownerColour(r.owner)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
+  const rim=mesh(group,new THREE.TorusGeometry(2.04,.07,8,32),mat('rim'+i,0xe3c98d),0,.37,0);rim.rotation.x=Math.PI/2;rim.userData.regionIndex=i;rim.visible=i===S.selected;
+  const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=1.55;
+  addFlag(group,1.25,.55,ownerColour(r.owner));
+  decorGroups[i]=new THREE.Group();group.add(decorGroups[i]);rebuildRegionDecor(i);
+}
+function rebuildRegionDecor(i){
+  const group=decorGroups[i];if(!group)return;while(group.children.length){const child=group.children.pop();group.remove(child);}
+  const r=S.regions[i],b=r.buildings||{};
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks')addTower(group,x,z,type==='tower'?.8:.62,type==='tower'?0x8c9c8d:0x9a795c);else if(type==='farm'){box(group,x,.19,z,.72,.08,.54,mat('farmplot',0xa58d55));for(let k=0;k<3;k++)box(group,x-.22+k*.22,.28,z,.05,.19,.42,mat('crop',0x9caf5d));}else if(type==='house')addHouse(group,x,z,.7);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.12,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.22,z+.15);}}});
+  if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54);}
+}
+function syncRegionVisual(i){
+  const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+r.owner,ownerColour(r.owner));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+r.owner,ownerColour(r.owner));const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=i===S.selected;}
+  rebuildRegionDecor(i);
+}
+function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-17*aspect;camera.right=17*aspect;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);}
+function onPointerDown(e){if(e.button!==0)return;dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}
+function onPointerMove(e){if(!dragging||!dragStart)return;const dx=e.clientX-dragStart.px,dy=e.clientY-dragStart.py;if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>5)dragMoved=true;orbit+=dx*.006;dragStart.px=e.clientX;dragStart.py=e.clientY;}
+function onPointerUp(e){if(!dragging)return;dragging=false;if(dragMoved)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(regionMeshes.filter(Boolean),false);if(hits.length){const index=hits[0].object.userData.regionIndex;if(Number.isInteger(index))selectRegion(index);}}
+function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
+function logEvent(message,kind='info'){S.events.unshift({message,kind,year:S.year});S.events=S.events.slice(0,5);renderEvents();}
+function renderEvents(){$('event-feed').innerHTML=S.events.slice(0,3).map(e=>'<div class="event">'+e.message+'</div>').join('');}
+function sectorOwnerName(owner){return owner==='player'?'Your civilisation':owner==='enemy'?'Iron Crown':'Unclaimed';}
+function ownedCount(owner){return S.regions.filter(r=>r.owner===owner).length;}
+function findAdjacentOwner(index,owner){const around=[(index+7)%8,(index+1)%8];return around.filter(i=>S.regions[i].owner===owner);}
+function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
+function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
+function spend(cost){if(!canAfford(cost))return false;Object.entries(cost).forEach(([k,v])=>S.resources[k]-=v);return true;}
+function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
+function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5;}
+function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
+function startCombat(source,target,attacker){
+  const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
+  const a=attackPower(troops,attacker,from)+(Math.random()*3.5),d=getRegionDefence(to,to.owner)+(Math.random()*2.5);
+  const win=a>=d;let losses,defenderLosses;
+  if(win){losses=clamp(Math.floor(troops*(.16+(d/(a+d))*.32)),1,Math.max(1,troops-1));defenderLosses=to.garrison||0;}
+  else{losses=clamp(Math.ceil(troops*(.36+(d/(a+d))*.28)),1,troops);defenderLosses=Math.max(0,Math.floor(troops*.45));}
+  from.garrison-=troops;
+  if(isPlayer){S.jobs.soldiers-=losses;}else{S.enemy.army-=losses;}
+  if(win){to.owner=attacker;to.garrison=Math.max(1,troops-losses);to.defence=attacker==='player'?0:1;if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}}
+  else{to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+losses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}}
+  from.garrison=Math.max(1,from.garrison);syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);return win;
+}
+function claimRegion(index,owner='player'){
+  const r=S.regions[index];const source=transferSource(index,owner);if(source<0)return false;
+  if(owner==='player'){if(!spend({food:22,wood:8}))return false;}else{if(S.enemy.army<2)return false;}
+  S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
+  syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
+}
+function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=8)return;S.selected=i;S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
+function renderAllTop(){Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
+function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim region';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' troops';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
+function renderSector(){
+  const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
+  const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;
+  let action='';
+  if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two garrisoned soldiers.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
+  else if(owner==='enemy')action='<div class="divider"></div><div class="section-label">Military action</div><p class="tiny">'+(src<0?'No neighbouring friendly garrison can reach this sector.':'Launch an assault from '+S.regions[src].name+'. Your force: '+(S.regions[src].garrison-1)+' soldiers. Enemy defence: '+Math.ceil(getRegionDefence(r,'enemy'))+'.')+'</p><button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
+  else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div><button class="secondary" id="sector-build">Open building menu</button>';
+  const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Farmstead',house:'Longhouse',tower:'Watchtower',barracks:'Barracks',sawmill:'Sawmill',quarry:'Quarry',mine:'Iron Mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
+  $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
+  const claim=$('sector-claim');if(claim)claim.addEventListener('click',()=>{if(claimRegion(S.selected))saveGame(false);else toast('Cannot claim — check resources and neighbouring troops.');});
+  const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=transferSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
+  const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
+}
+function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();}
+function jobRow(role){const current=S.jobs[role.id]||0,assigned=totalAssigned(S.jobs),canPlus=assigned<S.population;return '<div class="metric"><span>'+role.icon+' '+role.name+'</span><strong>'+current+'</strong></div><div style="display:flex;gap:5px;margin:-3px 0 8px"><button class="secondary" data-job="'+role.id+'" data-delta="-1" '+(current<=0?'disabled':'')+'>−</button><button class="secondary" data-job="'+role.id+'" data-delta="1" '+(!canPlus?'disabled':'')+'>+</button><span class="tiny" style="align-self:center">'+role.desc+'</span></div>';}
+function renderOverview(){
+ const assigned=totalAssigned(S.jobs),idle=Math.max(0,S.population-assigned),r=S.regions[S.selected];
+ return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 8 regions</strong></div><div class="metric"><span>People</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="meter"><i style="width:'+clamp(S.population/S.housing*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned</span><strong>'+idle+'</strong></div><div class="section-label">Workforce allocation</div>'+roles.map(jobRow).join('')+'<div class="divider"></div><div class="section-label">Rival civilisation</div><div class="metric"><span>Iron Crown territories</span><strong>'+ownedCount('enemy')+'</strong></div><div class="metric"><span>Known rival era</span><strong>'+ageNames[S.enemy.age-1]+'</strong></div><p class="tiny">Rivals develop and expand each year. Watch the borders, strengthen your frontier and keep enough food for winter.</p>';
+}
+function renderBuild(){
+ return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Buildings are local: farms, mines and defences only benefit the region where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost);return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||S.jobs.builders<1?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
+}
+function renderResearch(){
+ return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available Lore</span><strong>📜 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Researchers generate Lore each year. Discoveries unlock better production, stronger armies and the next age.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Age '+t.age)+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 📜 '+t.cost)+'</button></div>';}).join('');
+}
+function renderArmy(){
+ const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length;
+ return '<div class="section-label">Military strength</div><div class="metric"><span>Soldiers</span><strong>🛡️ '+S.jobs.soldiers+'</strong></div><div class="metric"><span>Garrisoned</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Recruit troops</div><p class="tiny">Recruit one soldier from your unassigned population and station them at Hearthland.</p><button class="primary" id="recruit-btn" '+(S.population<=totalAssigned(S.jobs)||!canAfford({food:12,wood:3})?'disabled':'')+'>Recruit soldier · 🌾 12 · 🪵 3</button><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the island. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving troops into its garrison. Losing a battle costs soldiers, but also weakens the target.</p>';
+}
+function renderLeft(){
+ const content=$('left-content');if(!content)return;
+ const title={overview:'Settlement overview',build:'Construction',research:'Knowledge & discovery',army:'Military command'}[S.tab];$('left-title').textContent=title;
+ content.innerHTML=S.tab==='overview'?renderOverview():S.tab==='build'?renderBuild():S.tab==='research'?renderResearch():renderArmy();
+ content.querySelectorAll('[data-job]').forEach(b=>b.addEventListener('click',()=>changeJob(b.dataset.job,Number(b.dataset.delta))));
+ content.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>buildStructure(b.dataset.build)));
+ content.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>researchTech(b.dataset.tech)));
+ const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
+}
+function changeJob(job,delta){
+ if(!Object.prototype.hasOwnProperty.call(S.jobs,job))return;
+ if(delta>0&&totalAssigned(S.jobs)>=S.population){toast('No unassigned people. Grow your population first.');return;}
+ if(delta<0&&S.jobs[job]<=0){return;}
+ if(job==='soldiers'&&delta<0){const reserve=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,r.garrison-1),0);if(reserve<=0){toast('All soldiers are needed to garrison your sectors.');return;}const home=S.regions[0];if(home.garrison>1)home.garrison--;else{const g=S.regions.find(r=>r.owner==='player'&&r.garrison>1);if(g)g.garrison--;} }
+ if(job==='soldiers'&&delta>0)S.regions[0].garrison++;
+ S.jobs[job]+=delta;renderAll();saveGame(false);
+}
+function buildStructure(id){
+ const b=buildings.find(x=>x.id===id),r=S.regions[S.selected];if(!b||r.owner!=='player')return;
+ if(S.jobs.builders<1){toast('Assign at least one builder first.');return;}
+ if(S.age<b.age){toast('You need '+ageNames[b.age-1]+' technology.');return;}
+ if(!spend(b.cost)){toast('Not enough resources.');return;}
+ r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;if(id==='house')S.housing+=6;
+ if(id==='tower')r.defence+=1;
+ syncRegionVisual(S.selected);logEvent(b.icon+' '+b.name+' completed in '+r.name+'.','good');toast(b.name+' built in '+r.name+'.');renderAll();saveGame(false);
+}
+function researchTech(id){
+ const t=techs.find(x=>x.id===id);if(!t||S.tech.includes(id))return;
+ if(!t.requires.every(x=>S.tech.includes(x))){toast('Research the prerequisites first.');return;}
+ if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
+ if(S.resources.knowledge<t.cost){toast('You need more Lore.');return;}
+ S.resources.knowledge-=t.cost;S.tech.push(id);if(t.age>S.age){S.age=t.age;showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
+ renderAll();saveGame(false);
+}
+function recruitSoldier(){
+ if(S.population<=totalAssigned(S.jobs)){toast('You need an unassigned person to recruit.');return;}
+ if(!spend({food:12,wood:3})){toast('Not enough food or timber.');return;}
+ S.jobs.soldiers++;S.regions[0].garrison++;logEvent('🛡️ A new soldier has joined the Hearthland garrison.','good');toast('Soldier recruited.');renderAll();saveGame(false);
+}
+function annualProduction(){
+ const b=S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>{for(const [k,v] of Object.entries(r.buildings||{}))sum[k]=(sum[k]||0)+v;return sum;},{});
+ const foodMultiplier=S.tech.includes('agriculture')?1.25:1;
+ const foodGain=Math.floor(S.jobs.farmers*4.2*foodMultiplier+b.farm*3);
+ const woodGain=S.jobs.woodcutters*3+(b.sawmill||0)*2;
+ const stoneGain=S.jobs.miners*2+(b.quarry||0)*2;
+ const ironGain=Math.floor(S.jobs.miners*.45+(b.mine||0)*1);
+ const loreGain=S.jobs.researchers*2+(b.library||0)*2;
+ const foodUse=Math.ceil(S.population*1.85);
+ S.resources.food=clamp(S.resources.food+foodGain-foodUse,0,9999);
+ S.resources.wood=clamp(S.resources.wood+woodGain,0,9999);
+ S.resources.stone=clamp(S.resources.stone+stoneGain,0,9999);
+ S.resources.iron=clamp(S.resources.iron+ironGain,0,9999);
+ S.resources.knowledge=clamp(S.resources.knowledge+loreGain,0,9999);
+ if(S.resources.food===0&&foodGain<foodUse){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain)/5)));for(let i=0;i<losses;i++)removePopulation();logEvent('🥀 A food shortage has caused hardship. Reassign workers to farming.','enemy');}
+ else if(S.population<S.housing&&S.resources.food>35&&S.year%2===0){S.population++;logEvent('👶 A new villager has joined your settlement.','good');}
+ if(S.jobs.soldiers>0&&S.resources.food>0){/* troops are included in population food use */}
+}
+function removePopulation(){
+ if(S.population<=1)return;S.population--;
+ const order=['builders','woodcutters','miners','researchers','farmers'];const role=order.find(k=>S.jobs[k]>0);
+ if(role)S.jobs[role]--;else if(S.jobs.soldiers>0){S.jobs.soldiers--;const r=S.regions.find(x=>x.owner==='player'&&x.garrison>1);if(r)r.garrison--;}
+}
+function runEnemyTurn(){
+ S.enemy.yearAction++;
+ if(S.year>=8&&S.enemy.age<2)S.enemy.age=2;if(S.year>=18&&S.enemy.age<3)S.enemy.age=3;if(S.year>=30&&S.enemy.age<4)S.enemy.age=4;
+ if(S.year%2===0){S.enemy.army++;const cap=S.regions.findIndex(r=>r.owner==='enemy'&&r.name==='Iron Crown');if(cap>=0)S.regions[cap].garrison++;}
+ // Opponent tries to expand along the frontier before committing to assaults.
+ if(S.year%2===0||Math.random()<.3){
+  const choices=[];S.regions.forEach((r,i)=>{if(r.owner==='neutral'&&findAdjacentOwner(i,'enemy').length){const sources=findAdjacentOwner(i,'enemy').filter(j=>S.regions[j].garrison>2);if(sources.length)choices.push({i,source:sources.sort((a,b)=>S.regions[b].garrison-S.regions[a].garrison)[0]});}});
+  if(choices.length&&Math.random()<.72){const c=choices.sort((a,b)=>Math.abs(a.i-4)-Math.abs(b.i-4))[0];S.regions[c.source].garrison--;S.regions[c.i].owner='enemy';S.regions[c.i].garrison=1;S.regions[c.i].buildings=S.regions[c.i].buildings||{};syncRegionVisual(c.source);syncRegionVisual(c.i);logEvent('🚩 Iron Crown has occupied '+S.regions[c.i].name+'.','enemy');}
+ }
+ // Look for an exposed friendly frontier. AI will not throw away its last two defenders.
+ const targets=[];S.regions.forEach((r,i)=>{if(r.owner==='player'){const src=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>3).sort((a,b)=>b.g-a.g)[0];if(src)targets.push({target:i,source:src.i});}});
+ if(targets.length&&Math.random()<.34){const t=targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'))[0];startCombat(t.source,t.target,'enemy');}
+}
+function advanceYear(manual=true){
+ if(S.campaignEnded)return;
+ S.year++;annualProduction();runEnemyTurn();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your realm has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
+ if(S.year%5===0)logEvent('📅 Five years have passed. Review your economy and borders.','info');
+ renderAll();saveGame(false);
+}
+function tickGame(dt){
+ if(S.paused||S.campaignEnded)return;tickAccumulator+=dt*S.speed;const secondsPerYear= S.speed===1?34:S.speed===2?18:8;
+ if(tickAccumulator>=secondsPerYear){tickAccumulator=0;advanceYear(false);}
+ autoSaveTimer+=dt;if(autoSaveTimer>30){autoSaveTimer=0;saveGame(false);}
+}
+function checkCampaignEnd(){
+ if(ownedCount('player')===0){S.campaignEnded=true;S.won=false;showChronicle('The island has fallen','Your final outpost has been lost to the Iron Crown. Start a new campaign and try a different strategy.');}
+ if(S.regions[4].owner==='player'&&!S.won){S.won=true;S.campaignEnded=true;showChronicle('The island is united','The Iron Crown has fallen. The island now answers to your people. Your campaign is complete.');logEvent('🏆 Victory! You captured the Iron Crown citadel.','good');}
+}
+function showChronicle(title,body){$('message-title').textContent=title;$('message-body').textContent=body;$('message-screen').classList.remove('hidden');}
+function hideChronicle(){$('message-screen').classList.add('hidden');}
+function renderAll(){renderAllTop();renderLeft();renderSector();renderBottom();renderEvents();}
+function saveGame(show=true){
+ try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
+}
+function loadData(data){
+ if(!data||data.version!==2||!Array.isArray(data.regions)||data.regions.length!==8)throw new Error('This is not a compatible Island Age save.');
+ const base=freshState();S={...base,...data,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings}})),paused:false};
+ if(totalAssigned(S.jobs)>S.population)S.population=totalAssigned(S.jobs);
+ S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
+}
+function continueSaved(){
+ try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
+}
+function exportSave(){
+ const data=JSON.stringify(S,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='island-age-save.json';a.click();URL.revokeObjectURL(url);toast('Save exported.');
+}
+function importSave(file){
+ const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
+}
+function newCampaign(){S=freshState();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new campaign begins.');logEvent('🌅 Your people have settled Hearthland. The island awaits.','good');}
+function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
+function wireUI(){
+ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+ document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
+ $('new-game').addEventListener('click',newCampaign);$('continue-game').addEventListener('click',continueSaved);
+ $('pause-btn').addEventListener('click',()=>setPaused(!S.paused));$('save-btn').addEventListener('click',()=>saveGame(true));$('menu-btn').addEventListener('click',()=>$('menu-screen').classList.remove('hidden'));
+ $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
+ $('menu-new').addEventListener('click',()=>{if(confirm('Start a new campaign? Export your current save first if you want to keep it.'))newCampaign();});
+ $('next-year').addEventListener('click',()=>{if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
+ $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
+ $('help-btn').addEventListener('click',()=>$('help-screen').classList.remove('hidden'));$('help-close').addEventListener('click',()=>$('help-screen').classList.add('hidden'));
+ $('message-ok').addEventListener('click',hideChronicle);
+ document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen'].forEach(id=>$(id).classList.add('hidden'));}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});
+}
+init3D();wireUI();renderAll();renderEvents();
+if(localStorage.getItem(SAVE_KEY))$('continue-game').textContent='Continue saved game';
