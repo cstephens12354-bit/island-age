@@ -519,8 +519,8 @@ function changeJob(job,delta){
  const r=S.regions[S.selected];if(r.owner!=='player'||!Object.prototype.hasOwnProperty.call(r.localJobs,job))return;
  if(delta>0&&totalAssigned(r.localJobs)>=r.localPopulation){toast('No unassigned people in this sector. Move settlers here or grow the population.');return;}
  if(delta<0&&r.localJobs[job]<=0){return;}
- if(job==='soldiers'&&delta<0){if(r.garrison<=1){toast('Keep at least one defender in this sector.');return;}r.garrison--;}
- if(job==='soldiers'&&delta>0)r.garrison++;
+ if(job==='soldiers'&&delta<0){ensureUnitMix(r);if(r.garrison<=1){toast('Keep at least one defender in this sector.');return;}r.garrison--;if(r.unitMix.militia>0)r.unitMix.militia--;else{const type=militaryUnits.slice(1).find(u=>r.unitMix[u.id]>0);if(type)r.unitMix[type.id]--;}}
+ if(job==='soldiers'&&delta>0){ensureUnitMix(r);r.garrison++;r.unitMix.militia++;}
  r.localJobs[job]+=delta;syncWorkforceTotals();syncRegionVisual(S.selected);renderAll();saveGame(false);
 }
 function buildStructure(id){
