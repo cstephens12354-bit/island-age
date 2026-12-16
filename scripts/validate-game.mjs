@@ -148,6 +148,15 @@ const checks = [
   ['final Mother of Battles is displayed in epoch nine', game.includes('epoch=Math.min(9,Math.floor(i/3)+1)') && game.includes("if(index===27)return 'Mother of Battles'")],
   ['campaign time and speed controls stay locked until a destination is selected', game.includes('if(S.campaignEnded||S.pendingPlanetSelection)return;') && game.includes('if(S.pendingPlanetSelection&&!paused)') && game.includes('b.disabled=!!S.pendingPlanetSelection')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
+
+  ['mobile viewport allows browser zoom and respects device safe areas', html.includes('viewport-fit=cover') && !html.includes('user-scalable=no') && html.includes('initial-scale=1')],
+  ['keyboard shortcuts provide pause, cycle advance and Escape dismissal', game.includes("e.code==='Space'") && game.includes("e.key.toLowerCase()==='n'") && game.includes("e.key==='Escape'")],
+  ['interactive controls have a visible keyboard focus treatment', readFileSync('style.css','utf8').includes(':focus-visible')],
+  ['reduced-motion preferences are respected by the interface', readFileSync('style.css','utf8').includes('prefers-reduced-motion:reduce')],
+  ['mobile command panels and bottom controls account for display safe areas', readFileSync('style.css','utf8').includes('env(safe-area-inset-bottom)')],
+  ['orbital bombardment weakens enemy forces without directly changing sector ownership', /function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?\n\}/.test(game) && !/function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?target\.owner\s*=/.test(game)],
+  ['campaign saves retain an explicit version and validate their 16-sector structure', game.includes('version:8') && game.includes('data.regions.length!==16') && game.includes('function loadData(data)')],
+
 ];
 
 for (const [name, passed] of checks) {
