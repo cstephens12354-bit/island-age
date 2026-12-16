@@ -211,7 +211,7 @@ try {
   assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-18);
   console.log('PASS  research purchase completes hydroponics and deducts research data');
 
-  await page.locator('.tab[data-tab="army"]').click({force:true});
+  await page.locator('.tab[data-tab="orbital"]').click({force:true});
   const scoutsBefore=await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null);
   const scoutButton=page.locator('#left-content button[data-build-ship="scout"]');
   assert.equal(await scoutButton.isDisabled(),false,'scout should be buildable at the friendly shipyard');
@@ -227,7 +227,7 @@ try {
   await page.locator('[data-speed="1"]').click({force:true});
   await page.locator('#next-year').evaluate(el=>el.click());
   await page.locator('#pause-btn').click({force:true});
-  await page.locator('.tab[data-tab="army"]').click({force:true});
+  await page.locator('.tab[data-tab="orbital"]').click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/Dust Flats/);
   assert.equal(await page.locator('#left-content button[data-fleet-bombard="3"]').isDisabled(),false,'fleet should be strong enough to bombard the selected rival sector');
   const missionTextBefore=await page.locator('#left-content').innerText();
@@ -236,7 +236,7 @@ try {
   await page.locator('[data-speed="1"]').click({force:true});
   await page.locator('#next-year').evaluate(el=>el.click());
   await page.locator('#pause-btn').click({force:true});
-  await page.locator('.tab[data-tab="army"]').click({force:true});
+  await page.locator('.tab[data-tab="orbital"]').click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/On station/);
   assert.doesNotMatch(await page.locator('#left-content').innerText(),/Bombardment en route/);
   console.log('PASS  orbital fleet transfer and bombardment orders complete on the next cycle');

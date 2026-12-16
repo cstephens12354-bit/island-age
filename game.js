@@ -700,9 +700,9 @@ function actionGuidance(button){
   const ship=orbitalShips.find(x=>x.id===button.dataset.buildShip);
   if(ship&&(S.regions[S.selected].buildings?.shipyard||0)<1)return {label:'Find shipyard',run:()=>guideTo('build','[data-build="shipyard"]')};
   if(ship){const missing=ship.requires.find(id=>!S.tech.includes(id));if(missing)return {label:'View prerequisite',run:()=>guideTo('research','[data-tech="'+missing+'"]')};}
-  return {label:'Open fleet command',run:()=>guideTo('army')};
+  return {label:'Open orbital fleet',run:()=>guideTo('orbital')};
  }
- if(button.dataset.fleetMove!==undefined||button.dataset.fleetBombard!==undefined)return {label:'Open fleet status',run:()=>guideTo('army')};
+ if(button.dataset.fleetMove!==undefined||button.dataset.fleetBombard!==undefined)return {label:'Open orbital fleet',run:()=>guideTo('orbital')};
  if(button.dataset.diplomacy)return {label:'Open diplomacy',run:()=>guideTo('diplomacy')};
  if(button.id==='recruit-btn')return {label:'Open workforce',run:()=>guideTo('overview','[data-job="marines"][data-delta="1"]')};
  if(button.dataset.job)return {label:'View workforce',run:()=>guideTo('overview','[data-job="'+button.dataset.job+'"]')};
