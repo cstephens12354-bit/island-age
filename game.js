@@ -163,6 +163,35 @@ function addFortificationWalls(parent,level=1){
  // Corner posts make the defensive line read clearly from the isometric camera.
  for(const x of [-half,half])for(const z of [-half,half]){box(parent,x,.37+height+.12,z,.25,.24,.25,cap);}
 }
+function addBarracks(parent,x,z,scale=.72){
+ const g=new THREE.Group(),wood=mat('barracksWood',0x806044),roof=mat('barracksRoof',0x665044);
+ box(g,0,.34,0,1.05*scale,.62*scale,.82*scale,wood);
+ const ridge=mesh(g,new THREE.ConeGeometry(.72*scale,.48*scale,4),roof,0,.82*scale,0);ridge.rotation.y=Math.PI/4;
+ box(g,0,.22*scale,.42*scale,.2*scale,.42*scale,.04,mat('barracksDoor',0x49372b));
+ // A small drill yard and weapon rack make this read as a military building.
+ box(g,.72*scale,.12,-.18*scale,.42*scale,.035,.58*scale,mat('barracksYard',0x9a825d));
+ for(let k=0;k<3;k++){const spear=mesh(g,new THREE.CylinderGeometry(.018,.018,.48*scale,5),mat('barracksSpear',0x92734d),.62*scale+k*.12*scale,.38*scale,.35*scale);spear.rotation.z=-.12;}
+ g.position.set(x,.34,z);parent.add(g);return g;
+}
+function addArmoury(parent,x,z,scale=.7){
+ const g=new THREE.Group(),stone=mat('armouryStone',0x8c887b),roof=mat('armouryRoof',0x665044);
+ box(g,0,.34,0,.9*scale,.64*scale,.78*scale,stone);
+ const top=mesh(g,new THREE.ConeGeometry(.64*scale,.42*scale,4),roof,0,.82*scale,0);top.rotation.y=Math.PI/4;
+ const chimney=box(g,.28*scale,.82*scale,-.22*scale,.16*scale,.72*scale,.17*scale,mat('armouryChimney',0x675c50));
+ box(g,-.22*scale,.16*scale,.42*scale,.32*scale,.12*scale,.2*scale,mat('armouryAnvil',0x596266));
+ const glow=mesh(g,new THREE.SphereGeometry(.11*scale,7,6),mat('armouryForgeGlow',0xd47735),.22*scale,.25*scale,-.35*scale);glow.scale.set(1,.45,1);
+ g.position.set(x,.34,z);parent.add(g);return g;
+}
+function addFortressKeep(parent,x,z,scale=1){
+ const g=new THREE.Group(),stone=mat('fortressKeepStone',0x92958b),roof=mat('fortressKeepRoof',0x66584b);
+ box(g,0,.72*scale,0,1.05*scale,1.35*scale,.95*scale,stone);
+ for(const dx of [-.43,.43])for(const dz of [-.38,.38]){
+  mesh(g,new THREE.CylinderGeometry(.14*scale,.18*scale,1.7*scale,7),stone,dx*scale,.86*scale,dz*scale);
+  box(g,dx*scale,1.76*scale,dz*scale,.28*scale,.18*scale,.28*scale,roof);
+ }
+ box(g,0,.34*scale,.49*scale,.23*scale,.62*scale,.04,mat('fortressGate',0x49372b));
+ g.position.set(x,.34,z);parent.add(g);return g;
+}
 function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;flagAnimations.push({flag,baseY:flag.rotation.y,phase:flagAnimations.length*.8});}
 function addWindmill(parent,x,z,scale=1){
  const g=new THREE.Group(),wood=mat('windmillWood',0x75553b);
@@ -314,10 +343,16 @@ function createRegionVisual(i){
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'||type==='barracks'||type==='armoury'||type==='fortress'){
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const x=-.72+(n%3)*.66,z=-.62+Math.floor(n/3)*.65;n++;if(type==='tower'){
    const age=S.age||1,stone=age>=4?0xb8b8ae:age>=3?0x92958b:age>=2?0x9a795c:0x8c9c8d;
-   addTower(group,x,z,type==='tower'?.8:type==='fortress'?1.05:.62,stone);
-   if(age>=3&&type==='fortress')addFlag(group,x+.2,z+.2,0xd6b56d);
+   addTower(group,x,z,.8,stone);
+  }else if(type==='barracks'){
+   addBarracks(group,x,z,.82);
+  }else if(type==='armoury'){
+   addArmoury(group,x,z,.82);
+  }else if(type==='fortress'){
+   addFortressKeep(group,x,z,.78);
+   if((S.age||1)>=3)addFlag(group,x+.2,z+.2,0xd6b56d);
   }else if(type==='farm'){
    const age=S.age||1;box(group,x,.37,z,.82,.08,.62,mat('farmplot',age>=3?0x8b794d:0xa58d55));
    for(let k=0;k<4;k++){const rowZ=z-.2+k*.13;for(let j=0;j<3;j++){const crop=box(group,x-.25+j*.22,.47,rowZ,.045,.16+(j%2)*.05,.035,mat('cropAge'+age,age>=4?0x91a95b:age>=2?0xa4ae59:0x9caf5d));crop.rotation.z=(j%2?-.12:.12);}}
