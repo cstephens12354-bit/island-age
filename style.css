@@ -202,3 +202,8 @@ body.mode-desktop .mobile-nav{display:none}
 #zoom-controls button:active{background:rgba(95,117,78,.98);transform:scale(.94)}
 body.mode-desktop #zoom-controls{display:none}
 @media(max-width:900px){body.mode-desktop #zoom-controls{display:flex}}
+
+
+/* Camera navigation: make the draggable island surface obvious. */
+#world canvas{cursor:grab;touch-action:none}
+#world canvas:active{cursor:grabbing}
