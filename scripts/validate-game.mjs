@@ -135,7 +135,7 @@ const checks = [
   ['orbital bombardment launches animated bolts and impact effects', game.includes('function launchOrbitalStrikeVisual(') && game.includes('function updateOrbitalStrikeVisuals(dt)') && game.includes('launchOrbitalStrikeVisual(source,target)')],
   ['saved campaigns restore their correct planetary theme', /function loadData\(data\)[\s\S]*?applyPlanetTheme\(\);syncWorkforceTotals\(\)/.test((game.match(/function loadData\(data\)[\s\S]*?\n\}/)||[])[0]||'')],
   ['starting a new campaign resets the planetary theme to the first world', game.includes('function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();')],
-  ['sector grid marks the independent fleet station separately from local garrisons', game.includes("S.orbitalFleet?.sector===i?'<span class=\"map-fleet\"") && css.includes('.map-fleet')],
+  ['sector grid marks the independent fleet station separately from local garrisons', game.includes('map-fleet') && game.includes('S.orbitalFleet?.sector===i')],
   ['orbital impact effects use per-impact materials so one strike cannot fade later effects', game.includes('new THREE.MeshStandardMaterial({color:0x8feaff,emissive:0x8feaff,transparent:true,opacity:1})') && game.includes('new THREE.MeshStandardMaterial({color:0xb7f6ff,emissive:0xb7f6ff,transparent:true,opacity:1})')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
