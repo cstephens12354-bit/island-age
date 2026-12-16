@@ -1562,4 +1562,5 @@ setDisplayMode(displayMode,false);
 wireUI();
 try{init3D();}catch(error){console.error('Dave in Space 3D initialisation failed:',error);toast('3D graphics could not start. Try refreshing or using another browser.');}
 renderAll();renderEvents();
+document.documentElement.dataset.gameReady='true';
 if(safeStorageGet(SAVE_KEY))$('continue-game').textContent='Continue saved game';
