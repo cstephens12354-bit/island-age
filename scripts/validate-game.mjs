@@ -11,6 +11,7 @@ const checks = [
   ['orbital shipyard can be constructed and has its own model', game.includes("name:'Orbital shipyard'") && game.includes("kind==='shipyard'") && game.includes("type==='shipyard'")],
   ['airless planetary scene has no rain or terrestrial cloud effects', game.includes('Airless lunar theatre') && !game.includes('const dropCount') && !game.includes('weatherClouds.push')],
   ['battle formations use science-fiction marine models', game.includes('function makeBattleSoldier') && game.includes('marineArmour') && !game.includes('knightHorse')],
+  ['orbital battles include animated spacecraft and pulse-gun bolts', game.includes('function addCombatShips') && game.includes('attackShips,defendShips') && game.includes('pulseCore')],
   ['sector buildings render as science-fiction installations', game.includes("addSciFiStructure(group,x,z,'dome'") && game.includes("addSciFiStructure(group,x,z,'bastion'") && game.includes("addSciFiStructure(group,x,z,'foundry'")],
   ['crew and battle units use astronaut and marine designs', game.includes('spaceHelmet') && game.includes('marineArmour')],
   ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era')],
