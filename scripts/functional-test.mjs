@@ -232,7 +232,7 @@ try {
   assert.equal(await page.locator('#next-year').isDisabled(),true,'cycle advance must lock during battle');
   assert.equal(await page.locator('#save-btn').isDisabled(),true,'saving must lock during battle');
   assert.equal(await page.locator('#menu-btn').isDisabled(),true,'menu actions must lock during battle');
-  await page.waitForFunction(()=>document.querySelector('#message-screen')&&!document.querySelector('#message-screen').classList.contains('hidden'),{timeout:20000});
+  await page.waitForSelector('#message-screen:not(.hidden)',{timeout:20000});
   assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
   const battleSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
   assert.equal(battleSave.regions[3].owner,'player','winning battle must transfer sector ownership');
@@ -311,7 +311,7 @@ try {
   await page.evaluate(()=>{window.__originalRandom=Math.random;Math.random=()=>0;});
   await page.locator('[data-speed="1"]').click({force:true});
   await page.locator('#next-year').evaluate(el=>el.click());
-  await page.waitForFunction(()=>document.querySelector('#message-screen')&&!document.querySelector('#message-screen').classList.contains('hidden'),{timeout:20000});
+  await page.waitForSelector('#message-screen:not(.hidden)',{timeout:20000});
   await page.evaluate(()=>{if(window.__originalRandom)Math.random=window.__originalRandom;});
   assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
   const rivalSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
