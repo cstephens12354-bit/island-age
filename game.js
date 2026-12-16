@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'island-age-campaign-v4';
+const SAVE_KEY = 'island-age-campaign-v5';
 const DISPLAY_MODE_KEY = 'island-age-display-mode';
 // Storage can be unavailable in embedded/private browser contexts. It must never
 // prevent the game interface from starting.
@@ -75,10 +75,11 @@ function setDisplayMode(mode, persist=true){
  resize3D();
 }
 function freshState(){
- const regions=regionSeed.map(r=>({...r,buildings:{...r.buildings},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0}}));
+ const regions=regionSeed.map(r=>({...r,buildings:{...r.buildings},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0}}));
  regions[0].localStock={food:120,wood:65,stone:45,iron:15,knowledge:0};
+ regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4};
  return {
-  version:4,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
+  version:5,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
   resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
   population:18,housing:24,
   jobs:{farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4},
@@ -168,12 +169,13 @@ function createVillagers(index){
  const owner=S.regions[index].owner;if(owner==='neutral'){workerAnimations=workerAnimations.filter(w=>w.region!==index);return;}
  workerAnimations=workerAnimations.filter(w=>w.region!==index);
  const group=new THREE.Group();group.name='villagers';region.add(group);
- const count=owner==='player'?Math.max(4,Math.min(10,Math.ceil(S.population/4))):Math.max(4,Math.min(8,Math.ceil((S.regions[index].garrison||2)/2)));
+ const sector=S.regions[index];
+ const count=owner==='player'?Math.max(0,Math.min(12,sector.localPopulation||0)):Math.max(4,Math.min(8,Math.ceil((sector.garrison||2)/2)));
  const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
  const skin=mat('villagerSkin',0xd7ad83),trousers=mat('villagerTrousers',0x514b42),toolMat=mat('villagerTool',0x8a7657);
  const jobs=['farmers','woodcutters','miners','researchers','builders','soldiers'];
  for(let n=0;n<count;n++){
-  const role=owner==='enemy'?'soldiers':jobs[n%jobs.length],person=new THREE.Group();
+  const role=owner==='enemy'?'soldiers':(jobs.find(j=>n<jobs.slice(0,jobs.indexOf(j)+1).reduce((sum,k)=>sum+(sector.localJobs?.[k]||0),0))||'farmers'),person=new THREE.Group();
   mesh(person,new THREE.CylinderGeometry(.095,.12,.27,7),tunic,0,.28,0);
   mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
   if(role==='soldiers')mesh(person,new THREE.ConeGeometry(.105,.13,7),mat('workerHelmet'+owner,owner==='player'?0x9aaeb9:0x9c765d),0,.61,0);
@@ -303,6 +305,11 @@ function factionState(regionOrId){const id=typeof regionOrId==='string'?regionOr
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
 function syncEmpireResources(){for(const key of Object.keys(S.resources)){S.resources[key]=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+(r.localStock?.[key]||0),0);}}
+function syncWorkforceTotals(){
+ const owned=S.regions.filter(r=>r.owner==='player');
+ S.population=owned.reduce((n,r)=>n+(r.localPopulation||0),0);S.housing=owned.reduce((n,r)=>n+(r.localHousing||0),0);
+ for(const role of roles)S.jobs[role.id]=owned.reduce((n,r)=>n+(r.localJobs?.[role.id]||0),0);
+}
 function adjustSectorStock(resource,amount){
  const owned=S.regions.map((r,i)=>({r,i})).filter(x=>x.r.owner==='player');
  if(amount>0){
@@ -402,10 +409,11 @@ function renderSector(){
   const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
 }
 function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();}
-function jobRow(role){const current=S.jobs[role.id]||0,assigned=totalAssigned(S.jobs),canPlus=assigned<S.population;return '<div class="metric"><span>'+role.icon+' '+role.name+'</span><strong>'+current+'</strong></div><div style="display:flex;gap:5px;margin:-3px 0 8px"><button class="secondary" data-job="'+role.id+'" data-delta="-1" '+(current<=0?'disabled':'')+'>−</button><button class="secondary" data-job="'+role.id+'" data-delta="1" '+(!canPlus?'disabled':'')+'>+</button><span class="tiny" style="align-self:center">'+role.desc+'</span></div>';}
+function jobRow(role){const r=S.regions[S.selected],jobs=r.localJobs||{},current=jobs[role.id]||0,assigned=totalAssigned(jobs),canPlus=assigned<(r.localPopulation||0);return '<div class="metric"><span>'+role.icon+' '+role.name+'</span><strong>'+current+'</strong></div><div style="display:flex;gap:5px;margin:-3px 0 8px"><button class="secondary" data-job="'+role.id+'" data-delta="-1" '+(current<=0?'disabled':'')+'>−</button><button class="secondary" data-job="'+role.id+'" data-delta="1" '+(!canPlus?'disabled':'')+'>+</button><span class="tiny" style="align-self:center">'+role.desc+'</span></div>';}
 function renderOverview(){
- const assigned=totalAssigned(S.jobs),idle=Math.max(0,S.population-assigned),r=S.regions[S.selected];
- return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>People</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="meter"><i style="width:'+clamp(S.population/S.housing*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned</span><strong>'+idle+'</strong></div><div class="section-label">Workforce allocation</div>'+roles.map(jobRow).join('')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Warriors / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival now gathers resources, advances its own era, reinforces its settlements and expands independently. Their economies and military strength are separate.</p>';
+ const r=S.regions[S.selected],localJobs=r.localJobs||{},assigned=totalAssigned(localJobs),idle=Math.max(0,(r.localPopulation||0)-assigned);
+ const movePeople=r.owner==='player'&&S.selected!==0&&S.regions[0].owner==='player'&&(S.regions[0].localPopulation||0)>=3;
+ return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>Population across realm</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="section-label">Selected sector · '+r.name+'</div><div class="metric"><span>Local population</span><strong>'+(r.localPopulation||0)+' / '+(r.localHousing||0)+'</strong></div><div class="meter"><i style="width:'+clamp((r.localPopulation||0)/Math.max(1,r.localHousing||0)*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned here</span><strong>'+idle+'</strong></div>'+(movePeople?'<button class="secondary" id="settle-sector">Move 3 settlers from Hearthland</button>':'')+'<div class="section-label">Local workforce allocation</div>'+(r.owner==='player'?roles.map(jobRow).join(''):'<p class="tiny">Workforce controls are available in sectors you own.</p>')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Warriors / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival now gathers resources, advances its own era, reinforces its settlements and expands independently. Their economies and military strength are separate.</p>';
 }
 function renderBuild(){
  return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Buildings are local: farms, mines and defences only benefit the region where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost);return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||S.jobs.builders<1?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
@@ -414,8 +422,8 @@ function renderResearch(){
  return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available Lore</span><strong>📜 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Researchers generate Lore each year. Discoveries unlock better production, stronger armies and the next age.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Age '+t.age)+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 📜 '+t.cost)+'</button></div>';}).join('');
 }
 function renderArmy(){
- const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length;
- return '<div class="section-label">Military strength</div><div class="metric"><span>Soldiers</span><strong>🛡️ '+S.jobs.soldiers+'</strong></div><div class="metric"><span>Garrisoned</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Recruit troops</div><p class="tiny">Recruit one soldier from your unassigned population and station them at Hearthland.</p><button class="primary" id="recruit-btn" '+(S.population<=totalAssigned(S.jobs)||!canAfford({food:12,wood:3})?'disabled':'')+'>Recruit soldier · 🌾 12 · 🪵 3</button><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the island. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving troops into its garrison. Losing a battle costs soldiers, but also weakens the target.</p>';
+ const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,selected=S.regions[S.selected];
+ return '<div class="section-label">Military strength</div><div class="metric"><span>Soldiers across realm</span><strong>🛡️ '+S.jobs.soldiers+'</strong></div><div class="metric"><span>Garrisoned</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Recruit in '+selected.name+'</div><p class="tiny">Recruit from this sector’s unassigned population and station the soldier here.</p><button class="primary" id="recruit-btn" '+(selected.owner!=='player'||selected.localPopulation<=totalAssigned(selected.localJobs||{})||!canAfford({food:12,wood:3})?'disabled':'')+'>Recruit soldier · 🌾 12 · 🪵 3</button><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the island. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving troops into its garrison. Losing a battle costs soldiers, but also weakens the target.</p>';
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
@@ -425,21 +433,22 @@ function renderLeft(){
  content.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>buildStructure(b.dataset.build)));
  content.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>researchTech(b.dataset.tech)));
  const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
+ const settle=$('settle-sector');if(settle)settle.addEventListener('click',()=>{const home=S.regions[0],target=S.regions[S.selected];if(target.owner!=='player'||home.localPopulation<3)return;home.localPopulation-=3;target.localPopulation=(target.localPopulation||0)+3;syncWorkforceTotals();syncRegionVisual(0);syncRegionVisual(S.selected);renderAll();saveGame(false);toast('Three settlers moved to '+target.name+'.');});
 }
 function changeJob(job,delta){
- if(!Object.prototype.hasOwnProperty.call(S.jobs,job))return;
- if(delta>0&&totalAssigned(S.jobs)>=S.population){toast('No unassigned people. Grow your population first.');return;}
- if(delta<0&&S.jobs[job]<=0){return;}
- if(job==='soldiers'&&delta<0){const reserve=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,r.garrison-1),0);if(reserve<=0){toast('All soldiers are needed to garrison your sectors.');return;}const home=S.regions[0];if(home.garrison>1)home.garrison--;else{const g=S.regions.find(r=>r.owner==='player'&&r.garrison>1);if(g)g.garrison--;} }
- if(job==='soldiers'&&delta>0)S.regions[0].garrison++;
- S.jobs[job]+=delta;renderAll();saveGame(false);
+ const r=S.regions[S.selected];if(r.owner!=='player'||!Object.prototype.hasOwnProperty.call(r.localJobs,job))return;
+ if(delta>0&&totalAssigned(r.localJobs)>=r.localPopulation){toast('No unassigned people in this sector. Move settlers here or grow the population.');return;}
+ if(delta<0&&r.localJobs[job]<=0){return;}
+ if(job==='soldiers'&&delta<0){if(r.garrison<=1){toast('Keep at least one defender in this sector.');return;}r.garrison--;}
+ if(job==='soldiers'&&delta>0)r.garrison++;
+ r.localJobs[job]+=delta;syncWorkforceTotals();syncRegionVisual(S.selected);renderAll();saveGame(false);
 }
 function buildStructure(id){
  const b=buildings.find(x=>x.id===id),r=S.regions[S.selected];if(!b||r.owner!=='player')return;
- if(S.jobs.builders<1){toast('Assign at least one builder first.');return;}
+ if((r.localJobs?.builders||0)<1){toast('Assign at least one builder in this sector first.');return;}
  if(S.age<b.age){toast('You need '+ageNames[b.age-1]+' technology.');return;}
  if(!spend(b.cost)){toast('Not enough resources.');return;}
- r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;if(id==='house')S.housing+=6;
+ r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;if(id==='house')r.localHousing=(r.localHousing||0)+6;
  if(id==='tower')r.defence+=1;if(id==='fortress')r.defence+=6;
  syncRegionVisual(S.selected);logEvent(b.icon+' '+b.name+' completed in '+r.name+'.','good');toast(b.name+' built in '+r.name+'.');renderAll();saveGame(false);
 }
@@ -452,33 +461,34 @@ function researchTech(id){
  renderAll();saveGame(false);
 }
 function recruitSoldier(){
- if(S.population<=totalAssigned(S.jobs)){toast('You need an unassigned person to recruit.');return;}
- const cost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};if(!spend(cost)){toast('Not enough food, timber or iron.');return;}
- S.jobs.soldiers++;S.regions[0].garrison++;logEvent('🛡️ A new soldier has joined the Hearthland garrison.','good');toast('Soldier recruited.');renderAll();saveGame(false);
+ const r=S.regions[S.selected];if(r.owner!=='player')return;
+ if((r.localPopulation||0)<=totalAssigned(r.localJobs||{})){toast('You need an unassigned person in this sector.');return;}
+ const cost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};if(!spend(cost)){toast('Not enough resources.');return;}
+ r.localJobs.soldiers++;r.garrison++;syncWorkforceTotals();syncRegionVisual(S.selected);logEvent('🛡️ A new soldier has joined '+r.name+'.','good');toast('Soldier recruited in '+r.name+'.');renderAll();saveGame(false);
 }
 function annualProduction(){
- const b=S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>{for(const [k,v] of Object.entries(r.buildings||{}))sum[k]=(sum[k]||0)+v;return sum;},{});
  const foodMultiplier=S.tech.includes('agriculture')?1.25:1;
- const foodGain=Math.floor(S.jobs.farmers*6.3*foodMultiplier+(b.farm||0)*3);
- const woodGain=S.jobs.woodcutters*3+(b.sawmill||0)*2;
- const stoneGain=S.jobs.miners*2+(b.quarry||0)*2;
- const ironGain=Math.floor(S.jobs.miners*.8+(b.mine||0)*2);
- const loreGain=S.jobs.researchers*2+(b.library||0)*2;
- const territoryBonus=S.regions.filter(r=>r.owner==='player').reduce((bonus,r)=>{if(r.resource==='food')bonus.food+=2;if(r.resource==='wood')bonus.wood+=2;if(r.resource==='stone')bonus.stone+=2;if(r.resource==='iron')bonus.iron+=1;return bonus;},{food:0,wood:0,stone:0,iron:0});
- const foodUse=Math.ceil(S.population*1.7);
- adjustSectorStock('food',foodGain+territoryBonus.food);
- adjustSectorStock('food',-foodUse);
- adjustSectorStock('wood',woodGain+territoryBonus.wood);
- adjustSectorStock('stone',stoneGain+territoryBonus.stone);
- adjustSectorStock('iron',ironGain+territoryBonus.iron);
- adjustSectorStock('knowledge',loreGain);
- if(S.resources.food===0&&foodGain+territoryBonus.food<foodUse){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain-territoryBonus.food)/5)));for(let i=0;i<losses;i++)removePopulation();logEvent('🥀 A food shortage has caused hardship. Reassign workers to farming.','enemy');}
- else if(S.population<S.housing&&S.resources.food>35&&S.year%2===0){S.population++;logEvent('👶 A new villager has joined your settlement.','good');}
+ for(const [index,r] of S.regions.entries()){
+  if(r.owner!=='player')continue;
+  const j=r.localJobs||{},b=r.buildings||{},stock=r.localStock||(r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0});
+  const bonus={food:r.resource==='food'?2:0,wood:r.resource==='wood'?2:0,stone:r.resource==='stone'?2:0,iron:r.resource==='iron'?1:0};
+  const foodGain=Math.floor((j.farmers||0)*6.3*foodMultiplier+(b.farm||0)*3)+bonus.food;
+  const woodGain=(j.woodcutters||0)*3+(b.sawmill||0)*2+bonus.wood;
+  const stoneGain=(j.miners||0)*2+(b.quarry||0)*2+bonus.stone;
+  const ironGain=Math.floor((j.miners||0)*.8+(b.mine||0)*2)+bonus.iron;
+  const loreGain=(j.researchers||0)*2+(b.library||0)*2;
+  stock.food+=foodGain;stock.wood+=woodGain;stock.stone+=stoneGain;stock.iron+=ironGain;stock.knowledge+=loreGain;
+  const foodUse=Math.ceil((r.localPopulation||0)*1.7);stock.food=Math.max(0,stock.food-foodUse);
+  if(stock.food===0&&foodGain<foodUse&&(r.localPopulation||0)>0){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain)/5)));for(let n=0;n<losses;n++)removePopulation(index);logEvent('🥀 Food shortages in '+r.name+' have caused hardship.','enemy');}
+  else if((r.localPopulation||0)<(r.localHousing||0)&&stock.food>35&&S.year%2===0){r.localPopulation++;logEvent('👶 A new villager has joined '+r.name+'.','good');}
+ }
+ syncWorkforceTotals();syncEmpireResources();
 }
-function removePopulation(){
- if(S.population<=1)return;S.population--;
- const order=['builders','woodcutters','miners','researchers','farmers'];const role=order.find(k=>S.jobs[k]>0);
- if(role)S.jobs[role]--;else if(S.jobs.soldiers>0){S.jobs.soldiers--;const r=S.regions.find(x=>x.owner==='player'&&x.garrison>1);if(r)r.garrison--;}
+function removePopulation(index=0){
+ const r=S.regions[index];if(!r||r.owner!=='player'||(r.localPopulation||0)<=0)return;r.localPopulation--;
+ const order=['builders','woodcutters','miners','researchers','farmers'];const role=order.find(k=>(r.localJobs?.[k]||0)>0);
+ if(role)r.localJobs[role]--;else if((r.localJobs?.soldiers||0)>0){r.localJobs.soldiers--;if(r.garrison>1)r.garrison--;}
+ syncWorkforceTotals();syncRegionVisual(index);
 }
 function runEnemyTurn(){
  const ids=['iron','azure','gold'];
@@ -538,13 +548,18 @@ function saveGame(show=true){
  try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
 }
 function loadData(data){
- if(!data||![3,4].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
- const base=freshState();S={...base,...data,version:4,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock}})),paused:false};
+ if(!data||![3,4,5].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
+ const base=freshState();S={...base,...data,version:5,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
  if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
  const hasStocks=S.regions.some(r=>Object.values(r.localStock||{}).some(v=>v>0));
  if(!hasStocks){const home=S.regions.find(r=>r.owner==='player')||S.regions[0];home.localStock={...S.resources};}
- if(totalAssigned(S.jobs)>S.population)S.population=totalAssigned(S.jobs);
- syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
+ if(data.version<5||!data.regions.some(r=>Number.isFinite(r.localPopulation))){
+  const home=S.regions.find(r=>r.owner==='player')||S.regions[0];
+  S.regions.forEach(r=>{r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0};});
+  home.localPopulation=data.population||18;home.localHousing=data.housing||24;home.localJobs={...base.jobs,...data.jobs};
+ }
+ S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};});
+ syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
 function continueSaved(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
