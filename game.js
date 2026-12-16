@@ -54,6 +54,12 @@ const techs = [
   {id:'steel',name:'Interstellar propulsion',icon:'🚀',age:4,cost:65,requires:['iron','engineering'],desc:'Unlocks long-range propulsion and the next stage of expansion.'}
 ];
 const ageNames = ['Survival Era','Settlement Era','Orbital Era','Interstellar Era'];
+const orbitalShips = [
+ {id:'scout',name:'Pathfinder scout',icon:'🛰️',cost:{wood:18,stone:8},requires:[],attack:2,armour:1},
+ {id:'frigate',name:'Vanguard frigate',icon:'🚀',cost:{wood:30,stone:18,iron:5},requires:['bronze'],attack:7,armour:3},
+ {id:'carrier',name:'Atlas carrier',icon:'🛸',cost:{wood:55,stone:32,iron:12,knowledge:20},requires:['iron'],attack:13,armour:7},
+ {id:'destroyer',name:'Aegis destroyer',icon:'⚔️',cost:{wood:80,stone:40,iron:20,knowledge:35},requires:['steel'],attack:21,armour:12}
+];
 const epochNames = ['Survival Era','Settlement Era','Industrial Era','Orbital Era','Expansion Era','Interstellar Era','Frontier Era','Warfare Era','Ascendancy Era'];
 const islandNames = [
  ['Kepler Outpost','Vega Minor','Asterion'],['Cinder Prime','Kestrel','Orion Reach'],['Helios Station','Vesper','Triton Vale'],
@@ -95,7 +101,7 @@ function freshState(){
  regions[0].localStock={food:120,wood:65,stone:45,iron:15,knowledge:0};
  regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:4};
  return {
-  version:6,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName(0),campaignComplete:false,paused:true,speed:1,tab:'overview',selected:0,
+  version:7,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName(0),campaignComplete:false,worldsCleared:[],orbitalFleet:{sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0},paused:true,speed:1,tab:'overview',selected:0,
   resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
   population:18,housing:24,
   jobs:{farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:4},
@@ -903,7 +909,23 @@ function renderArmy(){
   const recruitCost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};
   const recruitDisabled=selected.owner!=='player'||selected.localPopulation<=totalAssigned(selected.localJobs||{})||!canAfford(recruitCost);
   const training=militaryUnits.filter(u=>u.id!=='militia').map(u=>'<button class="action-card" data-train-unit="'+u.id+'" '+(selected.owner!=='player'||S.age<u.age||!(selected.buildings?.barracks>0)||mix.militia<1||!canAfford(u.cost)?'disabled':'')+'><span class="art">'+u.icon+'</span><span class="copy"><b>Train '+u.name+'</b><small>'+u.desc+(S.age<u.age?' · Requires '+ageNames[u.age-1]:!(selected.buildings?.barracks>0)?' · Requires barracks':'')+'</small></span><span class="cost">'+costText(u.cost)+'</span></button>').join('');
-  return '<div class="section-label">Fleet and marine command</div><div class="metric"><span>Marines across system</span><strong>🧑‍🚀 '+S.jobs.marines+'</strong></div><div class="metric"><span>Sector garrison</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Orbital shipyards</span><strong>🚀 '+shipyards+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Forces in '+selected.name+'</div>'+roster+'<div class="section-label">Recruit</div><p class="tiny">Recruit a planetary marine from this sector’s unassigned crew.</p><button class="primary" id="recruit-btn" '+(recruitDisabled?'disabled':'')+'>Recruit marine · '+costText(recruitCost)+'</button><div class="section-label">Train specialist marine units</div><p class="tiny">Specialists replace standard marines one-for-one, keeping your garrison size unchanged. A local marine barracks is required. An orbital shipyard enables actual marine redeployment between adjacent friendly sectors.</p><div class="action-list">'+training+'</div><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the planet. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving marines into its garrison. Losing a battle costs marines, but also weakens the target.</p>';
+  const orbital=S.orbitalFleet||{sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+  const shipCount=orbitalFleetCount(orbital),shipStrength=orbitalFleetStrength(orbital),docked=orbital.sector===S.selected;
+  const shipyardHere=selected.owner==='player'&&(selected.buildings?.shipyard||0)>0&&docked;
+  const shipCards=orbitalShips.map(u=>'<div class="metric"><span>'+u.icon+' '+u.name+'</span><strong>'+(orbital.ships?.[u.id]||0)+'</strong></div>').join('');
+  const shipBuild=orbitalShips.map(u=>'<button class="action-card" data-build-ship="'+u.id+'" '+(!shipyardHere||!u.requires.every(id=>S.tech.includes(id))||!canAfford(u.cost)?'disabled':'')+'><span class="art">'+u.icon+'</span><span class="copy"><b>Construct '+u.name+'</b><small>'+(u.requires.length&&!u.requires.every(id=>S.tech.includes(id))?'Requires '+u.requires.map(id=>techs.find(t=>t.id===id)?.name||id).join(', '):'Built at an orbital shipyard · joins the independent fleet')+'</small></span><span class="cost">'+costText(u.cost)+'</span></button>').join('');
+  const destinations=S.regions.map((r,i)=>({r,i})).filter(x=>x.i!==orbital.sector);
+  const fleetOrders=destinations.map(({r,i})=>r.owner==='enemy'
+    ?'<button class="secondary fleet-dispatch" data-fleet-bombard="'+i+'" '+(shipCount<1||orbital.order?'disabled':'')+'>⚔️ Bombard '+r.name+'</button>'
+    :r.owner==='player'
+      ?'<button class="secondary fleet-dispatch" data-fleet-move="'+i+'" '+(shipCount<1||orbital.order?'disabled':'')+'>🚀 Move to '+r.name+'</button>'
+      :'').join('');
+  const orderLabel=orbital.order==='bombard'?'Bombardment en route':orbital.order==='move'?'Transferring between sectors':'On station';
+  return '<div class="section-label">Fleet and marine command</div><div class="metric"><span>Marines across system</span><strong>🧑‍🚀 '+S.jobs.marines+'</strong></div><div class="metric"><span>Sector garrison</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Orbital shipyards</span><strong>🚀 '+shipyards+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Forces in '+selected.name+'</div>'+roster+'<div class="section-label">Recruit</div><p class="tiny">Recruit a planetary marine from this sector’s unassigned crew.</p><button class="primary" id="recruit-btn" '+(recruitDisabled?'disabled':'')+'>Recruit marine · '+costText(recruitCost)+'</button><div class="section-label">Train specialist marine units</div><p class="tiny">Specialists replace standard marines one-for-one, keeping your garrison size unchanged. A local marine barracks is required. An orbital shipyard enables actual marine redeployment between adjacent friendly sectors.</p><div class="action-list">'+training+'</div><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the planet. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving marines into its garrison. Losing a battle costs marines, but also weakens the target.</p>'+
+  '<div class="divider"></div><div class="section-label">Independent orbital fleet</div><div class="metric"><span>Fleet station</span><strong>'+S.regions[orbital.sector].name+'</strong></div><div class="metric"><span>Vessels / strike rating</span><strong>🚀 '+shipCount+' / '+shipStrength+'</strong></div><div class="metric"><span>Current orders</span><strong>'+orderLabel+(orbital.travelYears?' · '+orbital.travelYears+' cycle':'')+'</strong></div>'+shipCards+
+  '<p class="tiny">This fleet moves independently of planetary garrisons. Move it to any friendly sector, or send it to bombard a rival-held sector. Orbital fire weakens defences and garrisons but cannot occupy territory; marines must still capture it.</p>'+
+  '<div class="section-label">Ship construction</div>'+(shipyardHere?'<div class="action-list">'+shipBuild+'</div>':'<p class="tiny">'+(selected.owner!=='player'?'Select a friendly sector with an orbital shipyard.':!docked?'Move the fleet to this sector before constructing ships.':'Build an orbital shipyard here to construct vessels.')+'</p>')+
+  '<div class="section-label">Fleet orders</div>'+(!shipCount?'<p class="tiny">No operational vessels remain. Rebuild at a friendly orbital shipyard.</p>':orbital.order?'<p class="tiny">Fleet orders are locked until the current transfer or bombardment completes.</p>':fleetOrders||'<p class="tiny">No available fleet destinations.</p>');
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
@@ -915,6 +937,9 @@ function renderLeft(){
  content.querySelectorAll('[data-diplomacy]').forEach(b=>b.addEventListener('click',()=>diplomacyAction(b.dataset.faction,b.dataset.diplomacy)));
  const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
   content.querySelectorAll('[data-train-unit]').forEach(b=>b.addEventListener('click',()=>trainMilitaryUnit(b.dataset.trainUnit)));
+  content.querySelectorAll('[data-build-ship]').forEach(b=>b.addEventListener('click',()=>buildOrbitalShip(b.dataset.buildShip)));
+  content.querySelectorAll('[data-fleet-move]').forEach(b=>b.addEventListener('click',()=>orderOrbitalFleet('move',Number(b.dataset.fleetMove))));
+  content.querySelectorAll('[data-fleet-bombard]').forEach(b=>b.addEventListener('click',()=>orderOrbitalFleet('bombard',Number(b.dataset.fleetBombard))));
  const settle=$('settle-sector');if(settle)settle.addEventListener('click',()=>{const home=S.regions[0],target=S.regions[S.selected];if(target.owner!=='player'||home.localPopulation-totalAssigned(home.localJobs||{})<3)return;home.localPopulation-=3;target.localPopulation=(target.localPopulation||0)+3;syncWorkforceTotals();syncRegionVisual(0);syncRegionVisual(S.selected);renderAll();saveGame(false);toast('Three crew transferred to '+target.name+'.');});
 }
 function changeJob(job,delta){
@@ -1076,7 +1101,7 @@ function runEnemyTurn(){
 }
 function advanceYear(manual=true){
  if(S.campaignEnded)return;
- S.year++;annualProduction();runEnemyTurn();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your planetary system has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
+ S.year++;annualProduction();runEnemyTurn();processOrbitalFleetOrders();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your planetary system has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
  if(S.year%5===0)logEvent('📅 Five years have passed. Review your economy and borders.','info');
  renderAll();saveGame(false);
 }
@@ -1085,6 +1110,72 @@ function tickGame(dt){
  if(tickAccumulator>=secondsPerYear){tickAccumulator=0;advanceYear(false);}
  autoSaveTimer+=dt;if(autoSaveTimer>30){autoSaveTimer=0;saveGame(false);}
 }
+function orbitalFleetStrength(fleet=S.orbitalFleet){
+ if(!fleet?.ships)return 0;
+ const raw=orbitalShips.reduce((n,u)=>n+(Math.max(0,Number(fleet.ships[u.id])||0)*u.attack),0);
+ return Math.round(raw*(S.tech.includes('tactics')?1.1:1));
+}
+function orbitalFleetCount(fleet=S.orbitalFleet){return orbitalShips.reduce((n,u)=>n+Math.max(0,Number(fleet?.ships?.[u.id])||0),0);}
+function buildOrbitalShip(id){
+ const type=orbitalShips.find(u=>u.id===id),fleet=S.orbitalFleet,sector=S.regions[S.selected];
+ if(!type||!fleet||sector.owner!=='player'||!(sector.buildings?.shipyard>0)||fleet.sector!==S.selected){toast('The fleet and a friendly orbital shipyard must be in the selected sector.');return false;}
+ if(!type.requires.every(req=>S.tech.includes(req))){toast('Research the required propulsion and weapons technology first.');return false;}
+ if(!spend(type.cost)){toast('Not enough resources to construct this vessel.');return false;}
+ fleet.ships[type.id]=(fleet.ships[type.id]||0)+1;logEvent(type.icon+' '+type.name+' commissioned at '+sector.name+'.','good');toast(type.name+' joins your independent fleet.');renderAll();saveGame(false);return true;
+}
+function orderOrbitalFleet(order,target){
+ const fleet=S.orbitalFleet,sector=S.regions[target];
+ if(!fleet||!sector||!['move','bombard'].includes(order)||target===fleet.sector||fleet.order||orbitalFleetCount(fleet)<1)return false;
+ if(order==='move'&&sector.owner!=='player'){toast('The fleet can only transfer to a friendly orbital station.');return false;}
+ if(order==='bombard'&&sector.owner!=='enemy'){toast('Select a rival-held sector for orbital bombardment.');return false;}
+ fleet.order=order;fleet.target=target;fleet.travelYears=1;
+ logEvent((order==='bombard'?'⚔️ Orbital strike group':'🚀 Fleet')+' departed for '+sector.name+'.','info');toast('Fleet orders accepted. Arrival is expected next cycle.');renderAll();saveGame(false);return true;
+}
+function removeOrbitalShips(fleet,count){
+ let remaining=Math.max(0,count);
+ for(const type of ['scout','frigate','carrier','destroyer']){
+  const lost=Math.min(remaining,Math.max(0,fleet.ships[type]||0));fleet.ships[type]-=lost;remaining-=lost;if(!remaining)break;
+ }
+}
+function resolveOrbitalBombardment(targetIndex){
+ const fleet=S.orbitalFleet,target=S.regions[targetIndex];if(!target||target.owner!=='enemy')return;
+ const ships=orbitalFleetCount(fleet),attack=orbitalFleetStrength(fleet)*(0.85+Math.random()*.3);
+ const defence=(target.garrison||0)*1.65+(target.defence||0)*2.4+((target.buildings?.shipyard||0)*4)+5;
+ const win=attack>=defence;
+ const casualties=win?Math.min(target.garrison||0,Math.max(1,Math.floor(attack/15))):Math.min(target.garrison||0,Math.max(0,Math.floor(attack/25)));
+ const shipLosses=win?Math.min(ships-1,Math.floor(defence/Math.max(1,attack+defence)*ships*.18)):Math.min(ships,Math.max(1,Math.ceil(defence/Math.max(1,attack+defence)*ships*.45)));
+ if(casualties>0){
+  const mix=copyUnitMix(target),survivors=removeUnitCount({...mix},casualties);setUnitMix(target,survivors);
+  target.localJobs=target.localJobs||{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};
+  target.localJobs.marines=Math.max(0,(target.localJobs.marines||0)-casualties);target.localPopulation=Math.max(0,(target.localPopulation||0)-casualties);
+  const rival=factionState(target);rival.army=Math.max(0,(rival.army||0)-casualties);
+ }
+ if(shipLosses>0)removeOrbitalShips(fleet,shipLosses);
+ if(win)target.defence=Math.max(0,(target.defence||0)-Math.max(1,Math.floor(attack/9)));
+ if(win&&target.buildings?.tower>0&&attack>defence*1.35)target.buildings.tower=Math.max(0,target.buildings.tower-1);
+ fleet.missions=(fleet.missions||0)+1;
+ logEvent((win?'💥 Orbital bombardment weakened ':'🛡️ Orbital strike repelled at ')+target.name+'. '+casualties+' enemy marines lost; '+shipLosses+' friendly vessels lost.',win?'good':'enemy');
+ toast(win?'Orbital bombardment successful.':'Orbital strike repelled. Fleet losses: '+shipLosses+'.');
+ syncWorkforceTotals();syncEmpireResources();syncRegionVisual(targetIndex);
+}
+function processOrbitalFleetOrders(){
+ const fleet=S.orbitalFleet;if(!fleet?.order||fleet.travelYears<=0)return;
+ fleet.travelYears--;
+ if(fleet.travelYears>0)return;
+ const target=fleet.target,order=fleet.order;fleet.sector=target;fleet.order=null;fleet.target=null;
+ if(order==='bombard')resolveOrbitalBombardment(target);
+ else logEvent('🚀 Orbital fleet has arrived at '+S.regions[target].name+'.','good');
+}
+function renderCampaignMap(){
+ const host=$('campaign-worlds');if(!host)return;
+ host.innerHTML=Array.from({length:TOTAL_ISLANDS},(_,i)=>{
+  const completed=(S.worldsCleared||[]).includes(i),current=i===S.islandIndex&&!S.campaignComplete,locked=!completed&&!current,epoch=Math.floor(i/3)+1;
+  return '<button type="button" class="campaign-world '+(completed?'completed':current?'current':'locked')+'" data-world="'+i+'" '+(locked?'disabled':'')+'><span class="world-index">WORLD '+String(i+1).padStart(2,'0')+'</span><b>'+islandName(i)+'</b><small>EPOCH '+epoch+' · '+epochNames[epoch-1]+'</small><span class="world-status">'+(completed?'✓ CONQUERED':current?'● CURRENT':'LOCKED')+'</span></button>';
+ }).join('');
+ host.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.world);if(i===S.islandIndex){$('campaign-map-screen').classList.add('hidden');return;}if((S.worldsCleared||[]).includes(i))toast(islandName(i)+' has been conquered. Campaign progress is sequential.');}));
+ $('campaign-progress').textContent=(S.worldsCleared||[]).length+' / '+TOTAL_ISLANDS+' WORLDS CONQUERED';
+}
+function openCampaignMap(){renderCampaignMap();$('campaign-map-screen').classList.remove('hidden');}
 function createPlanetRegions(planetIndex){
  const state=((planetIndex+1)*2654435761)>>>0;
  let randomState=state;
@@ -1107,17 +1198,18 @@ function createPlanetRegions(planetIndex){
  return regions;
 }
 function advanceIsland(){
+ S.worldsCleared=Array.isArray(S.worldsCleared)?S.worldsCleared:[];if(!S.worldsCleared.includes(S.islandIndex))S.worldsCleared.push(S.islandIndex);
  const survivors=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,Number(r.localPopulation)||0),0);
  const carry={};for(const key of ['food','wood','stone','iron','knowledge'])carry[key]=Math.floor((S.resources[key]||0)*.35);
  S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(S.islandIndex);
- if(S.islandIndex>=TOTAL_ISLANDS){S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
+ if(S.islandIndex>=TOTAL_ISLANDS){S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i);S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
  const next=createPlanetRegions(S.islandIndex);
  next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
  const people=Math.max(1,survivors);next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
  next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
  next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
- S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.tech=[];S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
+ S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.tech=[];S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
  S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
  S.enemy={name:'Iron Citadel',age:S.age,army:14,yearAction:0,mood:'Expanding'};
  S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
@@ -1134,8 +1226,9 @@ function saveGame(show=true){
  try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
 }
 function loadData(data){
- if(!data||![3,4,5,6].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Dave in Space campaign save.');
- const base=freshState();S={...base,...data,version:6,epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
+ if(!data||![3,4,5,6,7].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Dave in Space campaign save.');
+ const base=freshState();S={...base,...data,version:7,worldsCleared:Array.isArray(data.worldsCleared)?[...new Set(data.worldsCleared.filter(i=>Number.isInteger(i)&&i>=0&&i<28))]:Array.from({length:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0},(_,i)=>i),orbitalFleet:{...base.orbitalFleet,...(data.orbitalFleet||{}),ships:{...base.orbitalFleet.ships,...(data.orbitalFleet?.ships||{})}},epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
+ Object.keys(S.orbitalFleet.ships).forEach(id=>{S.orbitalFleet.ships[id]=Math.max(0,Math.floor(Number(S.orbitalFleet.ships[id])||0));});S.orbitalFleet.sector=clamp(Math.floor(Number(S.orbitalFleet.sector)||0),0,15);if(!['move','bombard',null].includes(S.orbitalFleet.order)||!Number.isInteger(S.orbitalFleet.target)||S.orbitalFleet.target<0||S.orbitalFleet.target>15){S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;}S.orbitalFleet.travelYears=Math.max(0,Math.floor(Number(S.orbitalFleet.travelYears)||0));S.orbitalFleet.missions=Math.max(0,Math.floor(Number(S.orbitalFleet.missions)||0));
  if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
  if(data.jobs?.marines==null&&Number.isFinite(data.jobs?.soldiers))S.jobs.marines=data.jobs.soldiers;
  delete S.jobs.soldiers;
@@ -1171,7 +1264,7 @@ function wireUI(){
  $('menu-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
  $('new-game').addEventListener('click',newCampaign);$('continue-game').addEventListener('click',continueSaved);
  $('pause-btn').addEventListener('click',()=>setPaused(!S.paused));$('save-btn').addEventListener('click',()=>saveGame(true));$('menu-btn').addEventListener('click',()=>$('menu-screen').classList.remove('hidden'));
- $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
+ $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('open-campaign-map').addEventListener('click',openCampaignMap);$('campaign-map-close').addEventListener('click',()=>$('campaign-map-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
  $('menu-new').addEventListener('click',()=>{if(confirm('Start a new campaign? Export your current save first if you want to keep it.'))newCampaign();});
  $('next-year').addEventListener('click',()=>{if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
  $('mobile-manage').addEventListener('click',()=>{const p=$('left-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('right-panel').classList.remove('mobile-open');});
@@ -1179,7 +1272,7 @@ function wireUI(){
  $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
  $('help-btn').addEventListener('click',()=>$('help-screen').classList.remove('hidden'));$('help-close').addEventListener('click',()=>$('help-screen').classList.add('hidden'));
  $('message-ok').addEventListener('click',hideChronicle);
- document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen'].forEach(id=>$(id).classList.add('hidden'));}});
+ document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen','campaign-map-screen'].forEach(id=>$(id).classList.add('hidden'));}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(false);});
 }
 setDisplayMode(displayMode,false);
