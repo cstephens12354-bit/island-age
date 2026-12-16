@@ -54,6 +54,12 @@ const techs = [
   {id:'steel',name:'Steel Forging',icon:'⚒️',age:4,cost:65,requires:['iron','engineering'],desc:'Enter the Kingdom Age. The finest weapons and armour.'}
 ];
 const ageNames = ['Stone Age','Bronze Age','Iron Age','Kingdom Age'];
+const militaryUnits = [
+ {id:'militia',name:'Militia',icon:'🛡️',age:1,bonus:0,cost:{food:12,wood:3},desc:'Basic defenders raised from your people.'},
+ {id:'spearmen',name:'Spearmen',icon:'🔱',age:2,bonus:.7,cost:{food:14,wood:4,iron:1},desc:'Disciplined infantry with stronger staying power.'},
+ {id:'archers',name:'Archers',icon:'🏹',age:2,bonus:.9,cost:{food:16,wood:6,iron:1},desc:'Ranged troops that increase striking power.'},
+ {id:'knights',name:'Knights',icon:'🐎',age:3,bonus:1.8,cost:{food:22,wood:6,iron:4},desc:'Elite armoured troops for the Iron Age and beyond.'}
+];
 const buildings = [
   {id:'house',name:'Longhouse',icon:'🏠',cost:{wood:18,stone:5},age:1,desc:'Adds 6 population capacity.'},
   {id:'farm',name:'Farmstead',icon:'🌾',cost:{wood:15,stone:5},age:1,desc:'Produces 3 extra food each year.'},
@@ -363,8 +369,25 @@ function adjustSectorStock(resource,amount){
 }
 function spend(cost){if(!canAfford(cost))return false;for(const [k,v] of Object.entries(cost))if(!adjustSectorStock(k,-v))return false;return true;}
 function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
+function ensureUnitMix(r){
+ r.unitMix=r.unitMix||{militia:Math.max(0,r.garrison||0),spearmen:0,archers:0,knights:0};
+ for(const u of militaryUnits)r.unitMix[u.id]=Math.max(0,Math.floor(Number(r.unitMix[u.id])||0));
+ let total=totalAssigned(r.unitMix),garrison=Math.max(0,r.garrison||0);
+ if(total<garrison)r.unitMix.militia+=garrison-total;
+ if(total>garrison){let excess=total-garrison;for(const id of ['militia','spearmen','archers','knights']){const take=Math.min(excess,r.unitMix[id]);r.unitMix[id]-=take;excess-=take;if(!excess)break;}}
+ return r.unitMix;
+}
+function unitAttackBonus(r){const mix=ensureUnitMix(r);return militaryUnits.reduce((n,u)=>n+(mix[u.id]||0)*u.bonus,0);}
+function trainMilitaryUnit(id){
+ const unit=militaryUnits.find(u=>u.id===id),r=S.regions[S.selected];if(!unit||r.owner!=='player')return;
+ if(S.age<unit.age){toast('You need '+ageNames[unit.age-1]+' technology first.');return;}
+ if(!(r.buildings?.barracks>0)){toast('Build a barracks in this sector first.');return;}
+ const mix=ensureUnitMix(r);if(mix.militia<1){toast('You need an available militia soldier to train.');return;}
+ if(!spend(unit.cost)){toast('Not enough resources to train '+unit.name+'.');return;}
+ mix.militia--;mix[id]++;syncRegionVisual(S.selected);logEvent(unit.icon+' A soldier in '+r.name+' has trained as '+unit.name+'.','good');toast(unit.name+' trained.');renderAll();saveGame(false);
+}
 function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age:S.age;const trait=owner==='enemy'&&factionState(r).trait==='fortification'?1.12:1;return ((r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7)*trait;}
-function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
+function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region)power+=unitAttackBonus(region);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
 function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*5.05,1.28,(Math.floor(index/4)-1.5)*5.05);}
 function makeBattleSoldier(parent,x,z,colour,index=0){
  const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
@@ -476,8 +499,10 @@ function renderResearch(){
  return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available Lore</span><strong>📜 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Researchers generate Lore each year. Discoveries unlock better production, stronger armies and the next age.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Age '+t.age)+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 📜 '+t.cost)+'</button></div>';}).join('');
 }
 function renderArmy(){
- const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,selected=S.regions[S.selected];
- return '<div class="section-label">Military strength</div><div class="metric"><span>Soldiers across realm</span><strong>🛡️ '+S.jobs.soldiers+'</strong></div><div class="metric"><span>Garrisoned</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Recruit in '+selected.name+'</div><p class="tiny">Recruit from this sector’s unassigned population and station the soldier here.</p><button class="primary" id="recruit-btn" '+(selected.owner!=='player'||selected.localPopulation<=totalAssigned(selected.localJobs||{})||!canAfford({food:12,wood:3})?'disabled':'')+'>Recruit soldier · 🌾 12 · 🪵 3</button><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the island. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving troops into its garrison. Losing a battle costs soldiers, but also weakens the target.</p>';
+  const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,selected=S.regions[S.selected],mix=ensureUnitMix(selected);
+  const roster=militaryUnits.map(u=>'<div class="metric"><span>'+u.icon+' '+u.name+'</span><strong>'+mix[u.id]+'</strong></div>').join('');
+  const training=militaryUnits.filter(u=>u.id!=='militia').map(u=>'<button class="action-card" data-train-unit="'+u.id+'" '+(selected.owner!=='player'||S.age<u.age||!(selected.buildings?.barracks>0)||mix.militia<1||!canAfford(u.cost)?'disabled':'')+'><span class="art">'+u.icon+'</span><span class="copy"><b>Train '+u.name+'</b><small>'+u.desc+(S.age<u.age?' · Requires '+ageNames[u.age-1]:!(selected.buildings?.barracks>0)?' · Requires barracks':'')+'</small></span><span class="cost">'+costText(u.cost)+'</span></button>').join('');
+  return '<div class="section-label">Military strength</div><div class="metric"><span>Soldiers across realm</span><strong>🛡️ '+S.jobs.soldiers+'</strong></div><div class="metric"><span>Garrisoned</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Forces in '+selected.name+'</div>'+roster+'<div class="section-label">Recruit</div><p class="tiny">Recruit a new militia soldier from this sector’s unassigned population.</p><button class="primary" id="recruit-btn" '+(selected.owner!=='player'||selected.localPopulation<=totalAssigned(selected.localJobs||{})||!canAfford({food:12,wood:3})?'disabled':'')+'>Recruit militia · 🌾 12 · 🪵 3</button><div class="section-label">Train specialist units</div><p class="tiny">Specialists replace militia one-for-one, keeping your garrison size unchanged. A local barracks is required.</p><div class="action-list">'+training+'</div><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the island. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving troops into its garrison. Losing a battle costs soldiers, but also weakens the target.</p>';
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
@@ -487,6 +512,7 @@ function renderLeft(){
  content.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>buildStructure(b.dataset.build)));
  content.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>researchTech(b.dataset.tech)));
  const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
+  content.querySelectorAll('[data-train-unit]').forEach(b=>b.addEventListener('click',()=>trainMilitaryUnit(b.dataset.trainUnit)));
  const settle=$('settle-sector');if(settle)settle.addEventListener('click',()=>{const home=S.regions[0],target=S.regions[S.selected];if(target.owner!=='player'||home.localPopulation-totalAssigned(home.localJobs||{})<3)return;home.localPopulation-=3;target.localPopulation=(target.localPopulation||0)+3;syncWorkforceTotals();syncRegionVisual(0);syncRegionVisual(S.selected);renderAll();saveGame(false);toast('Three settlers moved to '+target.name+'.');});
 }
 function changeJob(job,delta){
@@ -518,7 +544,7 @@ function recruitSoldier(){
  const r=S.regions[S.selected];if(r.owner!=='player')return;
  if((r.localPopulation||0)<=totalAssigned(r.localJobs||{})){toast('You need an unassigned person in this sector.');return;}
  const cost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};if(!spend(cost)){toast('Not enough resources.');return;}
- r.localJobs.soldiers++;r.garrison++;syncWorkforceTotals();syncRegionVisual(S.selected);logEvent('🛡️ A new soldier has joined '+r.name+'.','good');toast('Soldier recruited in '+r.name+'.');renderAll();saveGame(false);
+ r.localJobs.soldiers++;r.garrison++;r.unitMix.militia++;syncWorkforceTotals();syncRegionVisual(S.selected);logEvent('🛡️ A new soldier has joined '+r.name+'.','good');toast('Soldier recruited in '+r.name+'.');renderAll();saveGame(false);
 }
 function annualProduction(){
  const foodMultiplier=S.tech.includes('agriculture')?1.25:1;
@@ -612,7 +638,7 @@ function loadData(data){
   S.regions.forEach(r=>{r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0};});
   home.localPopulation=data.population||18;home.localHousing=data.housing||24;home.localJobs={...base.jobs,...data.jobs};
  }
- S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};});
+ S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};ensureUnitMix(r);});
  syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
 function continueSaved(){
