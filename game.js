@@ -591,7 +591,7 @@ function addCombatShips(group,colour,count=2){
 }
 function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0,attackerTroops=12){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
- const attackColour=attacker==='player'?0xd65b63:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
+ const attackColour=attacker==='player'?0xd65b63:(S.regions[source].faction==='azure'?0x538dd4:S.regions[source].faction==='gold'?0xe2bd54:0x6eaa78);
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x538dd4:S.regions[target].faction==='gold'?0xe2bd54:0x6eaa78):0xd65b63;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
  const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source],attackerTroops),defendTypes=battleFormation(S.regions[target],10),projectiles=[];
