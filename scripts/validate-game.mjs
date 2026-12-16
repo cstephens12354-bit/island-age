@@ -26,6 +26,9 @@ const worldB = generatePlanet ? generatePlanet(5) : [];
 const deterministicWorlds = !!generatePlanet && JSON.stringify(worldA)===JSON.stringify(generatePlanet(4));
 const variedWorldLayouts = worldA.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',')
   !== worldB.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',');
+const campaignNamesSource = game.match(/const islandNames = \\[([\\s\\S]*?)\\];\\nfunction islandName\\(index\\)\\{[^\\n]*\\}/)?.[0];
+const getCampaignName = campaignNamesSource ? new Function(campaignNamesSource+'; return islandName;')() : null;
+const allPlanetNames = getCampaignName ? Array.from({length:28},(_,index)=>getCampaignName(index)) : [];
 const spendPlanSource = game.match(/function buildResourceSpendPlan\(regions,cost\)\{[\s\S]*?\n\}/)?.[0];
 const makeSpendPlan = spendPlanSource ? new Function(spendPlanSource+'; return buildResourceSpendPlan;')() : null;
 const stockFixture = [
@@ -58,6 +61,7 @@ const checks = [
   ['resource purchases plan every stock deduction before spending and reject insufficient costs without partial debit', !!makeSpendPlan && JSON.stringify(spendPlanTotals)===JSON.stringify({food:6,wood:7}) && invalidSpendPlan===null],
 
   ['planet generator runs deterministically, produces 16 sectors and places an enemy next to the landing sector', deterministicWorlds && worldA.length===16 && worldA[0].owner==='player' && worldA[1].owner==='enemy'],
+  ['28-stage campaign has distinct planet names and a single final Mother of Battles', allPlanetNames.length===28 && new Set(allPlanetNames).size===28 && allPlanetNames[27]==='Mother of Battles' && allPlanetNames.filter(name=>name==='Mother of Battles').length===1],
   ['campaign planet layouts vary between different world indices', variedWorldLayouts],
   ['assault-source logic selects the strongest viable force and rejects under-strength garrisons', strongestAttackSelected && weakAttackRejected],
   ['all static game DOM references resolve to HTML elements', missingDomIds.length===0],
@@ -80,6 +84,7 @@ const checks = [
   ['Dave in Space interface uses planetary crew terminology and exports correctly branded saves', game.includes("Current planet</span><strong>'+S.islandName") && game.includes("a.download='dave-in-space-save.json'") && !game.includes('Hearthland') && !game.includes('A new villager has joined') && !game.includes('pooled Lore') && !game.includes('warriors')],
   ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era') && game.includes('A new planet awaits') && game.includes('The planet has fallen')],
   ['resource HUD uses space economy labels', html.includes('Rare metals') && html.includes('Research') && html.includes('Crew')],
+  ['claim and diplomacy buttons use the correct space resource icons', game.includes('Claim territory · 🧪 22 · ⚙️ 8') && game.includes('Send gift · 🧪 15 · ⚙️ 5') && game.includes('Offer trade · ⚙️ 10') && game.includes('Non-aggression · ⚙️ 15 · 💎 10')],
   ['Dave in Space branding is used throughout the page', html.includes('DAVE IN SPACE') && html.includes('<title>Dave in Space — A Galactic Conquest</title>')],
   ['space setting includes a starfield and distant gas giant', game.includes('starPositions') && game.includes('new THREE.SphereGeometry(37,48,32)')],
   ['campaign storage keys are namespaced for Dave in Space', game.includes('dave-in-space-campaign-v1') && game.includes('dave-in-space-display-mode')],
