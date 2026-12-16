@@ -91,7 +91,7 @@ function freshState(){
   jobs:{farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4},
   tech:[],regions,
   enemy:{name:'Iron Crown',age:1,army:14,yearAction:0,mood:'Expanding'},
-  factions:{iron:{name:'Iron Crown',age:1,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification'},azure:{name:'Azure Dominion',age:1,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry'},gold:{name:'Golden Clans',age:1,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture'}},
+  factions:{iron:{name:'Iron Crown',age:1,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:1,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Golden Clans',age:1,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}},
   campaignEnded:false,won:false,events:[],lastSave:0
  };
 }
@@ -674,6 +674,7 @@ function diplomacyAction(id,action){
  const f=S.factions[id];if(!f)return;
  f.relation=clamp(Number(f.relation)||0, -100,100);
  f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);
+ f.pactTurns=Math.max(0,Number(f.pactTurns)||0);
  if(action==='gift'){
   if(!spend({food:15,wood:5})){toast('A diplomatic gift costs 15 food and 5 timber.');return;}
   const giftBonus=f.trait==='agriculture'?18:f.trait==='industry'?12:15;
@@ -687,13 +688,20 @@ function diplomacyAction(id,action){
   f.tradeTurns=5;
   logEvent('🤝 A five-year food-for-stone trade agreement has begun with '+f.name+'.','good');
   toast('Trade agreement signed with '+f.name+'.');
+ }else if(action==='pact'){
+  if(f.relation<25){toast('Relations must reach +25 before a non-aggression pact.');return;}
+  if(f.pactTurns>0){toast('A non-aggression pact is already active.');return;}
+  if(!spend({wood:15,stone:10})){toast('A non-aggression pact costs 15 timber and 10 stone.');return;}
+  f.pactTurns=5;
+  logEvent('🕊️ A five-year non-aggression pact has been signed with '+f.name+'.','good');
+  toast('Non-aggression pact signed with '+f.name+'.');
  }
  renderAll();saveGame(false);
 }
 function renderDiplomacy(){
  return '<div class="section-label">Diplomatic relations</div><p class="tiny">Rival factions are independent powers. Gifts improve relations; trade agreements exchange your food for their stone each year for five years.</p>'+
  ['iron','azure','gold'].map(id=>{
-  const f=S.factions[id],relation=clamp(Number(f.relation)||0,-100,100),trade=Math.max(0,Number(f.tradeTurns)||0);
+  const f=S.factions[id],relation=clamp(Number(f.relation)||0,-100,100),trade=Math.max(0,Number(f.tradeTurns)||0),pact=Math.max(0,Number(f.pactTurns)||0);
   const standing=relation>=60?'Friendly':relation>=25?'Warm':relation>=10?'Open to trade':relation<=-40?'Hostile':'Wary';
   const personality=f.trait==='fortification'?'Militaristic · values strong borders':f.trait==='industry'?'Industrial · values resources and trade':'Agrarian · values food and stability';
   const diplomaticEffect=relation>=60?'Will avoid attacking your borders':relation<=-40?'More likely to launch border attacks':'May challenge your frontier';
@@ -701,14 +709,16 @@ function renderDiplomacy(){
    '<div class="metric"><span>Relations</span><strong>'+ (relation>0?'+':'')+relation+' / 100</strong></div>'+
    '<div class="meter"><i style="width:'+((relation+100)/2)+'%"></i></div>'+
    '<div class="metric"><span>Trade status</span><strong>'+(trade>0?trade+' years remaining':'No agreement')+'</strong></div>'+
+   '<div class="metric"><span>Peace treaty</span><strong>'+(pact>0?pact+' years remaining':'No pact')+'</strong></div>'+ 
    '<div class="metric"><span>Personality</span><strong>'+personality+'</strong></div>'+
    '<p class="tiny">'+diplomaticEffect+'</p>'+
    '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' warriors</strong></div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
    '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🌾 15 · 🪵 5</button>'+
-   '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button></div></div>';
+   '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button>'+
+   '<button class="secondary" data-diplomacy="pact" data-faction="'+id+'" '+(relation<25||pact>0?'disabled':'')+'>Non-aggression · 🪵 15 · 🪨 10</button></div></div>';
  }).join('')+
- '<p class="tiny">Trade terms: each year you supply 2 food and receive 2 stone. Agreements end after five years or if either side cannot meet the exchange.</p>';
+ '<p class="tiny">Trade terms: each year you supply 2 food and receive 2 stone. Agreements end after five years or if either side cannot meet the exchange. Non-aggression pacts require +25 relations and prevent border attacks for five years.</p>';
 }
 function renderArmy(){
   const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,selected=S.regions[S.selected],mix=ensureUnitMix(selected);
@@ -865,14 +875,16 @@ function runEnemyTurn(){
   // Diplomatic standing now changes military behaviour: friendly factions avoid
   // provoking the player, while hostile factions are more likely to attack.
   const relation=clamp(Number(f.relation)||0,-100,100);
+  const pactActive=(Number(f.pactTurns)||0)>0;
   const baseAggression=id==='iron'?.24:.13;
-  const aggression=clamp(baseAggression-(relation/100)*.16,.02,.42);
+  const aggression=pactActive?0:clamp(baseAggression-(relation/100)*.16,.02,.42);
   if(targets.length&&Math.random()<aggression){
    targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'));
    const t=targets[0];f.relation=clamp(relation-8,-100,100);
    startCombat(t.source,t.target,'enemy');
    logEvent('⚔️ '+f.name+' has broken the peace and attacked your border. Relations have worsened.','enemy');
   }
+  if(pactActive){f.pactTurns=Math.max(0,f.pactTurns-1);if(f.pactTurns===0)logEvent('🕊️ The non-aggression pact with '+f.name+' has expired.','info');}
  }
  const iron=S.factions.iron;if(iron)S.enemy={...S.enemy,name:iron.name,age:iron.age,army:iron.army,yearAction:iron.yearAction,mood:'Expanding'};
 }
@@ -908,7 +920,7 @@ function loadData(data){
   S.regions.forEach(r=>{r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0};});
   home.localPopulation=data.population||18;home.localHousing=data.housing||24;home.localJobs={...base.jobs,...data.jobs};
  }
- Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);});
+ Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);f.pactTurns=Math.max(0,Number(f.pactTurns)||0);});
  S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};ensureUnitMix(r);});
  syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
