@@ -815,7 +815,7 @@ function runEnemyTurn(){
   if(S.year%3===0){
    const capital=sectors.find(x=>['Iron Crown','Azure Watch','Golden Citadel'].includes(x.r.name))||sectors[0];
    let project=null;
-   if(f.age>=2&&capital&&!(capital.r.buildings?.barracks)&&f.wood>=24&&f.stone>=18&&f.iron>=4){
+   if(f.age>=2&&capital&&Object.values(capital.r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)<16&&!(capital.r.buildings?.barracks)&&f.wood>=24&&f.stone>=18&&f.iron>=4){
     project={sector:capital,type:'barracks',cost:{wood:24,stone:18,iron:4}};
    }else{
     const options=[
@@ -826,7 +826,7 @@ function runEnemyTurn(){
     ].filter(o=>o.score>0&&f.wood>=o.cost.wood&&f.stone>=o.cost.stone&&(o.cost.iron||0)<=f.iron);
     options.sort((a,b)=>b.score-a.score);
     for(const option of options){
-     const target=sectors.filter(x=>x.r.resource===option.resource&&!(x.r.buildings?.[option.type]))
+     const target=sectors.filter(x=>x.r.resource===option.resource&&Object.values(x.r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)<16&&!(x.r.buildings?.[option.type]))
       .sort((a,b)=>(a.r.garrison||0)-(b.r.garrison||0))[0];
      if(target){project={sector:target,type:option.type,cost:option.cost};break;}
     }
