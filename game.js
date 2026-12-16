@@ -884,7 +884,7 @@ function renderResearch(){
  const groups=Array.from({length:9},(_,index)=>{
   const epoch=index+1,nodes=techs.filter(t=>(t.epoch||1)===epoch);
   if(!nodes.length)return '';
-  const status=epoch<S.epoch?'ARCHIVED':epoch===S.epoch?'CURRENT EPOCH':'FUTURE EPOCH';
+  const status=epoch<S.epoch?'PREVIOUS EPOCH':epoch===S.epoch?'CURRENT EPOCH':'FUTURE EPOCH';
   return '<div class="section-label">Epoch '+epoch+' · '+epochNames[index]+' <span class="tag">'+status+'</span></div>'+nodes.map(t=>{
    const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;
    return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';
@@ -1344,7 +1344,7 @@ function loadData(data){
  }
  Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);f.pactTurns=Math.max(0,Number(f.pactTurns)||0);});
  S.regions.forEach(r=>{r.garrison=Math.max(0,Math.floor(Number(r.garrison)||0));r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};for(const role of roles)r.localJobs[role.id]=Math.max(0,Math.floor(Number(r.localJobs[role.id])||0));if(r.owner==='player'&&r.localPopulation<r.localHousing&&totalAssigned(r.localJobs)>=r.localPopulation){const free=Math.max(0,Math.min(2,r.localPopulation-1));for(const role of ['farmers','woodcutters']){const take=Math.min(free,r.localJobs[role]||0);if(take>0){r.localJobs[role]-=take;break;}}}if(r.owner==='player'){const soldierDelta=r.garrison-r.localJobs.marines;if(soldierDelta!==0){r.localJobs.marines=r.garrison;r.localPopulation=Math.max(totalAssigned(r.localJobs),r.localPopulation+soldierDelta);r.localHousing=Math.max(r.localHousing,r.localPopulation);}}ensureUnitMix(r);});
- syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
+ applyPlanetTheme();syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
 function continueSaved(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
@@ -1355,7 +1355,7 @@ function exportSave(){
 function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
 }
-function newCampaign(){S=freshState();S.paused=false;S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
+function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
 function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
