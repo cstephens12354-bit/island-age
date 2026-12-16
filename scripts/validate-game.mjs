@@ -6,6 +6,9 @@ const html = readFileSync('index.html', 'utf8');
 
 const occurrences = (pattern) => [...game.matchAll(pattern)].length;
 const checks = [
+  ['Dave in Space branding is used throughout the page', html.includes('DAVE IN SPACE') && html.includes('<title>Dave in Space — A Galactic Conquest</title>')],
+  ['space setting includes a starfield and distant gas giant', game.includes('starPositions') && game.includes('new THREE.SphereGeometry(37,48,32)')],
+  ['campaign storage keys are namespaced for Dave in Space', game.includes('dave-in-space-campaign-v1') && game.includes('dave-in-space-display-mode')],
   ['island plan map exists with selectable 4x4 sector controls', html.includes('id="island-map"') && html.includes('id="sector-map-grid"')],
   ['sector map renders owner and troop status and recentres selected sector', game.includes('function renderSectorMap()') && game.includes('resetCameraView();renderSectorMap();')],
   ['selected sector view hides other enlarged sector groups', game.includes('regionGroups.forEach((g,j)=>{if(g)g.visible=j===i;})')],
