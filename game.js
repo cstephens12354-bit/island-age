@@ -1047,6 +1047,18 @@ function removePopulation(index=0){
  }
  syncWorkforceTotals();syncRegionVisual(index);
 }
+function settleRivalOutpost(outpost,factionId){
+ const faction=S.factions?.[factionId];if(!outpost||!faction)return false;
+ outpost.owner='enemy';outpost.faction=factionId;outpost.garrison=1;
+ outpost.buildings=outpost.buildings||{};
+ // A new settlement has one marine and one civilian worker. The faction-wide
+ // population ledger includes both, so its food upkeep grows with its territory.
+ outpost.localPopulation=2;outpost.localHousing=Math.max(6,Number(outpost.localHousing)||0);
+ outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
+ outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};ensureUnitMix(outpost);
+ faction.population=clamp((Number(faction.population)||0)+outpost.localPopulation,0,9999);
+ return true;
+}
 function runEnemyTurn(){
  let enemyAttackLaunched=false;
  const ids=['iron','azure','gold'];
@@ -1120,7 +1132,7 @@ function runEnemyTurn(){
   // Expand into a neighbouring neutral sector when the faction has spare marines.
   if((S.year%2===0||Math.random()<.25)&&f.food>=10){
    const choices=[];sectors.forEach(x=>findAdjacentOwner(x.i,'neutral').forEach(i=>{if(S.regions[i].owner==='neutral'&&x.r.garrison>2)choices.push({source:x.i,target:i,strength:x.r.garrison});}));
-   if(choices.length){choices.sort((a,b)=>b.strength-a.strength);const c=choices[0],donor=S.regions[c.source],outpost=S.regions[c.target];donor.garrison--;ensureUnitMix(donor);outpost.owner='enemy';outpost.faction=id;outpost.garrison=1;outpost.buildings=outpost.buildings||{};ensureUnitMix(outpost);f.food-=10;syncRegionVisual(c.source);syncRegionVisual(c.target);logEvent('🚩 '+f.name+' has settled '+S.regions[c.target].name+'.','enemy');}
+   if(choices.length){choices.sort((a,b)=>b.strength-a.strength);const c=choices[0],donor=S.regions[c.source],outpost=S.regions[c.target];donor.garrison--;ensureUnitMix(donor);settleRivalOutpost(outpost,id);f.food-=10;syncRegionVisual(c.source);syncRegionVisual(c.target);logEvent('🚩 '+f.name+' has settled '+S.regions[c.target].name+'.','enemy');}
   }
   // Reinforce exposed sectors and occasionally challenge the player's frontier.
   const thin=sectors.filter(x=>x.r.garrison<3).sort((a,b)=>a.r.garrison-b.r.garrison)[0];
