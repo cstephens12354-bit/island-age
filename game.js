@@ -1298,7 +1298,7 @@ function renderCampaignMap(){
  host.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.world);if((S.worldsCleared||[]).includes(i)){toast(islandName(i)+' has already been conquered.');return;}if(S.pendingPlanetSelection&&(S.unlockedWorlds||[]).includes(i)){selectCampaignWorld(i);return;}if(i===S.islandIndex){$('campaign-map-screen').classList.add('hidden');return;}}));
  $('campaign-progress').textContent=cleared.length+' / '+TOTAL_ISLANDS+' WORLDS CONQUERED';
 }
-function openCampaignMap(){renderCampaignMap();$('campaign-map-screen').classList.remove('hidden');}
+function openCampaignMap(){$('menu-screen').classList.add('hidden');renderCampaignMap();$('campaign-map-screen').classList.remove('hidden');}
 function createPlanetRegions(planetIndex){
  const state=((planetIndex+1)*2654435761)>>>0;
  let randomState=state;
