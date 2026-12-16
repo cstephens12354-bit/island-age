@@ -29,7 +29,9 @@ try {
   page.on('pageerror',error=>failures.push(error.message));
   page.on('console',message=>{if(message.type()==='error')failures.push('console: '+message.text());});
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'commit',timeout:30000});
-  await page.waitForSelector('#start-screen:not(.hidden)',{timeout:20000});
+  await page.waitForSelector('#intro-screen:not(.hidden)',{timeout:20000});
+  await page.locator('#intro-enter').click();
+  await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
   await page.locator('#new-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
@@ -132,6 +134,8 @@ try {
   await page.locator('#menu-resume').click({force:true});
 
   await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
   await page.evaluate(() => {
@@ -199,6 +203,8 @@ try {
 
   // Deterministic final-sector battle: verify battle locks, victory, and campaign transition.
   await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1',save=JSON.parse(localStorage.getItem(key));
@@ -262,6 +268,8 @@ try {
   const exportedSave=JSON.parse(await readFile(await saveDownload.path(),'utf8'));
   assert.equal(exportedSave.version,8);
   await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
   await page.locator('#continue-game').click();
@@ -279,6 +287,8 @@ try {
   // A guaranteed rival expansion and attack checks new settlements and population transfer.
   // Reload first: visibility-change autosave must not overwrite this test fixture.
   await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1',save=JSON.parse(localStorage.getItem(key));
