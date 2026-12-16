@@ -35,7 +35,7 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Run browser functional tests
-        run: node scripts/functional-test.mjs
+        run: timeout 180s node scripts/functional-test.mjs
 
   deploy:
     needs: validate
