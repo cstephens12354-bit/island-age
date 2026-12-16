@@ -6,6 +6,9 @@ const html = readFileSync('index.html', 'utf8');
 
 const occurrences = (pattern) => [...game.matchAll(pattern)].length;
 const checks = [
+  ['island plan map exists with selectable 4x4 sector controls', html.includes('id="island-map"') && html.includes('id="sector-map-grid"')],
+  ['sector map renders owner and troop status and recentres selected sector', game.includes('function renderSectorMap()') && game.includes('resetCameraView();renderSectorMap();')],
+  ['selected sector view hides other enlarged sector groups', game.includes('regionGroups.forEach((g,j)=>{if(g)g.visible=j===i;})')],
   ['campaign defines nine epochs and 28 islands', game.includes('const TOTAL_ISLANDS = 28;') && game.includes('const epochNames = [') && game.includes("return 'Mother of Battles';")],
   ['new campaigns start at island one in epoch one', /version:6,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName\(0\)/.test(game)],
   ['island victories carry survivors into the next island', /function advanceIsland\(\)[\s\S]*?const survivors=S\.regions\.filter[\s\S]*?next\[0\]\.localPopulation=people/.test(game)],
