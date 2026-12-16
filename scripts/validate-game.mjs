@@ -41,6 +41,7 @@ const selectAttackSource=attackSourceLine
   ? new Function('S','findAdjacentOwner',attackSourceLine+'; return attackSource;')(mockState,mockAdjacent)
   : null;
 const strongestAttackSelected=!!selectAttackSource && selectAttackSource(5,'player')===6;
+mockRegions[4].garrison=2;
 mockRegions[6].garrison=2;
 const weakAttackRejected=!!selectAttackSource && selectAttackSource(5,'player')===-1;
 const checks = [
