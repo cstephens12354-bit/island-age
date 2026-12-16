@@ -1092,7 +1092,7 @@ function runEnemyTurn(){
   // Honour active food-for-stone trade agreements before making new decisions.
   if((f.tradeTurns||0)>0){
    if(f.stone>=2&&adjustSectorStock('food',-2)){
-    f.stone-=2;adjustSectorStock('stone',2);f.tradeTurns--;
+    f.stone-=2;f.food=clamp(f.food+2,0,9999);adjustSectorStock('stone',2);f.tradeTurns--;
     f.relation=clamp((f.relation||0)+1,-100,100);
     if(f.tradeTurns===0)logEvent('📦 The trade agreement with '+f.name+' has ended.','info');
    }else{
