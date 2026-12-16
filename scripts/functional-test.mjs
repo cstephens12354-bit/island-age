@@ -180,7 +180,7 @@ try {
   await moveButton.click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/Transferring between sectors/);
   await page.locator('[data-speed="1"]').click({force:true});
-  await page.locator('#next-year').click({force:true});
+  await page.locator('#next-year').evaluate(el=>el.click());
   await page.locator('#pause-btn').click({force:true});
   await page.locator('.tab[data-tab="army"]').click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/Dust Flats/);
@@ -189,7 +189,7 @@ try {
   await page.locator('#left-content button[data-fleet-bombard="3"]').click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/Bombardment en route/);
   await page.locator('[data-speed="1"]').click({force:true});
-  await page.locator('#next-year').click({force:true});
+  await page.locator('#next-year').evaluate(el=>el.click());
   await page.locator('#pause-btn').click({force:true});
   await page.locator('.tab[data-tab="army"]').click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/On station/);
@@ -310,7 +310,7 @@ try {
   await page.locator('#pause-btn').click({force:true});
   await page.evaluate(()=>{window.__originalRandom=Math.random;Math.random=()=>0;});
   await page.locator('[data-speed="1"]').click({force:true});
-  await page.locator('#next-year').click({force:true});
+  await page.locator('#next-year').evaluate(el=>el.click());
   await page.waitForFunction(()=>document.querySelector('#message-screen')&&!document.querySelector('#message-screen').classList.contains('hidden'),{timeout:20000});
   await page.evaluate(()=>{if(window.__originalRandom)Math.random=window.__originalRandom;});
   assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
