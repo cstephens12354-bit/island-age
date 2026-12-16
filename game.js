@@ -312,7 +312,7 @@ function adjustSectorStock(resource,amount){
  }else if(amount<0){
   let remaining=-amount;
   owned.sort((a,b)=>(b.r.localStock?.[resource]||0)-(a.r.localStock?.[resource]||0)).forEach(({r})=>{const take=Math.min(remaining,r.localStock?.[resource]||0);if(take){r.localStock[resource]-=take;remaining-=take;}});
-  if(remaining>0)return false;
+  if(remaining>0){syncEmpireResources();return false;}
  }
  syncEmpireResources();return true;
 }
@@ -366,7 +366,7 @@ function startCombat(source,target,attacker){
   if(isPlayer){S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
   else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
   if(win){
-   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;
+   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;syncEmpireResources();
    if(isPlayer){logEvent('⚔️ Your army captured '+to.name+' from '+factionName({faction:attackerFaction})+'.','good');toast(to.name+' captured!');}
    else{logEvent('🔥 '+factionState(from).name+' captured '+to.name+'.','enemy');toast(to.name+' has fallen to '+factionState(from).name+'!');}
   }else{
@@ -381,7 +381,7 @@ function startCombat(source,target,attacker){
 function claimRegion(index,owner='player'){
   const r=S.regions[index];const source=transferSource(index,owner);if(source<0)return false;
   if(owner==='player'){if(!spend({food:22,wood:8}))return false;}else{if(S.enemy.army<2)return false;}
-  S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
+  S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;syncEmpireResources();r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
   syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
 }
 function reinforceRegion(index){const target=S.regions[index];const source=findAdjacentOwner(index,'player').map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];if(!source){toast('No spare neighbouring troops available.');return;}const amount=source.g-1;S.regions[source.i].garrison-=amount;target.garrison+=amount;syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);}
