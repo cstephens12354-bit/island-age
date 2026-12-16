@@ -92,6 +92,7 @@ try {
   await page.locator('#menu-btn').click();
   await page.locator('#open-campaign-map').click();
   assert.equal(await page.locator('#campaign-map-screen').evaluate(e=>!e.classList.contains('hidden')),true);
+  assert.equal(await page.locator('#menu-screen').evaluate(e=>e.classList.contains('hidden')),true,'campaign map must dismiss the menu overlay');
   await page.locator('#campaign-map-close').click();
   assert.equal(await page.locator('#campaign-map-screen').evaluate(e=>e.classList.contains('hidden')),true);
   console.log('PASS  campaign map opens and closes');
