@@ -577,6 +577,18 @@ function battleFormation(region,limit=12){
  for(const id of ['knights','spearmen','archers','militia'])for(let n=0;n<Math.max(0,Math.floor(source[id]||0))&&types.length<limit;n++)types.push(id);
  return types;
 }
+function addCombatShips(group,colour,count=2){
+ const ships=[];
+ for(let n=0;n<count;n++){
+  const craft=new THREE.Group(),hull=mat('combatHull'+colour,colour),wing=mat('combatWing'+colour,0x273b5a),engine=mat('combatEngine'+colour,0x75eaff,.25);
+  mesh(craft,new THREE.ConeGeometry(.2,.9,7),hull,0,0,-.24).rotation.x=Math.PI/2;
+  box(craft,0,0,.08,.3,.11,.62,hull);
+  for(const side of [-1,1]){const w=box(craft,side*.34,-.025,.12,.62,.055,.25,wing);w.rotation.y=side*.1;mesh(craft,new THREE.SphereGeometry(.07,8,6),engine,side*.4,-.02,.27);}
+  mesh(craft,new THREE.SphereGeometry(.075,8,6),engine,0,.03,-.62);
+  craft.position.set((n-(count-1)/2)*.78,2.6+(n%2)*.22,-.9);craft.rotation.y=n*.18;group.add(craft);ships.push({craft,phase:n*.8});
+ }
+ return ships;
+}
 function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0,attackerTroops=12){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0x4d91bd:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
@@ -598,8 +610,9 @@ function animateBattle(source,target,attacker,complete,attackerLosses=0,defender
    world.add(arrow);projectiles.push({mesh:arrow,index:projectiles.length,side,phase:(n%3)*.09+shot*.12});
   }});
  }
+ const attackShips=addCombatShips(attackGroup,attackColour,Math.min(3,Math.max(1,Math.ceil(attackerTroops/4)))),defendShips=addCombatShips(defendGroup,defendColour,Math.min(3,Math.max(1,Math.ceil((S.regions[target].garrison||1)/4))));
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,attackers,defenders,projectiles,from,to,elapsed:0,duration:6.4,complete});
+ battleVisuals.push({attackGroup,defendGroup,attackers,defenders,attackShips,defendShips,projectiles,from,to,elapsed:0,duration:6.4,complete});
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
@@ -609,6 +622,7 @@ function updateBattleVisuals(dt){
   b.attackGroup.position.y=1.48+Math.sin(t*22)*.045;
   b.defendGroup.position.y=1.48+Math.sin(t*17+1)*.025;
   b.attackGroup.rotation.y=Math.sin(t*18)*.12;
+  for(const [side,ships] of [['attack',b.attackShips],['defend',b.defendShips]])for(const ship of ships){ship.craft.position.y=2.65+Math.sin(b.elapsed*2.8+ship.phase)*.16;ship.craft.rotation.z=Math.sin(b.elapsed*2+ship.phase)*.06;if(side==='attack'&&t>.2&&t<.75)ship.craft.position.z=-.9-Math.sin((t-.2)/.55*Math.PI)*.5;}
   for(const [side,units] of [['attack',b.attackers],['defend',b.defenders]]){
    for(const soldier of units){
     const stride=Math.sin(b.elapsed*8+soldier.phase);
