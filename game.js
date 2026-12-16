@@ -34,11 +34,11 @@ const regionSeed = [
   {name:'Basalt Ridge',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A high basalt ridge offering a commanding defensive position.'},
   {name:'Shatterfield',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A field of ancient mineral spires.'},
   {name:'Solar Plain',type:'Farmland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A sunlit valley suitable for a hydroponics dome.'},
-  {name:'Iron Citadel',type:'Citadel',resource:'iron',owner:'enemy',faction:'iron',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Citadel stronghold. Capture it to unite the island.'},
+  {name:'Iron Citadel',type:'Citadel',resource:'iron',owner:'enemy',faction:'iron',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Citadel command bastion. Capture it to dominate the system.'},
   {name:'Silver Crater',type:'Coast',resource:'iron',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A rugged coast with veins of useful metal.'},
   {name:'Moss Basin',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'Open country with room for a growing settlement.'},
   {name:'Kingsfall Station',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A defensible rocky plateau.'},
-  {name:'Redreach Outpost',type:'War Camp',resource:'food',owner:'enemy',faction:'iron',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'An Iron Citadel frontier camp guarding the southern road.'},
+  {name:'Redreach Outpost',type:'War Camp',resource:'food',owner:'enemy',faction:'iron',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'An Iron Crown frontier camp guarding the southern road.'},
   {name:'Amber Wastes',type:'Farmland',resource:'food',owner:'enemy',faction:'gold',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'The Golden Clans hold these productive fields.'},
   {name:'Stonehaven Base',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A rugged sector with plentiful building stone.'},
   {name:'Pinewatch Station',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A dense stand of pines.'},
@@ -220,7 +220,7 @@ function addFarmAnimal(parent,x,z,scale=1,kind='sheep'){
 }
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
 function factionColour(region){return region.faction==='azure'?0x4f83bd:region.faction==='gold'?0xd3a64e:region.faction==='iron'?enemyColour:ownerColour(region.owner);}
-function factionName(region){return ({player:'Your faction',iron:'Iron Citadel',azure:'Azure Dominion',gold:'Golden Clans',neutral:'Unclaimed'})[region.faction||region.owner]||'Unclaimed';}
+function factionName(region){return ({player:'Your faction',iron:'Iron Crown',azure:'Azure Dominion',gold:'Golden Clans',neutral:'Unclaimed'})[region.faction||region.owner]||'Unclaimed';}
 function sectorOwnerName(owner,region){return owner==='player'?'Your faction':owner==='neutral'?'Unclaimed':factionName(region||{owner,faction:owner==='enemy'?'iron':'neutral'});}
 function factionCounts(){return {iron:ownedCount('enemy','iron'),azure:ownedCount('enemy','azure'),gold:ownedCount('enemy','gold')};}
 function createVillagers(index){
@@ -659,7 +659,7 @@ function claimRegion(index,owner='player'){
   r.owner=owner;r.faction=owner==='player'?'player':(r.faction||'iron');r.defence=0;r.buildings=r.buildings||{};
   syncEmpireResources();syncWorkforceTotals();
   if(owner==='player'){logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}
-  else{logEvent('🚩 Iron Citadel occupied '+r.name+'.','enemy');}
+  else{logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
   syncRegionVisual(source);syncRegionVisual(index);renderAll();saveGame(false);return true;
 }
 function reinforceRegion(index){
@@ -712,7 +712,7 @@ function jobRow(role){const r=S.regions[S.selected],jobs=r.localJobs||{},current
 function renderOverview(){
  const r=S.regions[S.selected],localJobs=r.localJobs||{},assigned=totalAssigned(localJobs),idle=Math.max(0,(r.localPopulation||0)-assigned);
  const movePeople=r.owner==='player'&&S.selected!==0&&S.regions[0].owner==='player'&&((S.regions[0].localPopulation||0)-totalAssigned(S.regions[0].localJobs||{}))>=3;
- return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>Population across realm</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="section-label">Selected sector · '+r.name+'</div><div class="metric"><span>Local population</span><strong>'+(r.localPopulation||0)+' / '+(r.localHousing||0)+'</strong></div><div class="meter"><i style="width:'+clamp((r.localPopulation||0)/Math.max(1,r.localHousing||0)*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned here</span><strong>'+idle+'</strong></div>'+(movePeople?'<button class="secondary" id="settle-sector">Move 3 settlers from First Landing</button>':'')+'<div class="section-label">Local workforce allocation</div>'+(r.owner==='player'?roles.map(jobRow).join(''):'<p class="tiny">Workforce controls are available in sectors you own.</p>')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Warriors / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival now gathers resources, advances its own era, reinforces its settlements and expands independently. Their economies and military strength are separate.</p>';
+ return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>Population across realm</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="section-label">Selected sector · '+r.name+'</div><div class="metric"><span>Local population</span><strong>'+(r.localPopulation||0)+' / '+(r.localHousing||0)+'</strong></div><div class="meter"><i style="width:'+clamp((r.localPopulation||0)/Math.max(1,r.localHousing||0)*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned here</span><strong>'+idle+'</strong></div>'+(movePeople?'<button class="secondary" id="settle-sector">Move 3 settlers from Hearthland</button>':'')+'<div class="section-label">Local workforce allocation</div>'+(r.owner==='player'?roles.map(jobRow).join(''):'<p class="tiny">Workforce controls are available in sectors you own.</p>')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Warriors / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival now gathers resources, advances its own era, reinforces its settlements and expands independently. Their economies and military strength are separate.</p>';
 }
 function renderBuild(){
  return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Buildings are local: farms, mines and defences only benefit the region where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost),full=Object.values(S.regions[S.selected].buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)>=16;return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||(S.regions[S.selected].localJobs?.builders||0)<1||full?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
@@ -868,11 +868,11 @@ function runEnemyTurn(){
   f.wood=clamp(f.wood+woodYield,0,9999);f.stone=clamp(f.stone+stoneYield,0,9999);f.iron=clamp(f.iron+ironYield,0,9999);
   f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
   if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
-  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Citadel'||x.r.name==='Azure Orbital'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;ensureUnitMix(capital.r);}
+  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;ensureUnitMix(capital.r);}
   // Rival settlements develop useful local industries instead of becoming tower farms.
   // Each faction completes at most one economic/military project every three years.
   if(S.year%3===0){
-   const capital=sectors.find(x=>['Iron Citadel','Azure Orbital','Golden Citadel'].includes(x.r.name))||sectors[0];
+   const capital=sectors.find(x=>['Iron Crown','Azure Watch','Golden Citadel'].includes(x.r.name))||sectors[0];
    let project=null;
    if(f.age>=2&&capital&&Object.values(capital.r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)<16&&!(capital.r.buildings?.barracks)&&f.wood>=24&&f.stone>=18&&f.iron>=4){
     project={sector:capital,type:'barracks',cost:{wood:24,stone:18,iron:4}};
@@ -1009,7 +1009,7 @@ function exportSave(){
 function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
 }
-function newCampaign(){S=freshState();S.paused=false;S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new campaign begins.');logEvent('🌅 Your people have settled First Landing. The island awaits.','good');}
+function newCampaign(){S=freshState();S.paused=false;S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new campaign begins.');logEvent('🌅 Your people have settled Hearthland. The island awaits.','good');}
 function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
