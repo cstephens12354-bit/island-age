@@ -25,6 +25,8 @@ https://cstephens12354-bit.github.io/island-age/
 - Independent orbital fleet with scout, frigate, carrier and destroyer classes; vessels are constructed at shipyards and require their corresponding research.
 - Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation.
 - Orbital fleets persist between planetary campaigns and relocate with the expeditionary force.
+- Nine epoch-specific technology tiers now unlock in campaign order; research persists between worlds. Late-game doctrines improve production, fleet strike strength and ship survivability.
+- The independent fleet is represented in the 3D sector view and can be ordered to transfer or bombard on a one-cycle travel order.
 
 ## Current campaign rules
 
