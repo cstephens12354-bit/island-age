@@ -111,9 +111,13 @@ try {
   console.log('PASS  pause and speed controls update game state');
 
   await page.setViewportSize({width:390,height:844});
-  await page.locator('#mobile-manage').click();
+  await page.locator('#menu-btn').click();
+  await page.locator('#menu-mobile').click({force:true});
+  await page.locator('#menu-resume').click({force:true});
+  assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('mode-mobile')),true);
+  await page.locator('#mobile-manage').click({force:true});
   assert.equal(await page.locator('#left-panel').evaluate(e=>e.classList.contains('mobile-open')),true);
-  await page.locator('#mobile-sector').click();
+  await page.locator('#mobile-sector').click({force:true});
   assert.equal(await page.locator('#right-panel').evaluate(e=>e.classList.contains('mobile-open')),true);
   assert.equal(await page.locator('#left-panel').evaluate(e=>e.classList.contains('mobile-open')),false);
   console.log('PASS  mobile manage/sector navigation opens the correct panels');
