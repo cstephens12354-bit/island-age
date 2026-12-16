@@ -115,7 +115,7 @@ let zoom=1.0,cameraViewWidth=120,cameraViewHeight=120;
 const MAP_SCREEN_WIDTH=152,MAP_SCREEN_HEIGHT=106;
 let cameraTarget=new THREE.Vector3(0,0,0);
 let orbit=0; // Fixed isometric camera; retained as a zero rotation for the render loop.
-const playerColour=0x58b8d5,enemyColour=0xd45c78,neutralColour=0x77778d,goldColour=0xe2c078;
+const playerColour=0xd65b63,enemyColour=0x6eaa78,neutralColour=0x77778d,goldColour=0xe2c078;
 const mats={};
 const battleVisuals=[];
 let workerAnimations=[];
@@ -276,7 +276,7 @@ function addFarmAnimal(parent,x,z,scale=1,kind='sheep'){
  g.position.set(x,.34,z);parent.add(g);animalAnimations.push({group:g,phase:animalAnimations.length*.9});
 }
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
-function factionColour(region){return region.faction==='azure'?0x4f83bd:region.faction==='gold'?0xd3a64e:region.faction==='iron'?enemyColour:ownerColour(region.owner);}
+function factionColour(region){return region.faction==='azure'?0x538dd4:region.faction==='gold'?0xe2bd54:region.faction==='iron'?enemyColour:ownerColour(region.owner);}
 function factionName(region){return ({player:'Your faction',iron:'Iron Citadel',azure:'Azure Dominion',gold:'Solar Combine',neutral:'Unclaimed'})[region.faction||region.owner]||'Unclaimed';}
 function sectorOwnerName(owner,region){return owner==='player'?'Your faction':owner==='neutral'?'Unclaimed':factionName(region||{owner,faction:owner==='enemy'?'iron':'neutral'});}
 function factionCounts(){return {iron:ownedCount('enemy','iron'),azure:ownedCount('enemy','azure'),gold:ownedCount('enemy','gold')};}
@@ -288,7 +288,7 @@ function createVillagers(index){
  const group=new THREE.Group();group.name='villagers';group.scale.setScalar(2);group.position.y=-.39;region.add(group);
  const sector=S.regions[index];
  const count=owner==='player'?Math.max(0,Math.min(18,sector.localPopulation||0)):Math.max(4,Math.min(8,Math.ceil((sector.garrison||2)/2)));
- const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
+ const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0xd65b63:faction==='azure'?0x538dd4:faction==='gold'?0xe2bd54:0x6eaa78);
  const skin=mat('villagerVisor',0x9fe9f2),trousers=mat('spaceSuitTrim',0x26344f),toolMat=mat('villagerTool',0x8aabc5);
  const jobs=['farmers','woodcutters','miners','researchers','builders','marines'];
  const roleForVillager=n=>{if(owner==='enemy')return 'marines';let cursor=n;for(const job of jobs){const assigned=sector.localJobs?.[job]||0;if(cursor<assigned)return job;cursor-=assigned;}return 'idle';};
@@ -591,8 +591,8 @@ function addCombatShips(group,colour,count=2){
 }
 function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0,attackerTroops=12){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
- const attackColour=attacker==='player'?0x4d91bd:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
- const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x4f83bd:S.regions[target].faction==='gold'?0xd3a64e:0xb94e43):0x4d91bd;
+ const attackColour=attacker==='player'?0xd65b63:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
+ const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x538dd4:S.regions[target].faction==='gold'?0xe2bd54:0x6eaa78):0xd65b63;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
  const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source],attackerTroops),defendTypes=battleFormation(S.regions[target],10),projectiles=[];
  // Attackers form a wedge; defenders hold a compact shield line on their ground.
