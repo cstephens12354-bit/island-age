@@ -157,6 +157,9 @@ const checks = [
   ['orbital bombardment weakens enemy forces without directly changing sector ownership', /function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?\n\}/.test(game) && !/function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?target\.owner\s*=/.test(game)],
   ['campaign saves retain an explicit version and validate their 16-sector structure', game.includes('version:8') && game.includes('data.regions.length!==16') && game.includes('function loadData(data)')],
   ['campaign transitions preserve a viable minimum two-person landing party', game.includes('const survivors=Math.max(2,Number(S.pendingSurvivors)||2)') && game.includes('farmers:Math.min(4,Math.max(1,Math.floor(people*.25)))')],
+  ['rival turns launch at most one real border attack and suppress attacks during an active battle', game.includes('let enemyAttackLaunched=false') && game.includes('!enemyAttackLaunched&&!battleInProgress') && game.includes("if(startCombat(t.source,t.target,'enemy'))")],
+  ['combat initiation reports a launched battle rather than its eventual winner', game.includes('},attackerLosses,defenderLosses,troops);\\n return true;\\n}\\nfunction claimRegion')],
+
 
 ];
 
