@@ -19,12 +19,12 @@ https://cstephens12354-bit.github.io/island-age/
 - **Four ages:** Stone Age, Bronze Age, Iron Age and Kingdom Age, unlocked through a technology research chain.
 - **Campaign objective:** capture the Iron Crown citadel to unite the island. Losing all your regions ends the campaign.
 - **Save system:** automatic local browser saves, manual save, export and import.
-- **3D world:** orbit the camera, zoom, select sectors and inspect ownership, garrisons, resources and buildings.
+- **3D world:** fixed isometric camera with close zoom, island panning, sector selection and detailed inspection of ownership, garrisons, resources and buildings.
 
 ## Controls
 
-- Drag the island to orbit the camera.
-- Use the mouse wheel or pinch gesture to zoom.
+- Drag the island to pan around it without changing the isometric angle.
+- Use the mouse wheel, pinch gesture or on-screen controls to zoom in close; use the reset-view control to return to the full island.
 - Select a region on the island to inspect it.
 - Use the tabs for overview, construction, research and military command.
 - Use **Next year** to advance manually, or choose a game speed to let time progress.
