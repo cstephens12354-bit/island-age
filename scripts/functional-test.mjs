@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
+const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 const server = createServer(async (req,res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -30,8 +30,9 @@ try {
   page.on('console',message=>{if(message.type()==='error')failures.push('console: '+message.text());});
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'commit',timeout:30000});
   await page.waitForSelector('#intro-screen:not(.hidden)',{timeout:20000});
-  await page.locator('#intro-enter').click();
-  await page.waitForSelector('#intro-screen:not(.hidden)');
+  const introImage=await page.locator('.intro-art').evaluate(img=>({complete:img.complete,width:img.naturalWidth}));
+  assert.ok(introImage.complete&&introImage.width>0,'hosted intro artwork should load');
+  console.log('PASS  hosted cinematic intro artwork loads');
   await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
@@ -138,8 +139,6 @@ try {
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
   await page.locator('#intro-enter').click();
-  await page.waitForSelector('#intro-screen:not(.hidden)');
-  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
   await page.evaluate(() => {
@@ -209,8 +208,6 @@ try {
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
   await page.locator('#intro-enter').click();
-  await page.waitForSelector('#intro-screen:not(.hidden)');
-  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1',save=JSON.parse(localStorage.getItem(key));
@@ -276,8 +273,6 @@ try {
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
   await page.locator('#intro-enter').click();
-  await page.waitForSelector('#intro-screen:not(.hidden)');
-  await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
   await page.locator('#continue-game').click();
@@ -295,8 +290,6 @@ try {
   // A guaranteed rival expansion and attack checks new settlements and population transfer.
   // Reload first: visibility-change autosave must not overwrite this test fixture.
   await page.reload({waitUntil:'commit'});
-  await page.waitForSelector('#intro-screen:not(.hidden)');
-  await page.locator('#intro-enter').click();
   await page.waitForSelector('#intro-screen:not(.hidden)');
   await page.locator('#intro-enter').click();
   await page.waitForSelector('#start-screen:not(.hidden)');
