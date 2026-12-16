@@ -340,10 +340,17 @@ function createRegionVisual(i){
   addFlag(group,7,-7,factionColour(r));
   decorGroups[i]=new THREE.Group();decorGroups[i].scale.setScalar(2);group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);
 }
+// Construction is confined to the usable footprint inside each sector's visible border.
+const SECTOR_DECOR_HALF=4.78;
+function sectorBuildSlot(slot,footprint=1.35){
+ const columns=4,spacing=1.7,limit=SECTOR_DECOR_HALF-footprint;
+ const x=-2.55+(slot%columns)*spacing,z=-2.55+Math.floor(slot/columns)*spacing;
+ return {x:clamp(x,-limit,limit),z:clamp(z,-limit,limit)};
+}
 function rebuildRegionDecor(i){
   const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
   const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const slot=n++,x=-2.55+(slot%4)*1.7,z=-2.55+Math.floor(slot/4)*1.7;if(type==='tower'){
+  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const slot=n++,position=sectorBuildSlot(slot),x=position.x,z=position.z;if(type==='tower'){
    const age=S.age||1,stone=age>=4?0xb8b8ae:age>=3?0x92958b:age>=2?0x9a795c:0x8c9c8d;
    addTower(group,x,z,.8,stone);
   }else if(type==='barracks'){
