@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Check game JavaScript syntax
         run: node --check --input-type=module < game.js
+      - name: Check gameplay invariants
+        run: node scripts/validate-game.mjs
 
   deploy:
     needs: validate
