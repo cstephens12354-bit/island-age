@@ -127,7 +127,7 @@ try {
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
     const save=JSON.parse(localStorage.getItem(key));
-    save.age=2; save.epoch=2; save.tech=['masonry','bronze'];
+    save.age=2; save.epoch=2; save.tech=['masonry'];
     save.selected=0; save.paused=true;
     save.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.regions[0].localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
@@ -152,10 +152,10 @@ try {
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('.tab[data-tab="research"]').click({force:true});
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
-  await page.locator('#left-content button[data-tech="tactics"]').click();
-  assert.ok((await page.locator('#left-content').innerText()).includes('Squad coordination'));
-  assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-30);
-  console.log('PASS  research purchase enforces prerequisites and deducts research data');
+  await page.locator('#left-content button[data-tech="bronze"]').click();
+  assert.ok((await page.locator('#left-content').innerText()).includes('Orbital engineering'));
+  assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-34);
+  console.log('PASS  research purchase unlocks orbital engineering and deducts research data');
 
   await page.locator('.tab[data-tab="army"]').click({force:true});
   const frigatesBefore=await page.locator('#left-content').locator('text=Vanguard frigate').locator('..').locator('strong').textContent().catch(()=>null);
