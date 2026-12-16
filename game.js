@@ -54,20 +54,20 @@ const techs = [
   {id:'steel',name:'Steel Forging',icon:'⚒️',age:4,cost:65,requires:['iron','engineering'],desc:'Enter the Kingdom Age. The finest weapons and armour.'}
 ];
 const ageNames = ['Stone Age','Bronze Age','Iron Age','Kingdom Age'];
-const epochNames = ['Stone Age','Copper Age','Bronze Age','Iron Age','Classical Age','Medieval Age','Renaissance','Industrial Age','Modern Age'];
+const epochNames = ['Survival Era','Settlement Era','Industrial Era','Orbital Era','Expansion Era','Interstellar Era','Frontier Era','Warfare Era','Ascendancy Era'];
 const islandNames = [
- ['Dawn','Meadow','Highlands'],['Copper Coast','Red Valley','Old Crater'],['Bronze Reach','Amber Isle','Twin Peaks'],
- ['Iron Shore','Black Mountain','Deep Forest'],['Marble Bay','Golden Delta','Storm Island'],['Kingdom Rise','Crown Isle','Dragon Coast'],
- ['New World','Emerald Basin','Sunken City'],['Steam Isle','Foundry','Ashen Plateau'],['Final Frontier','Last Stand','Mother of Battles']
+ ['Kepler Outpost','Vega Minor','Asterion'],['Cinder Prime','Kestrel','Orion Reach'],['Helios Station','Vesper','Triton Vale'],
+ ['New Terra','Erebus','Caldera IX'],['Aquila','Nyx Colony','Sirius Gate'],['Epsilon Prime','Haven-4','Draconis'],
+ ['Frontier One','Morrow','The Shard'],['Titan Forge','Rift Station','Ashfall'],['The Last System','Omega Reach','Mother of Battles']
 ];
 const TOTAL_ISLANDS = 28;
 function islandName(index){if(index===27)return 'Mother of Battles';const epoch=Math.floor(index/3),island=index%3;return islandNames[epoch][island];}
 
 const militaryUnits = [
- {id:'militia',name:'Militia',icon:'🛡️',age:1,bonus:0,cost:{food:12,wood:3},desc:'Basic defenders raised from your people.'},
- {id:'spearmen',name:'Spearmen',icon:'🔱',age:2,bonus:.7,cost:{food:14,wood:4,iron:1},desc:'Disciplined infantry with stronger staying power.'},
- {id:'archers',name:'Archers',icon:'🏹',age:2,bonus:.9,cost:{food:16,wood:6,iron:1},desc:'Ranged troops that increase striking power.'},
- {id:'knights',name:'Knights',icon:'🐎',age:3,bonus:1.8,cost:{food:22,wood:6,iron:4},desc:'Elite armoured troops for the Iron Age and beyond.'}
+ {id:'militia',name:'Planetary marines',icon:'🧑‍🚀',age:1,bonus:0,cost:{food:12,wood:3},desc:'Basic space-suited defenders recruited from your crew.'},
+ {id:'spearmen',name:'Exo-suit troopers',icon:'🦾',age:2,bonus:.7,cost:{food:14,wood:4,iron:1},desc:'Armoured assault troops with stronger staying power.'},
+ {id:'archers',name:'Pulse gunners',icon:'🔫',age:2,bonus:.9,cost:{food:16,wood:6,iron:1},desc:'Ranged energy weapons that increase striking power.'},
+ {id:'knights',name:'Assault exo-frames',icon:'🤖',age:3,bonus:1.8,cost:{food:22,wood:6,iron:4},desc:'Elite powered armour for the heaviest planetary assaults.'}
 ];
 const buildings = [
   {id:'house',name:'Habitat module',icon:'🏠',cost:{wood:18,stone:5},age:1,desc:'Adds 6 crew capacity.'},
@@ -544,35 +544,29 @@ function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age
 function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region)power+=unitAttackBonus(region);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
 function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*25.6,1.48,(Math.floor(index/4)-1.5)*25.6);}
 function makeBattleSoldier(parent,x,z,colour,index=0,type='militia'){
- const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
- const bodyMat=mat('soldierBody'+colour,colour),shieldMat=mat('soldierShield'+colour,colour===0x4d91bd?0x8eb7c8:0xc16d59);
- mesh(unit,new THREE.CylinderGeometry(type==='knight'?.16:.12,type==='knight'?.19:.16,type==='knight'?.48:.42,7),type==='knight'?metal:bodyMat,0,.25,0);
- mesh(unit,new THREE.SphereGeometry(.12,8,7),mat('soldierHead'+colour,0xd6b18b),0,.53,0);
- if(type==='knight'){
-  mesh(unit,new THREE.SphereGeometry(.145,8,6),metal,0,.65,0).scale.set(1,.85,1);
-  mesh(unit,new THREE.BoxGeometry(.08,.23,.07),mat('knightVisor'+colour,0x4a5557),0,.61,.105);
-  mesh(unit,new THREE.ConeGeometry(.07,.2,5),mat('knightPlume'+colour,0x9c5145),0,.83,-.02);
-  mesh(unit,new THREE.BoxGeometry(.29,.32,.09),shieldMat,.19,.27,.02);
-  // Simple stylised horse silhouette beneath the armoured rider.
-  const horse=mesh(unit,new THREE.BoxGeometry(.28,.28,.48),mat('knightHorse'+colour,colour===0x4d91bd?0x80644b:0x5c4a3e),0,.02,-.04);
-  mesh(unit,new THREE.SphereGeometry(.13,7,6),horse.material,0,.16,.25);
-  for(const dx of [-.1,.1])for(const dz of [-.18,.15])mesh(unit,new THREE.CylinderGeometry(.025,.03,.22,5),leather,dx,-.12,dz);
- }else if(type==='archers'){
-  mesh(unit,new THREE.SphereGeometry(.13,8,6),mat('archerCap'+colour,0x7a6547),0,.64,0).scale.set(1,.5,1);
-  const bow=mesh(unit,new THREE.TorusGeometry(.19,.018,5,12,Math.PI),mat('archerBow'+colour,0x9b7547),-.2,.47,.02);bow.rotation.z=Math.PI/2;
-  const arrow=mesh(unit,new THREE.CylinderGeometry(.012,.012,.48,4),metal,.17,.53,-.04);arrow.rotation.z=-.8;
-  mesh(unit,new THREE.BoxGeometry(.12,.2,.06),leather,.14,.3,-.12);
+ const unit=new THREE.Group(),armour=mat('marineArmour'+colour,0x9baec4),trim=mat('marineTrim'+colour,0x293750),visor=mat('marineVisor'+colour,0x73dff4,.24),weapon=mat('marineWeapon'+colour,0x6e88a9);
+ const heavy=type==='knights'||type==='spearmen',drone=type==='archers';
+ mesh(unit,new THREE.CylinderGeometry(heavy?.16:.12,heavy?.18:.14,heavy?.43:.38,8),heavy?armour:mat('marineFaction'+colour,colour),0,.25,0);
+ mesh(unit,new THREE.SphereGeometry(.13,10,8),armour,0,.53,0);
+ mesh(unit,new THREE.SphereGeometry(.085,10,8),visor,0,.54,.07);
+ box(unit,0,.28,.105,.17,.1,.08,trim);
+ if(drone){
+  const pack=box(unit,0,.32,-.16,.3,.32,.18,weapon);
+  for(const side of [-1,1]){const pod=mesh(unit,new THREE.SphereGeometry(.09,8,6),visor,side*.19,.35,-.18);pod.scale.set(1,.55,1);}
+  const rifle=box(unit,.17,.35,.12,.1,.1,.55,weapon);rifle.rotation.x=-.1;
+ }else if(type==='knights'){
+  // Advanced marine in a compact powered assault exosuit.
+  for(const side of [-1,1]){box(unit,side*.2,.29,0,.13,.44,.16,armour);mesh(unit,new THREE.SphereGeometry(.09,8,6),visor,side*.2,.34,.09);}
+  box(unit,.17,.31,.12,.12,.12,.56,weapon);
+  mesh(unit,new THREE.TorusGeometry(.18,.035,6,12),visor,0,.1,-.08);
  }else{
-  mesh(unit,new THREE.SphereGeometry(.13,8,6),metal,0,.63,0).scale.set(1,.48,1);
-  mesh(unit,new THREE.BoxGeometry(.22,.25,.07),shieldMat,.17,.25,.03);
-  const spearLength=type==='spearmen'?.92:.68;
-  const spear=mesh(unit,new THREE.CylinderGeometry(.018,.025,spearLength,5),leather,-.18,.48,-.02);spear.rotation.z=type==='spearmen'?.28:-.12;
-  mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,type==='spearmen'?1.0:.88,-.02);
+  const rifle=box(unit,.16,.35,.12,.1,.1,.52,weapon);rifle.rotation.x=-.12;
+  if(type==='spearmen'){for(const side of [-1,1])box(unit,side*.18,.22,0,.13,.42,.15,armour);}
  }
- const legL=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,-.06,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,.06,.09,0);
- const healthBack=mesh(unit,new THREE.PlaneGeometry(.34,.055),mat('healthBack',0x382f2a),0,.98,0);healthBack.rotation.y=0;
- const healthFill=mesh(unit,new THREE.PlaneGeometry(.30,.032),mat('healthFill',0x75bd65),0,.98,.008);
- unit.position.set(x,0,z);unit.scale.setScalar(type==='knight'?1.2:1.12);parent.add(unit);
+ const legL=mesh(unit,new THREE.CylinderGeometry(.045,.055,.2,7),trim,-.065,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.045,.055,.2,7),trim,.065,.09,0);
+ const healthBack=mesh(unit,new THREE.PlaneGeometry(.34,.055),mat('healthBack',0x18243a),0,1.02,0);
+ const healthFill=mesh(unit,new THREE.PlaneGeometry(.30,.032),mat('healthFill',0x69d6a7),0,1.02,.008);
+ unit.position.set(x,0,z);unit.scale.setScalar(heavy?1.16:1.08);parent.add(unit);
  return {unit,legL,legR,healthBack,healthFill,phase:index*.9,type,baseX:x,baseZ:z,casualty:false};
 }
 function battleFormation(region,limit=12){
