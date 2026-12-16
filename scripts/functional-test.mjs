@@ -226,6 +226,9 @@ try {
   await page.locator('.tab[data-tab="research"]').click({force:true});
   assert.equal(await page.locator('#left-content button[data-tech]').count(),3,'Epoch 1 should expose both starter technologies and the Settlement Era unlock');
   assert.match(await page.locator('#left-content').innerText(),/Settlement Era/,'research panel should explain how to advance the era');
+  assert.match(await page.locator('#left-content').innerText(),/Research Modular fabrication \(22 data\), then Orbital engineering \(34 data\)/,'the first era unlock path should be explicit');
+  assert.match(await page.locator('#left-content').innerText(),/Research output[\s\S]*\+4 \/ cycle/,'research panel should show the current science production rate');
+  assert.match(await page.locator('#left-content').innerText(),/Campaign progression[\s\S]*1 \/ 9/,'campaign epoch progress should be shown separately from technology era');
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-tech="agriculture"]').click({force:true});
   assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
@@ -236,12 +239,16 @@ try {
   await eraUnlock.click({force:true});
   await page.waitForSelector('#message-screen:not(.hidden)');
   const eraSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
-  assert.equal(eraSave.age,2,'Orbital engineering should advance the campaign into Settlement Era');
+  assert.equal(eraSave.age,2,'Orbital engineering should advance the colony into Settlement Era');
   assert.ok(eraSave.tech.includes('bronze'),'Orbital engineering should be recorded as researched');
   await page.locator('#message-ok').click({force:true});
+  assert.match(await page.locator('#left-content').innerText(),/Worlds secured in this epoch[\s\S]*0 \/ 3/,'the research panel should explain that Epoch 2 technology requires three planet victories');
+  await page.locator('#left-content #research-campaign-map').click({force:true});
+  assert.equal(await page.locator('#campaign-map-screen').evaluate(e=>!e.classList.contains('hidden')),true,'research should provide a direct route to the campaign map');
+  await page.locator('#campaign-map-close').click({force:true});
   await page.locator('[data-research-filter="all"]').click({force:true});
   assert.equal(await page.locator('#left-content button[data-tech]').count(),12,'full technology tree should still show every discovery');
-  console.log('PASS  agriculture, fabrication and Orbital engineering advance a new campaign into the Settlement Era');
+  console.log('PASS  research era and campaign epoch progression are clearly distinguished');
 
   await page.locator('.tab[data-tab="build"]').click({force:true});
   await page.locator('[data-build-filter="orbital"]').click({force:true});

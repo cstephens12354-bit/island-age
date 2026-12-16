@@ -1194,20 +1194,31 @@ function renderBuild(){
  return '<div class="section-label">Construction yard · '+selected.name+'</div><p class="tiny">'+(owned?'Sector structures are built locally, using pooled empire stockpiles.':'Capture this sector before constructing here.')+'</p>'+overview+filters+'<div class="action-list">'+cards+'</div>';
 }
 function renderResearch(){
- const allEpochs=Array.from({length:9},(_,index)=>index+1);
- const visibleEpochs=researchFilter==='all'?allEpochs:[S.epoch];
- const eraGuidance=S.age<2?'<div class="construction-readiness"><div class="metric"><span>Next milestone</span><strong>Settlement Era</strong></div><p class="tiny">'+(S.tech.includes('masonry')?'Modular fabrication is complete. Research Orbital engineering to advance into the Settlement Era.':'Research Modular fabrication, then Orbital engineering to advance into the Settlement Era.')+' You can unlock this on your current planet; three planetary victories are not required.</p></div>':'';
- const groups=visibleEpochs.map(epoch=>{
-  const index=epoch-1,nodes=techs.filter(t=>(t.epoch||1)===epoch);
-  if(!nodes.length)return '';
-  const status=epoch<S.epoch?'PREVIOUS EPOCH':epoch===S.epoch?'CURRENT EPOCH':'FUTURE EPOCH';
-  return '<div class="section-label">Epoch '+epoch+' · '+epochNames[index]+' <span class="tag">'+status+'</span></div>'+nodes.map(t=>{
-   const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;
-   return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';
+  const allEpochs=Array.from({length:9},(_,index)=>index+1);
+  const visibleEpochs=researchFilter==='all'?allEpochs:[S.epoch];
+  const researchMultiplier=S.tech.includes('quantum_logistics')?1.12:1;
+  const researchPerCycle=S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>sum+Math.floor(((r.localJobs?.researchers||0)*2+(r.buildings?.library||0)*2)*researchMultiplier),0);
+  const currentEpochWorlds=(S.worldsCleared||[]).filter(i=>Math.floor(i/3)+1===S.epoch).length;
+  const epochWorldTarget=Math.min(3,Math.max(0,TOTAL_ISLANDS-1-((S.epoch-1)*3)));
+  const masonryDone=S.tech.includes('masonry'),orbitalDone=S.tech.includes('bronze');
+  const remainingEraCost=(masonryDone?0:22)+(orbitalDone?0:34);
+  const eraGuidance=S.age<2
+   ?'<div class="construction-readiness"><div class="section-label">Technology era · '+ageNames[S.age-1]+'</div><div class="metric"><span>Next era</span><strong>Settlement Era</strong></div><div class="metric"><span>Research output</span><strong>🧬 +'+researchPerCycle+' / cycle</strong></div><div class="metric"><span>Research still needed</span><strong>'+fmt(Math.max(0,remainingEraCost-(S.resources.knowledge||0)))+'</strong></div><p class="tiny">'+(masonryDone?'Step 1 complete. Research Orbital engineering (34 research data) to enter the Settlement Era.':'Research Modular fabrication (22 data), then Orbital engineering (34 data). These are both available on this planet; you do not need to conquer three worlds first.')+'</p><p class="tiny">'+(researchPerCycle>0?(S.paused?'The simulation is paused. Resume it to generate research data each cycle.':'Scientists generate research data automatically each cycle. Assign more Scientists in Overview to speed this up.'):'No research is being generated. Assign Scientists in Overview, then let the simulation run.')+'</p><button type="button" class="secondary" id="research-manage-scientists">Manage Scientists</button></div>'
+   :'';
+  const campaignGuidance=S.epoch<9
+   ?'<div class="construction-readiness"><div class="section-label">Campaign progression</div><div class="metric"><span>Campaign epoch</span><strong>'+S.epoch+' / 9 · '+epochNames[S.epoch-1]+'</strong></div><div class="metric"><span>Worlds secured in this epoch</span><strong>'+currentEpochWorlds+' / '+epochWorldTarget+'</strong></div><div class="meter"><i style="width:'+Math.min(100,currentEpochWorlds/Math.max(1,epochWorldTarget)*100)+'%"></i></div><p class="tiny">This is separate from your technology era. To unlock Epoch '+(S.epoch+1)+' technologies, secure all '+epochWorldTarget+' worlds in Epoch '+S.epoch+'. Defeat the rival factions on each world, then choose the next destination from the campaign map.</p><button type="button" class="secondary" id="research-campaign-map">Open campaign map</button></div>'
+   :'<div class="construction-readiness"><div class="section-label">Campaign progression</div><div class="metric"><span>Campaign epoch</span><strong>9 / 9 · '+epochNames[8]+'</strong></div><div class="metric"><span>Worlds secured in this epoch</span><strong>'+currentEpochWorlds+' / 3</strong></div><p class="tiny">You are in the final technology epoch. Secure the remaining worlds, then conquer the Mother of Battles to complete the campaign.</p><button type="button" class="secondary" id="research-campaign-map">Open campaign map</button></div>';
+  const groups=visibleEpochs.map(epoch=>{
+   const index=epoch-1,nodes=techs.filter(t=>(t.epoch||1)===epoch);
+   if(!nodes.length)return '';
+   const status=epoch<S.epoch?'PREVIOUS EPOCH':epoch===S.epoch?'CURRENT EPOCH':'FUTURE EPOCH';
+   return '<div class="section-label">Epoch '+epoch+' · '+epochNames[index]+' <span class="tag">'+status+'</span></div>'+nodes.map(t=>{
+    const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;
+    return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':!afford?'Need '+t.cost+' research data':'Research · 🧬 '+t.cost)+'</button></div>';
+   }).join('');
   }).join('');
- }).join('');
- return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><div class="command-subtabs" role="group" aria-label="Filter research options"><button type="button" class="command-subtab '+(researchFilter==='current'?'active':'')+'" data-research-filter="current">Current epoch</button><button type="button" class="command-subtab '+(researchFilter==='all'?'active':'')+'" data-research-filter="all">Full technology tree <span>'+techs.length+'</span></button></div><p class="tiny">Technologies remain with your expedition between planets. Switch to the full tree to inspect future discoveries and their prerequisites.</p>'+eraGuidance+groups;
-}
+  return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><div class="command-subtabs" role="group" aria-label="Filter research options"><button type="button" class="command-subtab '+(researchFilter==='current'?'active':'')+'" data-research-filter="current">Current epoch</button><button type="button" class="command-subtab '+(researchFilter==='all'?'active':'')+'" data-research-filter="all">Full technology tree <span>'+techs.length+'</span></button></div><p class="tiny">There are two progression tracks: research advances your technology era; conquering three worlds advances the campaign epoch. Technologies remain with your expedition between planets.</p>'+eraGuidance+campaignGuidance+groups;
+ }
 function diplomacyAction(id,action){
  const f=S.factions[id];if(!f)return;
  f.relation=clamp(Number(f.relation)||0, -100,100);
@@ -1291,6 +1302,8 @@ function renderLeft(){
  content.querySelectorAll('[data-build-filter]').forEach(b=>b.addEventListener('click',()=>{buildFilter=b.dataset.buildFilter;renderLeft();}));
  content.querySelectorAll('[data-research-filter]').forEach(b=>b.addEventListener('click',()=>{researchFilter=b.dataset.researchFilter;renderLeft();}));
  content.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>researchTech(b.dataset.tech)));
+  const campaignMapButton=content.querySelector('#research-campaign-map');if(campaignMapButton)campaignMapButton.addEventListener('click',openCampaignMap);
+  const manageScientistsButton=content.querySelector('#research-manage-scientists');if(manageScientistsButton)manageScientistsButton.addEventListener('click',()=>{const home=S.regions.findIndex(r=>r.owner==='player'&&(r.localPopulation||0)>0);if(home>=0&&S.regions[S.selected].owner!=='player')selectRegion(home);guideTo('overview','[data-job="researchers"][data-delta="1"]');});
  content.querySelectorAll('[data-diplomacy]').forEach(b=>b.addEventListener('click',()=>diplomacyAction(b.dataset.faction,b.dataset.diplomacy)));
  const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
   content.querySelectorAll('[data-train-unit]').forEach(b=>b.addEventListener('click',()=>trainMilitaryUnit(b.dataset.trainUnit)));
