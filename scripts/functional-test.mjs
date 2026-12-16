@@ -224,6 +224,7 @@ try {
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('.tab[data-tab="research"]').click({force:true});
+  await page.locator('[data-research-filter="all"]').click({force:true});
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-tech="agriculture"]').click({force:true});
   assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
