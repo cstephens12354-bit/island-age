@@ -26,6 +26,16 @@ const worldB = generatePlanet ? generatePlanet(5) : [];
 const deterministicWorlds = !!generatePlanet && JSON.stringify(worldA)===JSON.stringify(generatePlanet(4));
 const variedWorldLayouts = worldA.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',')
   !== worldB.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',');
+const spendPlanSource = game.match(/function buildResourceSpendPlan\\(regions,cost\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const makeSpendPlan = spendPlanSource ? new Function(spendPlanSource+'; return buildResourceSpendPlan;')() : null;
+const stockFixture = [
+ {owner:'player',localStock:{food:3,wood:8}},
+ {owner:'player',localStock:{food:4,wood:1}},
+ {owner:'enemy',localStock:{food:100,wood:100}}
+];
+const validSpendPlan = makeSpendPlan ? makeSpendPlan(stockFixture,{food:6,wood:7}) : null;
+const invalidSpendPlan = makeSpendPlan ? makeSpendPlan(stockFixture,{food:8,wood:7}) : 'missing';
+const spendPlanTotals = validSpendPlan ? Object.fromEntries(Object.entries(validSpendPlan).map(([key,allocations])=>[key,allocations.reduce((sum,item)=>sum+item.amount,0)])) : {};
 const attackSourceLine = game.split('\n').find(line=>line.startsWith('function attackSource('));
 const mockRegions = Array.from({length:16}, ()=>({owner:'neutral',garrison:0}));
 mockRegions[1]={owner:'player',garrison:2};
@@ -45,6 +55,8 @@ mockRegions[4].garrison=2;
 mockRegions[6].garrison=2;
 const weakAttackRejected=!!selectAttackSource && selectAttackSource(5,'player')===-1;
 const checks = [
+  ['resource purchases plan every stock deduction before spending and reject insufficient costs without partial debit', !!makeSpendPlan && JSON.stringify(spendPlanTotals)===JSON.stringify({food:6,wood:7}) && invalidSpendPlan===null],
+
   ['planet generator runs deterministically, produces 16 sectors and places an enemy next to the landing sector', deterministicWorlds && worldA.length===16 && worldA[0].owner==='player' && worldA[1].owner==='enemy'],
   ['campaign planet layouts vary between different world indices', variedWorldLayouts],
   ['assault-source logic selects the strongest viable force and rejects under-strength garrisons', strongestAttackSelected && weakAttackRejected],
