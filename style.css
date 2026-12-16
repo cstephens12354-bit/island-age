@@ -303,3 +303,46 @@ button:disabled{cursor:not-allowed}
 
 /* Battle reports must sit above the campaign map opened by the same victory. */
 #message-screen{z-index:25}
+
+
+/* Cinematic title screen and player field manual. */
+.intro-overlay{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#152b48 0%,#080d1b 45%,#03050c 100%);}
+.intro-stars,.intro-scan{position:absolute;inset:0;pointer-events:none}
+.intro-stars{opacity:.75;background-image:radial-gradient(1px 1px at 8% 18%,#fff 99%,transparent),radial-gradient(2px 2px at 24% 62%,#9fcaff 99%,transparent),radial-gradient(1px 1px at 77% 21%,#fff 99%,transparent),radial-gradient(1px 1px at 89% 72%,#fff 99%,transparent),radial-gradient(2px 2px at 63% 48%,#c9dcff 99%,transparent),radial-gradient(1px 1px at 42% 12%,#fff 99%,transparent);background-size:360px 260px;animation:star-drift 32s linear infinite}
+.intro-scan{background:linear-gradient(180deg,transparent 0%,rgba(87,167,255,.045) 50%,transparent 100%);animation:scan-pass 6s linear infinite}
+.intro-planet{position:absolute;width:min(68vw,660px);aspect-ratio:1;border-radius:50%;left:50%;top:58%;transform:translate(-50%,-50%);background:radial-gradient(circle at 34% 29%,#8da6d0 0%,#536da5 20%,#273b70 46%,#111b3a 68%,#070d1f 76%);box-shadow:inset -38px -28px 65px #02040d,0 0 70px #3765d777,0 0 170px #2871c533;animation:planet-breathe 7s ease-in-out infinite}
+.planet-surface{position:absolute;inset:0;border-radius:50%;opacity:.65;background:repeating-radial-gradient(ellipse at 36% 42%,transparent 0 28px,#b8c8e522 29px 31px,transparent 32px 65px),radial-gradient(ellipse at 25% 35%,#c8d3e433,transparent 42%);mix-blend-mode:screen}
+.planet-atmosphere{position:absolute;inset:-8px;border:2px solid #9dc9ff9c;border-radius:50%;box-shadow:0 0 20px #6db5ff99,inset 0 0 25px #79aaff44}
+.planet-glow{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,transparent 64%,#4b9cff25 69%,transparent 74%);}
+.intro-orbit{position:absolute;left:50%;top:58%;width:min(88vw,850px);height:min(23vw,220px);border:1px solid #8ebdff45;border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg);box-shadow:0 0 20px #438fff20;}
+.orbit-two{width:min(100vw,1000px);height:min(30vw,290px);transform:translate(-50%,-50%) rotate(19deg);border-color:#e6c27a35}
+.intro-ship{position:absolute;left:calc(50% - 185px);top:18%;width:50px;height:20px;transform:rotate(36deg);z-index:2;animation:ship-impact 4.8s cubic-bezier(.45,.02,.7,.8) infinite;filter:drop-shadow(0 0 10px #f8cf80)}
+.ship-core{position:absolute;inset:0;border-radius:60% 35% 35% 60%;background:linear-gradient(90deg,#dceaff,#7d9abf 55%,#f3d89a);clip-path:polygon(0 50%,72% 0,100% 50%,72% 100%);display:grid;place-items:center;color:#243654;font-size:9px}
+.ship-flame{position:absolute;left:-35px;top:6px;width:38px;height:8px;background:linear-gradient(90deg,transparent,#ff643e,#ffd78b);filter:blur(3px);border-radius:100%}
+.intro-impact{position:absolute;left:50%;top:58%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none}
+.intro-impact i{position:absolute;inset:-12px;border:2px solid #f4d18b;border-radius:50%;opacity:0;animation:impact-wave 4.8s ease-out infinite}
+.intro-impact i:nth-child(2){animation-delay:.12s;border-color:#7dcaff}.intro-impact i:nth-child(3){animation-delay:.24s;border-color:#fff}
+.intro-copy{position:relative;z-index:3;text-align:center;margin-top:auto;margin-bottom:clamp(34px,8vh,90px);width:min(94vw,760px);text-shadow:0 4px 24px #000}
+.intro-title{font-size:clamp(42px,9vw,104px);font-weight:1000;letter-spacing:.11em;line-height:1;background:linear-gradient(180deg,#fff6df,#e4c27a 55%,#a96e35);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 7px 25px #000b)}
+.intro-title em{font-size:.45em;font-style:normal;color:#b9d7ff;vertical-align:middle;letter-spacing:.2em}
+.intro-copy p{color:#d3e0f2;letter-spacing:.08em;font-size:clamp(11px,2vw,16px);margin:15px 0 23px}
+.intro-enter{padding:13px 24px;font-size:14px;box-shadow:0 0 30px #e4c27a44;animation:button-pulse 2.4s ease-in-out infinite}
+.intro-enter span{padding-left:12px;font-size:18px}
+.intro-caption{margin-top:17px;color:#8ca6c5;font-size:9px;letter-spacing:.28em}
+.intro-corner{position:absolute;z-index:3;color:#8ba5c7;font:700 9px ui-monospace,monospace;letter-spacing:.16em}
+.intro-top{top:25px;left:28px}.intro-top span{color:#83dfb0;margin-left:10px}.intro-bottom{bottom:22px;left:28px}
+.instruction-modal{width:min(760px,100%);max-height:92vh}
+.instruction-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}
+.instruction-grid section{padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
+.instruction-grid section b{font-size:12px;color:#f0d39a}
+.instruction-grid section p{font-size:11px;line-height:1.5;margin:6px 0 0}
+.instruction-controls{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #8ebdff35;background:#6b9fe90c;border-radius:9px;color:#c4d3e6;font-size:11px}
+.instruction-controls b{white-space:nowrap;color:#e8c77f}
+@keyframes star-drift{to{background-position:360px 260px}}
+@keyframes scan-pass{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+@keyframes planet-breathe{50%{box-shadow:inset -38px -28px 65px #02040d,0 0 90px #3765d799,0 0 190px #2871c544}}
+@keyframes ship-impact{0%,12%{left:calc(50% - 185px);top:18%;opacity:0;transform:rotate(36deg) scale(.65)}18%{opacity:1}66%{left:calc(50% + 5px);top:51%;transform:rotate(36deg) scale(1.1);opacity:1}69%,100%{left:calc(50% + 5px);top:51%;opacity:0;transform:rotate(36deg) scale(.3)}}
+@keyframes impact-wave{0%,62%{transform:scale(.1);opacity:0}68%{opacity:.95}100%{transform:scale(18);opacity:0}}
+@keyframes button-pulse{50%{box-shadow:0 0 42px #e4c27a88}}
+@media(max-width:600px){.intro-planet{width:92vw;top:44%}.intro-orbit{top:44%}.intro-copy{margin-bottom:8vh}.intro-corner{font-size:8px}.intro-top{left:14px;top:14px}.intro-bottom{left:14px;bottom:12px}.instruction-grid{grid-template-columns:1fr}.instruction-controls{display:block}.instruction-controls b{display:block;margin-bottom:5px}}
+@media(prefers-reduced-motion:reduce){.intro-stars,.intro-scan,.intro-planet,.intro-ship,.intro-impact i,.intro-enter{animation:none!important}}
