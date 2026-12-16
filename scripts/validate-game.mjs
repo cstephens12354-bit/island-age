@@ -126,7 +126,8 @@ const checks = [
   ['void shields reduce orbital fleet casualties', game.includes("S.tech.includes('void_shields')?.65:1")],
   ['late epoch doctrines improve independent fleet strike strength', game.includes("S.tech.includes('deep_space')?.1:0") && game.includes("S.tech.includes('fleet_command')?.2:0") && game.includes("S.tech.includes('singularity_drive')?.25:0")],
   ['independent orbital fleet has its own 3D sector model', game.includes('function syncOrbitalFleetVisual()') && game.includes("group.name='independent-strategic-fleet'") && game.includes('strategicFleetVisual.rotation.y')],
-  ['scout-only fleets cannot launch orbital bombardment', game.includes("orbitalFleetStrength(fleet)<7") && game.includes('A scout alone cannot conduct orbital bombardment')],
+  ['orbital bombardment strength is checked against the target and empty fleets can be towed home', game.includes('orbitalFleetStrength(fleet)<orbitalDefenceRating(sector)*.75') && game.includes('empty fleet can still be towed') && game.includes("order==='move'&&sector.owner!=='player'")],
+  ['orbital bombardment buttons are disabled when the fleet is below target strength', game.includes('shipStrength<orbitalDefenceRating(r)*.75')],
   ['final campaign state remains on the final world rather than a nonexistent planet', game.includes('S.islandIndex=TOTAL_ISLANDS-1;S.islandName=islandName(S.islandIndex);S.epoch=9;')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
