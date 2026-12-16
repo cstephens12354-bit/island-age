@@ -153,6 +153,38 @@ function addHouse(parent,x,z,scale=1,roof=0x985a47){
  const chimney=box(g,.23*scale,1.12*scale,-.12*scale,.12*scale,.42*scale,.13*scale,mat('chimney',0x756457));
  g.position.set(x,.34,z);parent.add(g);return g;
 }
+
+function addSciFiStructure(parent,x,z,kind,scale=1){
+ const root=new THREE.Group(),metal=mat('spaceMetal',0x66758f),dark=mat('spaceDark',0x26334d),glow=mat('spaceGlow',0x64d8f2,.35),glass= new THREE.MeshStandardMaterial({color:0x6bd7e9,metalness:.35,roughness:.18,transparent:true,opacity:.58});
+ const panel=mat('spacePanel',0x9daec7),accent=mat('spaceAccent',0xdda96c);
+ const cylinder=(radius,height,material,y,segments=12)=>mesh(root,new THREE.CylinderGeometry(radius*.88,radius,height,segments),material,0,y,0);
+ const legs=()=>{for(let a=0;a<4;a++){const angle=a*Math.PI/2,px=Math.cos(angle)*.72,pz=Math.sin(angle)*.72;box(root,px,.2,pz,.12,.4,.12,dark);}};
+ if(kind==='habitat'){
+  cylinder(.62,.2,dark,.2);mesh(root,new THREE.SphereGeometry(.56,16,10,0,Math.PI*2,0,Math.PI/2),glass,0,.56,0);cylinder(.59,.12,metal,.28);for(let a=0;a<8;a++){const q=a*Math.PI/4;box(root,Math.cos(q)*.57,.52,Math.sin(q)*.57,.09,.5,.09,panel);}
+  for(let a=0;a<3;a++){const q=a*Math.PI*2/3;box(root,Math.cos(q)*.95,.2,Math.sin(q)*.95,.48,.055,.24,glow);}
+ }else if(kind==='dome'){
+  cylinder(.78,.16,dark,.16);mesh(root,new THREE.SphereGeometry(.72,18,12,0,Math.PI*2,0,Math.PI/2),glass,0,.23,0);for(let a=0;a<6;a++){const q=a*Math.PI/3;box(root,Math.cos(q)*.72,.33,Math.sin(q)*.72,.055,.28,.055,accent);}
+  for(let a=0;a<4;a++){const q=a*Math.PI/2;const crop=mesh(root,new THREE.ConeGeometry(.12,.35,5),mat('hydroponicLeaf',0x62bd91),Math.cos(q)*.3,.38,Math.sin(q)*.3);crop.rotation.z=.15;}
+ }else if(kind==='foundry'){
+  box(root,0,.35,0,1.2,.58,.9,metal);box(root,0,.68,0,.76,.14,.66,dark);for(let a=-1;a<=1;a++){const vent=box(root,a*.34,.83,-.18,.12,.22,.12,accent);vent.rotation.z=.2;}
+  cylinder(.18,.72,glow,.72,8).position.x=.44;box(root,0,.2,.51,.45,.22,.06,glow);
+ }else if(kind==='extractor'){
+  legs();cylinder(.3,.48,metal,.43);mesh(root,new THREE.ConeGeometry(.48,.5,6),accent,0,.94,0);for(let a=0;a<3;a++){const q=a*Math.PI*2/3;const beam=box(root,Math.cos(q)*.52,.28,Math.sin(q)*.52,.12,.5,.12,glow);beam.rotation.z=.18;}
+ }else if(kind==='defence'){
+  cylinder(.55,.22,dark,.18);cylinder(.3,.55,metal,.52);const barrel=box(root,0,.91,-.42,.16,.16,.92,glow);barrel.rotation.x=.12;mesh(root,new THREE.SphereGeometry(.16,10,8),accent,0,.87,0);
+ }else if(kind==='barracks'){
+  box(root,0,.34,0,1.1,.55,.9,metal);box(root,0,.68,0,.92,.14,.72,dark);for(let a=-1;a<=1;a++)box(root,a*.31,.5,.48,.12,.38,.055,glow);box(root,0,.16,.52,.5,.12,.08,accent);
+ }else if(kind==='armoury'){
+  box(root,0,.35,0,.95,.58,.8,metal);for(let a=0;a<3;a++){const q=a*Math.PI*2/3;mesh(root,new THREE.TorusGeometry(.22,.045,5,16),glow,Math.cos(q)*.28,.76,Math.sin(q)*.24);}
+  box(root,0,.15,.44,.4,.12,.05,accent);
+ }else if(kind==='bastion'){
+  cylinder(.82,.24,dark,.18);cylinder(.62,.92,metal,.72,8);cylinder(.7,.12,panel,1.22,8);
+  for(let a=0;a<4;a++){const q=a*Math.PI/2;const turret=new THREE.Group();cylinder.call({});box(root,Math.cos(q)*.55,1.4,Math.sin(q)*.55,.25,.24,.25,accent);const gun=box(root,Math.cos(q)*.55,1.47,Math.sin(q)*.55-.24,.08,.08,.5,glow);gun.rotation.y=-q;}
+  mesh(root,new THREE.SphereGeometry(.22,12,10),glow,0,1.65,0);
+ }
+ root.scale.setScalar(scale);root.position.set(x,.34,z);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});parent.add(root);return root;
+}
+
 function addTower(parent,x,z,scale=1,colour=0x8d9b86){
  const g=new THREE.Group();
  mesh(g,new THREE.CylinderGeometry(.25*scale,.34*scale,1.5*scale,8),mat('tower'+colour,colour),0,.75*scale,0);
@@ -370,18 +402,18 @@ function rebuildRegionDecor(i){
    const age=S.age||1,stone=age>=4?0xb8b8ae:age>=3?0x92958b:age>=2?0x9a795c:0x8c9c8d;
    addTower(group,x,z,.8,stone);
   }else if(type==='barracks'){
-   addBarracks(group,x,z,.82);
+   addSciFiStructure(group,x,z,'barracks',.95);
   }else if(type==='armoury'){
-   addArmoury(group,x,z,.82);
+   addSciFiStructure(group,x,z,'armoury',.95);
   }else if(type==='fortress'){
-   addFortressKeep(group,x,z,.78);
+   addSciFiStructure(group,x,z,'bastion',.95);
    if((S.age||1)>=3)addFlag(group,x+.4,z+.4,0xd6b56d);
   }else if(type==='farm'){
-   const age=S.age||1;box(group,x,.37,z,.82,.08,.62,mat('farmplot',age>=3?0x8b794d:0xa58d55));
+   addSciFiStructure(group,x,z,'dome',1.05);
    for(let k=0;k<4;k++){const rowZ=z-.2+k*.13;for(let j=0;j<3;j++){const crop=box(group,x-.25+j*.22,.47,rowZ,.045,.16+(j%2)*.05,.035,mat('cropAge'+age,age>=4?0x91a95b:age>=2?0xa4ae59:0x9caf5d));crop.rotation.z=(j%2?-.12:.12);}}
    addFarmAnimal(group,x-.53,z+.42,.72,'sheep');addFarmAnimal(group,x+.52,z+.4,.72,'cow');
    if(age>=2)addWindmill(group,x+.58,z-.45,.68);
-  }else if(type==='house')addHouse(group,x,z,.7,S.age>=3?0x665c55:S.age>=2?0x8a6848:0x985a47);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
+  }else if(type==='house')addSciFiStructure(group,x,z,'habitat',1);else if(type==='sawmill')addSciFiStructure(group,x,z,'foundry',1);else if(type==='quarry'||type==='mine')addSciFiStructure(group,x,z,'extractor',1);}});
   // Fortified settlements gain a visible perimeter: palisades in the early ages, stone curtain walls later.
   const wallLevel=(b.fortress||0)>0?2:((b.tower||0)>=2?1:0);
   if(wallLevel)addFortificationWalls(group,wallLevel);
