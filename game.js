@@ -526,7 +526,7 @@ function startCombat(source,target,attacker){
  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
  const originalAttackMix=copyUnitMix(from),reserveMix=removeUnitCount({...originalAttackMix},troops);
  const sentMix={...originalAttackMix};removeUnitCount(sentMix,1);
- const survivingAttackMix=removeUnitCount(sentMix,attackerLosses);
+ const survivingAttackMix=removeUnitCount({...sentMix},attackerLosses);
  const attackerCasualties=unitMixDifference(sentMix,survivingAttackMix);
  const defenderMix=copyUnitMix(to);
  const survivingDefenderMix=removeUnitCount({...defenderMix},defenderLosses);
