@@ -21,7 +21,7 @@ https://cstephens12354-bit.github.io/island-age/
 - Crew allocation, provisions, alloys, minerals, rare metals and research data.
 - Nine campaign epochs and a 28-planet campaign, with a deterministic shuffled sector layout and rising rival garrisons on later planets.
 - Local browser saves, manual save, export and import.
-- Strategic campaign map showing all 28 worlds, current objectives, conquered systems and locked future theatres.
+- Strategic campaign map showing all 28 worlds, current objectives, conquered systems, available destinations and locked future theatres. After a victory, choose the next planet from the unlocked worlds; conquer all three planets in an epoch to unlock the next group.
 - Independent orbital fleet with scout, frigate, carrier and destroyer classes; vessels are constructed at shipyards and require their corresponding research.
 - Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation. Strike orders are strength-checked against the target, and a destroyed fleet can be towed back to a friendly shipyard for rebuilding.
 - Orbital fleets persist between planetary campaigns and relocate with the expeditionary force.
@@ -35,7 +35,8 @@ https://cstephens12354-bit.github.io/island-age/
 - Fleet redeployment moves all spare marines to an adjacent friendly sector and requires an orbital shipyard at either end.
 - Independent orbital fleets can transfer to any friendly sector and bombard enemy positions; space superiority weakens defences but planetary marines still have to take the ground.
 - Sector stocks are local; the resource HUD shows the combined stock across all Dave-controlled sectors. Multi-resource purchases first check all required stockpiles, so failed purchases cannot partially deduct resources.
-- Clearing all rival-held sectors advances to the next planet. Survivors and a portion of pooled resources carry forward; the next world has a new deterministic sector arrangement and stronger opposition as the campaign progresses.
+- Clearing all rival-held sectors opens the campaign map. Choose any remaining available planet in the current epoch; after all three are conquered, the next epoch's worlds unlock. The Mother of Battles is unlocked after the first 27 worlds.
+- Survivors and a portion of pooled resources carry forward to the selected world, while researched technologies persist across the expedition.
 
 ## Design direction
 
