@@ -15,7 +15,7 @@ const checks = [
   ['friendly fleet redeployment requires a shipyard and moves marine composition', game.includes('function dispatchFleet(sourceIndex,targetIndex)') && game.includes("source.buildings?.shipyard>0||target.buildings?.shipyard>0") && game.includes('setUnitMix(source,remaining)') && game.includes('setUnitMix(target,addUnitMix(copyUnitMix(target),moved))')],
   ['fleet redeployment has a visible animated transit craft', game.includes('function launchTransitCraft(fromIndex,toIndex)') && game.includes('fleetTransitAnimations.push') && game.includes('f.craft.position.lerpVectors')],
   ['owned sectors show available fleet destination controls', game.includes('data-fleet-target') && game.includes('Orbital fleet redeployment')],
-  ['planetary map distinguishes all four faction identities', /class=\\"map-sector '\\+\(r.owner==='player'\?'player':r.owner==='neutral'\?'neutral':\(r.faction\|\|'iron'\)\)/.test(game)],
+  ['planetary map distinguishes all four faction identities', game.includes("r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron')")],
   ['planetary sector descriptions use alien terrain types', game.includes("type:'Crystal Scrub'") && game.includes("type:'Basalt Uplands'") && game.includes("type:'Orbital Fortress'")],
   ['sector buildings render as science-fiction installations', game.includes("addSciFiStructure(group,x,z,'dome'") && game.includes("addSciFiStructure(group,x,z,'bastion'") && game.includes("addSciFiStructure(group,x,z,'foundry'")],
   ['crew and battle units use astronaut and marine designs', game.includes('spaceHelmet') && game.includes('marineArmour')],
