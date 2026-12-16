@@ -799,7 +799,7 @@ function startCombat(source,target,attacker){
   ].join('\\n');
   showChronicle('Battle report',report);
  },attackerLosses,defenderLosses,troops);
- return win;
+ return true;
 }
 function claimRegion(index,owner='player'){
   const r=S.regions[index],source=transferSource(index,owner);if(!r||source<0)return false;
@@ -1044,6 +1044,7 @@ function removePopulation(index=0){
  syncWorkforceTotals();syncRegionVisual(index);
 }
 function runEnemyTurn(){
+ let enemyAttackLaunched=false;
  const ids=['iron','azure','gold'];
  for(const id of ids){
   const f=S.factions[id];if(!f)continue;
@@ -1128,11 +1129,13 @@ function runEnemyTurn(){
   const pactActive=(Number(f.pactTurns)||0)>0;
   const baseAggression=id==='iron'?.24:.13;
   const aggression=pactActive?0:clamp(baseAggression-(relation/100)*.16,.02,.42);
-  if(targets.length&&Math.random()<aggression){
+  if(targets.length&&!enemyAttackLaunched&&!battleInProgress&&Math.random()<aggression){
    targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'));
-   const t=targets[0];f.relation=clamp(relation-8,-100,100);
-   startCombat(t.source,t.target,'enemy');
-   logEvent('⚔️ '+f.name+' has broken the peace and attacked your border. Relations have worsened.','enemy');
+   const t=targets[0];
+   if(startCombat(t.source,t.target,'enemy')){
+    enemyAttackLaunched=true;f.relation=clamp(relation-8,-100,100);
+    logEvent('⚔️ '+f.name+' has broken the peace and attacked your border. Relations have worsened.','enemy');
+   }
   }
   if(pactActive){f.pactTurns=Math.max(0,f.pactTurns-1);if(f.pactTurns===0)logEvent('🕊️ The non-aggression pact with '+f.name+' has expired.','info');}
  }
