@@ -640,7 +640,7 @@ function claimRegion(index,owner='player'){
    r.localJobs=r.localJobs||{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0};
    r.localJobs.soldiers=(r.localJobs.soldiers||0)+1;r.localPopulation=(r.localPopulation||0)+1;r.localHousing=Math.max(6,r.localHousing||0,r.localPopulation);
    r.unitMix=addUnitMix(copyUnitMix(r),moved);setUnitMix(r,r.unitMix);
-  }else{sourceRegion.garrison=Math.max(1,sourceRegion.garrison-1);r.garrison=1;}
+  }else{sourceRegion.garrison=Math.max(1,sourceRegion.garrison-1);ensureUnitMix(sourceRegion);r.garrison=1;r.unitMix={militia:1,spearmen:0,archers:0,knights:0};ensureUnitMix(r);}
   r.owner=owner;r.faction=owner==='player'?'player':(r.faction||'iron');r.defence=0;r.buildings=r.buildings||{};
   syncEmpireResources();syncWorkforceTotals();
   if(owner==='player'){logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}
@@ -828,8 +828,12 @@ function annualProduction(){
 }
 function removePopulation(index=0){
  const r=S.regions[index];if(!r||r.owner!=='player'||(r.localPopulation||0)<=0)return;r.localPopulation--;
- const order=['builders','woodcutters','miners','researchers','farmers'];const role=order.find(k=>(r.localJobs?.[k]||0)>0);
- if(role)r.localJobs[role]--;else if((r.localJobs?.soldiers||0)>0){r.localJobs.soldiers--;if(r.garrison>1)r.garrison--;}
+ const order=['builders','woodcutters','miners','researchers','farmers'],role=order.find(k=>(r.localJobs?.[k]||0)>0);
+ if(role)r.localJobs[role]--;
+ else if((r.localJobs?.soldiers||0)>0){
+  r.localJobs.soldiers--;
+  if(r.garrison>0){const remaining=copyUnitMix(r);removeUnitCount(remaining,1);setUnitMix(r,remaining);}
+ }
  syncWorkforceTotals();syncRegionVisual(index);
 }
 function runEnemyTurn(){
@@ -848,7 +852,7 @@ function runEnemyTurn(){
   f.wood=clamp(f.wood+woodYield,0,9999);f.stone=clamp(f.stone+stoneYield,0,9999);f.iron=clamp(f.iron+ironYield,0,9999);
   f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
   if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
-  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;}
+  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;ensureUnitMix(capital.r);}
   // Rival settlements develop useful local industries instead of becoming tower farms.
   // Each faction completes at most one economic/military project every three years.
   if(S.year%3===0){
@@ -904,12 +908,12 @@ function runEnemyTurn(){
   // Expand into a neighbouring neutral sector when the faction has spare troops.
   if((S.year%2===0||Math.random()<.25)&&f.food>=10){
    const choices=[];sectors.forEach(x=>findAdjacentOwner(x.i,'neutral').forEach(i=>{if(S.regions[i].owner==='neutral'&&x.r.garrison>2)choices.push({source:x.i,target:i,strength:x.r.garrison});}));
-   if(choices.length){choices.sort((a,b)=>b.strength-a.strength);const c=choices[0];S.regions[c.source].garrison--;S.regions[c.target].owner='enemy';S.regions[c.target].faction=id;S.regions[c.target].garrison=1;S.regions[c.target].buildings=S.regions[c.target].buildings||{};f.food-=10;syncRegionVisual(c.source);syncRegionVisual(c.target);logEvent('🚩 '+f.name+' has settled '+S.regions[c.target].name+'.','enemy');}
+   if(choices.length){choices.sort((a,b)=>b.strength-a.strength);const c=choices[0],donor=S.regions[c.source],outpost=S.regions[c.target];donor.garrison--;ensureUnitMix(donor);outpost.owner='enemy';outpost.faction=id;outpost.garrison=1;outpost.buildings=outpost.buildings||{};ensureUnitMix(outpost);f.food-=10;syncRegionVisual(c.source);syncRegionVisual(c.target);logEvent('🚩 '+f.name+' has settled '+S.regions[c.target].name+'.','enemy');}
   }
   // Reinforce exposed sectors and occasionally challenge the player's frontier.
   const thin=sectors.filter(x=>x.r.garrison<3).sort((a,b)=>a.r.garrison-b.r.garrison)[0];
   const donor=sectors.filter(x=>x.r.garrison>3&&(!thin||Math.abs(x.i-thin.i)>1)).sort((a,b)=>b.r.garrison-a.r.garrison)[0];
-  if(thin&&donor){const moved=Math.min(2,donor.r.garrison-1);donor.r.garrison-=moved;thin.r.garrison+=moved;}
+  if(thin&&donor){const moved=Math.min(2,donor.r.garrison-1);donor.r.garrison-=moved;thin.r.garrison+=moved;ensureUnitMix(donor.r);ensureUnitMix(thin.r);}
   const targets=[];sectors.forEach(x=>findAdjacentOwner(x.i,'player').forEach(target=>{if(x.r.garrison>4)targets.push({source:x.i,target});}));
   // Diplomatic standing now changes military behaviour: friendly factions avoid
   // provoking the player, while hostile factions are more likely to attack.
