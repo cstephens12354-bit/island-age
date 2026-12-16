@@ -27,7 +27,7 @@ https://cstephens12354-bit.github.io/island-age/
 - A neutral sector can be claimed from an adjacent friendly sector with at least two marines, leaving one behind.
 - An assault needs at least three marines in an adjacent friendly sector: two can attack while one remains to defend the launch point.
 - Fleet redeployment moves all spare marines to an adjacent friendly sector and requires an orbital shipyard at either end.
-- Sector stocks are local; the resource HUD shows the combined stock across all Dave-controlled sectors.
+- Sector stocks are local; the resource HUD shows the combined stock across all Dave-controlled sectors. Multi-resource purchases first check all required stockpiles, so failed purchases cannot partially deduct resources.
 - Clearing all rival-held sectors advances to the next planet. Survivors and a portion of pooled resources carry forward; the next world has a new deterministic sector arrangement and stronger opposition as the campaign progresses.
 
 ## Design direction
