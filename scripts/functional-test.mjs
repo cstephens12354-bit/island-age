@@ -228,7 +228,7 @@ try {
   assert.match(await page.locator('#left-content').innerText(),/Settlement Era/,'research panel should explain how to advance the era');
   assert.match(await page.locator('#left-content').innerText(),/Research Modular fabrication \(22 data\), then Orbital engineering \(34 data\)/,'the first era unlock path should be explicit');
   assert.match(await page.locator('#left-content').innerText(),/Research output[\s\S]*\+4 \/ cycle/,'research panel should show the current science production rate');
-  assert.match(await page.locator('#left-content').innerText(),/Campaign progression[\s\S]*1 \/ 9/,'campaign epoch progress should be shown separately from technology era');
+  assert.match(await page.locator('#left-content').innerText(),/CAMPAIGN PROGRESSION[\s\S]*1 \/ 9/i,'campaign epoch progress should be shown separately from technology era');
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-tech="agriculture"]').click({force:true});
   assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
