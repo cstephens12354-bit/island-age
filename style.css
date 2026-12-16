@@ -264,3 +264,8 @@ body.mode-desktop #zoom-controls{display:none}
 .map-sector.azure{background:#426da9}.map-sector.gold{background:#a88936}.map-sector.iron{background:#547e5d}.map-legend i.player{background:#a6424c}.map-legend i.enemy{background:#547e5d}.map-legend i.neutral{background:#595a79}
 
 .map-legend{flex-wrap:wrap;justify-content:flex-start;column-gap:9px;row-gap:5px}.map-legend i.iron{background:#547e5d}.map-legend i.azure{background:#426da9}.map-legend i.gold{background:#a88936}
+
+/* Fleet redeployment controls */
+.fleet-dispatch{display:flex;align-items:center;justify-content:flex-start;width:100%;margin:5px 0;text-align:left;border-color:rgba(111,190,226,.38);background:linear-gradient(100deg,rgba(33,70,104,.5),rgba(13,24,47,.78))}
+.fleet-dispatch:not(:disabled):hover{border-color:#8ce7ff;box-shadow:0 0 12px rgba(95,206,240,.16)}
+.fleet-dispatch:disabled{opacity:.48;cursor:not-allowed}
