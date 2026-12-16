@@ -269,3 +269,15 @@ body.mode-desktop #zoom-controls{display:none}
 .fleet-dispatch{display:flex;align-items:center;justify-content:flex-start;width:100%;margin:5px 0;text-align:left;border-color:rgba(111,190,226,.38);background:linear-gradient(100deg,rgba(33,70,104,.5),rgba(13,24,47,.78))}
 .fleet-dispatch:not(:disabled):hover{border-color:#8ce7ff;box-shadow:0 0 12px rgba(95,206,240,.16)}
 .fleet-dispatch:disabled{opacity:.48;cursor:not-allowed}
+
+/* Strategic campaign map and independent orbital fleet */
+.campaign-modal{width:min(920px,96vw);max-height:90vh;overflow:auto}
+.campaign-progress{font:800 11px ui-monospace,monospace;letter-spacing:.12em;color:#9dd8ff;margin:12px 0}
+.campaign-worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.campaign-world{min-width:0;display:flex;flex-direction:column;gap:5px;text-align:left;padding:10px;background:linear-gradient(145deg,#172542,#0a1225);border:1px solid #40547c;color:#e7f0ff;border-radius:4px}
+.campaign-world b{font-size:13px}.campaign-world small,.campaign-world .world-index,.campaign-world .world-status{font:9px ui-monospace,monospace;color:#93a9cb;letter-spacing:.05em}
+.campaign-world.completed{border-color:#4c9a83;background:linear-gradient(145deg,#173c3b,#10242e)}
+.campaign-world.current{border-color:#8dd8ff;box-shadow:inset 0 0 0 1px #8dd8ff55;background:linear-gradient(145deg,#253d66,#111a35)}
+.campaign-world.locked{opacity:.48;filter:saturate(.45)}
+.campaign-world .world-status{margin-top:3px;color:#9dd8ff}.campaign-world.completed .world-status{color:#8de0bd}
+@media(max-width:620px){.campaign-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}.campaign-modal{padding:14px}}
