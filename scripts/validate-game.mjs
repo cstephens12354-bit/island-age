@@ -202,6 +202,7 @@ const checks = [
   ['action guidance can navigate to and highlight the relevant workforce, research or construction control', game.includes('function guideTo(tab,selector)') && game.includes("'[data-job=\"builders\"][data-delta=\"1\"]'") && game.includes("'[data-build=\"shipyard\"]'" ) && game.includes("target.classList.add('guidance-target')")],
   ['disabled controls remain keyboard-accessible and explain why they cannot be used', game.includes("button.setAttribute('aria-disabled','true')") && game.includes("button[aria-disabled=\"true\"]")],
   ['battle locks do not erase the original reason an action is unavailable', game.includes("b.dataset.battleLocked='true'") && game.includes("b.dataset.actionFeedbackManaged==='true'") && game.includes("delete el.dataset.battleLocked")],
+  ['planetary surface cartography includes seeded terrain detail, impact basins, contours and the four-by-four sector grid', game.includes('function createPlanetSurfaceTexture(theme)') && game.includes('Broad impact basins') && game.includes('Contour sweeps') && game.includes('tactical grid') && game.includes("planetSurfaceMesh.name='planet-surface-cartography'")],
 
 
 
