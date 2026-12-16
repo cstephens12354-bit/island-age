@@ -41,22 +41,40 @@
  <button class="secondary" id="help-btn">? Help</button>
 </div>
 <div id="toast"></div>
-<div class="overlay" id="start-screen">
- <div class="modal">
-  <div class="eyebrow">A new galaxy awaits</div><h1>DAVE IN SPACE</h1>
-  <p>Take command of a fledgling space faction. Establish planetary outposts, master new technologies, build orbital defences and conquer the system.</p>
+<div class="overlay intro-overlay" id="intro-screen">
+ <div class="intro-stars"></div><div class="intro-scan"></div>
+ <div class="intro-orbit orbit-one"></div><div class="intro-orbit orbit-two"></div>
+ <div class="intro-planet"><div class="planet-atmosphere"></div><div class="planet-surface"></div><div class="planet-glow"></div></div>
+ <div class="intro-impact"><i></i><i></i><i></i></div>
+ <div class="intro-ship"><span class="ship-core">✦</span><span class="ship-flame"></span></div>
+ <div class="intro-copy"><div class="eyebrow">A planetary conquest adventure</div><div class="intro-title">DAVE <em>IN</em> SPACE</div><p>One landing. Sixteen sectors. Twenty-eight worlds.</p><button class="primary intro-enter" id="intro-enter">Enter the galaxy <span>→</span></button><div class="intro-caption">A FREE ORIGINAL STRATEGY GAME</div></div>
+ <div class="intro-corner intro-top">DEEP SPACE COMMAND <span>● LIVE</span></div><div class="intro-corner intro-bottom">EXPEDITION 001 · EARTH ORIGIN</div>
+</div>
+<div class="overlay hidden" id="start-screen">
+ <div class="modal instruction-modal">
+  <div class="eyebrow">Mission briefing · Field manual</div><h1>HOW TO PLAY</h1>
+  <p>Build a thriving planetary foothold, expand across contested sectors, outthink rival factions and carry your expedition through 28 worlds.</p>
+  <div class="instruction-grid">
+   <section><b>🧪 Build your economy</b><p>Keep provisions flowing, assign farmers, builders and researchers, and develop local stockpiles of alloys, minerals and rare metals.</p></section>
+   <section><b>🗺️ Claim the planet</b><p>Select neighbouring sectors. Claim neutral territory with spare marines; attack rival-held sectors from a strong adjacent garrison.</p></section>
+   <section><b>🔬 Research nine epochs</b><p>Invest research data in technologies to unlock advanced buildings, stronger troops and powerful orbital systems.</p></section>
+   <section><b>🚀 Command your fleet</b><p>Build ships at an orbital shipyard, redeploy between friendly sectors and bombard enemy positions before sending marines to capture them.</p></section>
+   <section><b>🤝 Manage rival factions</b><p>Trade, negotiate and watch three independent rivals expand, build settlements and strengthen their armies.</p></section>
+   <section><b>🌌 Conquer 28 worlds</b><p>Secure all three worlds in an epoch to unlock the next. Survivors, technology and part of your resources travel with you.</p></section>
+  </div>
+  <div class="instruction-controls"><b>Controls</b><span>Tap a sector to inspect it · Drag to pan · Pinch or use + / − to zoom · Space to pause · N to advance a cycle.</span></div>
   <div class="feature-grid">
    <div class="feature"><b>🛰️ Build a space empire</b><small>Establish outposts and manage your crew across contested sectors.</small></div>
    <div class="feature"><b>📚 Nine epochs to master</b><small>Research new technologies and unlock advanced systems.</small></div>
    <div class="feature"><b>⚔️ Challenge rival factions</b><small>Expand across the system and overcome rival factions.</small></div>
    <div class="feature"><b>💾 Your campaign is saved</b><small>Automatic local saves, with no account required.</small></div>
   </div>
-  <div class="eyebrow mode-heading">Choose your play style</div>
+  <div class="eyebrow mode-heading">Choose your display</div>
   <div class="mode-choices" role="group" aria-label="Choose display mode">
    <button class="mode-choice" id="choose-desktop" type="button"><span class="mode-icon">🖥️</span><b>Desktop</b><small>Wide tactical view with both command panels visible.</small></button>
    <button class="mode-choice" id="choose-mobile" type="button"><span class="mode-icon">📱</span><b>Mobile</b><small>Planet-first view with compact controls and slide-out panels.</small></button>
   </div>
-  <div class="modal-actions"><button class="primary" id="new-game">Launch campaign</button><button class="secondary" id="continue-game">Continue saved game</button></div>
+  <div class="modal-actions"><button class="secondary" id="back-to-intro">← Back to intro</button><button class="primary" id="new-game">Launch campaign</button><button class="secondary" id="continue-game">Continue saved game</button></div>
   <p class="tiny">A free, original browser strategy game. No purchases, subscriptions or paid assets.</p>
  </div>
 </div>
@@ -64,5 +82,5 @@
 <div class="overlay hidden" id="menu-screen"><div class="modal"><div class="eyebrow">Dave in Space</div><h2>Game menu</h2><p>Manage your campaign. Your progress is stored locally in this browser.</p><div class="eyebrow mode-heading">Display mode</div><div class="mode-choices compact" role="group" aria-label="Change display mode"><button class="mode-choice" id="menu-desktop" type="button"><span class="mode-icon">🖥️</span><b>Desktop</b></button><button class="mode-choice" id="menu-mobile" type="button"><span class="mode-icon">📱</span><b>Mobile</b></button></div><div class="modal-actions"><button class="primary" id="menu-resume">Return to game</button><button class="secondary" id="open-campaign-map">🪐 Campaign map</button><button class="secondary" id="menu-save">Save now</button><button class="secondary" id="export-save">Export save</button><button class="secondary" id="import-save">Import save</button><button class="secondary danger" id="menu-new">Start new campaign</button></div><p class="tiny">Controls: wheel/pinch or + / − to zoom · tap a sector to select · Space to pause · N to advance one cycle.</p><input type="file" id="import-file" accept=".json,application/json" hidden></div></div>
 <div class="overlay hidden" id="campaign-map-screen"><div class="modal campaign-modal"><div class="eyebrow">Galactic campaign</div><h2>28 worlds · Nine epochs</h2><p>Choose your next destination from the unlocked worlds. Conquer all three worlds in an epoch to open the next group of systems; conquered worlds remain recorded here.</p><div id="campaign-progress" class="campaign-progress">0 / 28 WORLDS CONQUERED</div><div id="campaign-worlds" class="campaign-worlds"></div><div class="modal-actions"><button class="primary" id="campaign-map-close">Return to command</button></div></div></div>
 <div class="overlay hidden" id="help-screen"><div class="modal"><div class="eyebrow">Field guide</div><h2>How to play</h2><p><b>Keep your crew alive.</b> Provisions are consumed every cycle. Assign hydroponics crews to replenish them, and keep enough habitat capacity for your growing population.</p><p><b>Build a balanced planetary economy.</b> Alloys, minerals and rare metals unlock advanced installations and equipment. Scientists produce research data for new technologies. Sector stockpiles are local; the resource display totals all your controlled sectors.</p><p><b>Advance through nine epochs.</b> Research technologies to unlock stronger installations and military units. Conquer all rival-held sectors to secure a planet and advance through the 28-world campaign.</p><p><b>Expand carefully.</b> Claim a neutral sector from an adjacent friendly sector with at least two marines, leaving one behind. An assault needs at least three marines at its launch point so one can remain to defend it.</p><p><b>Build an orbital shipyard.</b> A shipyard in either adjacent friendly sector enables fleet redeployment, moving spare marines between your outposts. Keep provisions and crew flowing while you expand.</p><p><b>Command an independent orbital fleet.</b> Open the Fleet tab to build scouts, frigates, carriers and destroyers at a shipyard. Move the fleet between friendly sectors or order a bombardment against rival positions. A scout cannot bombard alone, and orbital victories never capture a sector without marines.</p><p><b>Research across the epochs.</b> Your technology discoveries persist between planets. Epoch five through nine unlock deep-space targeting, quantum logistics, void shields, fleet command and singularity propulsion.</p><p><b>Follow your campaign.</b> Open the game menu and choose Campaign map to see conquered worlds, your current theatre and locked future systems.</p><p><b>Explore different planetary theatres.</b> Each epoch brings a distinct planetary palette and surface features, from volcanic fissures and crystal fields to toxic flora, oceanic formations and ruined battlefields.</p><p><b>Choose your next planet.</b> After securing a world, the campaign map lets you choose between the remaining unlocked planets in that epoch. Conquer all three to unlock the next epoch; the Mother of Battles is the final destination.</p><p><b>Complete the campaign</b> by defeating the rival factions on all 28 worlds. Survivors and part of your pooled resources carry forward to the next planet, and your technology discoveries persist.</p><div class="modal-actions"><button class="primary" id="help-close">Understood</button></div></div></div>
-<script type="module" src="./game.js?v=95"></script>
+<script type="module" src="./game.js?v=96"></script>
 </body></html>
