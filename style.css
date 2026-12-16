@@ -262,3 +262,5 @@ body.mode-desktop #zoom-controls{display:none}
 .map-sector.selected{outline-color:#a7e5ff}
 
 .map-sector.azure{background:#426da9}.map-sector.gold{background:#a88936}.map-sector.iron{background:#547e5d}.map-legend i.player{background:#a6424c}.map-legend i.enemy{background:#547e5d}.map-legend i.neutral{background:#595a79}
+
+.map-legend{flex-wrap:wrap;justify-content:flex-start;column-gap:9px;row-gap:5px}.map-legend i.iron{background:#547e5d}.map-legend i.azure{background:#426da9}.map-legend i.gold{background:#a88936}
