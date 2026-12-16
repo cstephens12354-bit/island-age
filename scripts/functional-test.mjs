@@ -138,6 +138,7 @@ try {
 
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
   // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
@@ -207,6 +208,7 @@ try {
   // Deterministic final-sector battle: verify battle locks, victory, and campaign transition.
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.evaluate(() => {
@@ -272,6 +274,7 @@ try {
   assert.equal(exportedSave.version,8);
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
@@ -291,6 +294,7 @@ try {
   // Reload first: visibility-change autosave must not overwrite this test fixture.
   await page.reload({waitUntil:'commit'});
   await page.waitForSelector('#intro-screen:not(.hidden)');
+  await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.evaluate(() => {
