@@ -1,6 +1,6 @@
 # Dave in Space
 
-A free, browser-based isometric space-conquest strategy game, inspired by the sector-based strategic feel of classic Mega-Lo-Mania.
+A free, browser-based isometric space-conquest strategy game. The design takes inspiration from the sector map, enlarged sector view, compact command panels and campaign progression of classic Mega-Lo-Mania, while using original science-fiction art and terminology.
 
 ## Play
 
@@ -8,26 +8,38 @@ https://cstephens12354-bit.github.io/island-age/
 
 ## Current prototype
 
-The prototype is being converted from its original island-era foundation into a space strategy game. The intended setting is a contested planetary system: players establish planetary sectors and orbital outposts, develop technology, manage crews, raise forces and fight rival factions.
-
-The current playable systems are still partly inherited from the earlier prototype. Some underlying economy, building and combat mechanics remain placeholders while the setting is converted. Space fleets, orbital combat, planet selection and dedicated space infrastructure are planned next; they are not finished features yet.
-
-## Existing systems carried forward
-
-- 4×4 sector ownership map and selectable enlarged sector view.
+- 4×4 planetary sector map with ownership and garrison indicators.
+- Select a sector to centre the enlarged tactical view on it.
+- Cratered lunar surface, orbital perimeter, distant gas giant and starfield.
+- Procedurally modelled habitat modules, hydroponics domes, alloy foundries, mineral extractors, defence platforms, marine barracks, armouries and orbital command bastions.
+- Small hovering spacecraft appear above controlled sectors, with animated movement.
+- Planetary crew wear space suits and visors; battle units use original marine and powered-armour models.
 - Rival faction AI, sector claims, reinforcements and battles.
-- Workforce allocation, resources, research and construction.
-- Nine-epoch / 28-stage campaign foundation.
+- Crew allocation, provisions, alloys, minerals, rare metals and research data.
+- Nine campaign epochs and a 28-stage campaign foundation, with planetary-system names.
 - Local browser saves, manual save, export and import.
-- Isometric 3D presentation with desktop and mobile controls.
+
+## Design direction
+
+The game is intended to feel like a classic early-1990s isometric strategy title: readable miniature units, a plan-view sector map, one detailed sector at a time, and contextual command controls. The long-term campaign is about taking control of planets and orbital territory, not building a medieval civilisation.
+
+The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, fleet movement between planetary sectors, orbital battles, multiple planet maps, epoch-specific technology trees and a proper island/planet selection flow remain future development work. A visible ship model is currently a sector garrison indicator, not yet a controllable fleet.
+
+## Controls
+
+- Select a tile in the planetary grid to inspect its sector.
+- Use the game speed and pause controls to manage time.
+- Use the command tabs to manage construction, research, forces and diplomacy.
+- Use the on-screen zoom controls or mouse/touch gestures to adjust the tactical view.
+- Saves are stored locally in the browser; export a backup to move progress to another device.
 
 ## Zero-cost architecture
 
 - Static HTML, CSS and JavaScript.
 - Three.js 0.187.0 loaded from the jsDelivr public CDN.
 - GitHub Pages hosting.
-- No paid engine, backend, database, paid assets, analytics or external account.
+- No paid game engine, backend, database, paid assets, analytics or external account.
 
-## Design direction
+## Credits and inspiration
 
-An original retro isometric space-conquest title. It takes inspiration from Mega-Lo-Mania's sector map, enlarged sector view, contextual controls and strategic progression, without using its proprietary art, music or branding.
+An original project inspired by the strategic structure of Mega-Lo-Mania. It does not use Mega-Lo-Mania artwork, music, branding or proprietary assets.
