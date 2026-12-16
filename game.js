@@ -17,15 +17,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v) => Math.floor(v).toLocaleString('en-GB');
 const totalAssigned = (a) => Object.values(a||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0);
 const roles = [
-  {id:'farmers',name:'Farmers',icon:'🌾',desc:'Grow food for your people.'},
-  {id:'woodcutters',name:'Woodcutters',icon:'🪵',desc:'Gather timber from the island.'},
-  {id:'miners',name:'Miners',icon:'⛏️',desc:'Extract stone and ore.'},
-  {id:'researchers',name:'Researchers',icon:'📜',desc:'Generate Lore for new discoveries.'},
-  {id:'builders',name:'Builders',icon:'🛠️',desc:'Required to construct buildings.'},
-  {id:'soldiers',name:'Soldiers',icon:'🛡️',desc:'Garrison sectors and invade rivals.'}
+  {id:'farmers',name:'Hydroponics crew',icon:'🪴',desc:'Grow provisions in planetary bio-domes.'},
+  {id:'woodcutters',name:'Fabricators',icon:'⚙️',desc:'Process raw materials into construction stock.'},
+  {id:'miners',name:'Extractors',icon:'⛏️',desc:'Mine minerals and rare planetary ores.'},
+  {id:'researchers',name:'Scientists',icon:'🧬',desc:'Generate research data for new technologies.'},
+  {id:'builders',name:'Engineers',icon:'🛠️',desc:'Construct and maintain planetary installations.'},
+  {id:'soldiers',name:'Marines',icon:'🛡️',desc:'Defend sectors and assault rival outposts.'}
 ];
-const resourceNames = {food:'Food',wood:'Timber',stone:'Stone',iron:'Iron',knowledge:'Lore'};
-const resourceIcons = {food:'🌾',wood:'🪵',stone:'🪨',iron:'⛓️',knowledge:'📜'};
+const resourceNames = {food:'Provisions',wood:'Alloys',stone:'Minerals',iron:'Rare metals',knowledge:'Research data'};
+const resourceIcons = {food:'🧪',wood:'⚙️',stone:'💎',iron:'🔩',knowledge:'🧬'};
 const regionSeed = [
   {name:'First Landing',type:'Homeland',resource:'food',owner:'player',faction:'player',garrison:4,buildings:{farm:1,house:1,barracks:0,tower:1},defence:0,desc:'Your first planetary outpost. Secure the landing zone and establish a foothold.'},
   {name:'Dust Flats',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A broad dust plain with room for expansion.'},
@@ -70,15 +70,15 @@ const militaryUnits = [
  {id:'knights',name:'Knights',icon:'🐎',age:3,bonus:1.8,cost:{food:22,wood:6,iron:4},desc:'Elite armoured troops for the Iron Age and beyond.'}
 ];
 const buildings = [
-  {id:'house',name:'Longhouse',icon:'🏠',cost:{wood:18,stone:5},age:1,desc:'Adds 6 population capacity.'},
-  {id:'farm',name:'Farmstead',icon:'🌾',cost:{wood:15,stone:5},age:1,desc:'Produces 3 extra food each year.'},
-  {id:'sawmill',name:'Sawmill',icon:'🪚',cost:{wood:22,stone:8},age:1,desc:'Produces 2 extra timber each year.'},
-  {id:'quarry',name:'Quarry',icon:'🪨',cost:{wood:16,stone:12},age:1,desc:'Produces 2 extra stone each year.'},
-  {id:'mine',name:'Iron Mine',icon:'⛏️',cost:{wood:24,stone:18},age:3,desc:'Produces 1 extra iron each year.'},
-  {id:'barracks',name:'Barracks',icon:'🛡️',cost:{wood:24,stone:18,iron:4},age:2,desc:'Adds strength to attacks launched from here.'},
-  {id:'armoury',name:'Armoury',icon:'⚔️',cost:{wood:28,stone:12,iron:5},age:2,desc:'Adds a strong attack bonus to armies from this sector.'},
-  {id:'fortress',name:'Fortress',icon:'🏰',cost:{wood:30,stone:34,iron:8},age:3,desc:'Adds 6 defence to this sector.'},
-  {id:'tower',name:'Watchtower',icon:'🗼',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
+  {id:'house',name:'Habitat module',icon:'🏠',cost:{wood:18,stone:5},age:1,desc:'Adds 6 crew capacity.'},
+  {id:'farm',name:'Hydroponics dome',icon:'🪴',cost:{wood:15,stone:5},age:1,desc:'Produces 3 extra provisions each cycle.'},
+  {id:'sawmill',name:'Alloy foundry',icon:'⚙️',cost:{wood:22,stone:8},age:1,desc:'Produces 2 extra alloys each cycle.'},
+  {id:'quarry',name:'Mineral extractor',icon:'💎',cost:{wood:16,stone:12},age:1,desc:'Produces 2 extra minerals each cycle.'},
+  {id:'mine',name:'Rare-metal mine',icon:'🔩',cost:{wood:24,stone:18},age:3,desc:'Produces 1 extra rare metal each cycle.'},
+  {id:'barracks',name:'Marine barracks',icon:'🛡️',cost:{wood:24,stone:18,iron:4},age:2,desc:'Trains marines and strengthens assaults from this sector.'},
+  {id:'armoury',name:'Armoury & fabrication',icon:'🛰️',cost:{wood:28,stone:12,iron:5},age:2,desc:'Equips marines with advanced combat systems.'},
+  {id:'fortress',name:'Orbital command bastion',icon:'🛸',cost:{wood:30,stone:34,iron:8},age:3,desc:'Adds 6 defence to this sector.'},
+  {id:'tower',name:'Defence platform',icon:'📡',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
 ];
 
 function setDisplayMode(mode, persist=true){
