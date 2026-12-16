@@ -410,7 +410,7 @@ function createRegionVisual(i){
   box(rim,9.52,.37,0,.07,.07,19.28,edgeMat);
   group.add(rim);rim.visible=i===S.selected;
   const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=6.2;
-  addFlag(group,7,-7,factionColour(r));
+  addSciFiStructure(group,7,-7,'defence',.48);
   decorGroups[i]=new THREE.Group();decorGroups[i].scale.setScalar(2);group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
 // Construction is confined to the usable footprint inside each sector's visible border.
