@@ -149,6 +149,7 @@ try {
     outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};
     outpost.localPopulation=2; outpost.localHousing=6;
     outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
+    for (const region of save.regions) if(region.owner==='player') region.localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:10},order:null,target:null,travelYears:0,missions:0};
     for (const faction of Object.values(save.factions)) faction.pactTurns=5;
     localStorage.setItem(key,JSON.stringify(save));
