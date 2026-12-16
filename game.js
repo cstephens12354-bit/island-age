@@ -752,7 +752,7 @@ function updateBattleVisuals(dt){
 function startCombat(source,target,attacker){
  if(battleInProgress)return false;
  const from=S.regions[source],to=S.regions[target],isPlayer=attacker==='player',attackerFaction=isPlayer?'player':(from.faction||'iron'),troops=Math.max(0,(from.garrison||0)-1);
- if(troops<2)return false;battleInProgress=true;
+ if(troops<2)return false;battleInProgress=true;renderAllTop();
  const defender=to.owner,attack=attackPower(troops,attacker,from)+(Math.random()*3.5),defence=getRegionDefence(to,defender)+(Math.random()*2.5),win=attack>=defence;
  const attackerLosses=win?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1)):clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
