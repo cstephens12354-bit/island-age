@@ -54,6 +54,15 @@ const techs = [
   {id:'steel',name:'Steel Forging',icon:'⚒️',age:4,cost:65,requires:['iron','engineering'],desc:'Enter the Kingdom Age. The finest weapons and armour.'}
 ];
 const ageNames = ['Stone Age','Bronze Age','Iron Age','Kingdom Age'];
+const epochNames = ['Stone Age','Copper Age','Bronze Age','Iron Age','Classical Age','Medieval Age','Renaissance','Industrial Age','Modern Age'];
+const islandNames = [
+ ['Dawn','Meadow','Highlands'],['Copper Coast','Red Valley','Old Crater'],['Bronze Reach','Amber Isle','Twin Peaks'],
+ ['Iron Shore','Black Mountain','Deep Forest'],['Marble Bay','Golden Delta','Storm Island'],['Kingdom Rise','Crown Isle','Dragon Coast'],
+ ['New World','Emerald Basin','Sunken City'],['Steam Isle','Foundry','Ashen Plateau'],['Final Frontier','Last Stand','Mother of Battles']
+];
+const TOTAL_ISLANDS = 28;
+function islandName(index){if(index===27)return 'Mother of Battles';const epoch=Math.floor(index/3),island=index%3;return islandNames[epoch][island];}
+
 const militaryUnits = [
  {id:'militia',name:'Militia',icon:'🛡️',age:1,bonus:0,cost:{food:12,wood:3},desc:'Basic defenders raised from your people.'},
  {id:'spearmen',name:'Spearmen',icon:'🔱',age:2,bonus:.7,cost:{food:14,wood:4,iron:1},desc:'Disciplined infantry with stronger staying power.'},
@@ -85,7 +94,7 @@ function freshState(){
  regions[0].localStock={food:120,wood:65,stone:45,iron:15,knowledge:0};
  regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,soldiers:4};
  return {
-  version:5,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
+  version:6,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName(0),campaignComplete:false,paused:true,speed:1,tab:'overview',selected:0,
   resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
   population:18,housing:24,
   jobs:{farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,soldiers:4},
@@ -660,7 +669,7 @@ function reinforceRegion(index){
  syncWorkforceTotals();syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);
 }
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
-function renderAllTop(){Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
+function renderAllTop(){const subtitle=$('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · ISLAND '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim region';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' troops';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
@@ -942,9 +951,26 @@ function tickGame(dt){
  if(tickAccumulator>=secondsPerYear){tickAccumulator=0;advanceYear(false);}
  autoSaveTimer+=dt;if(autoSaveTimer>30){autoSaveTimer=0;saveGame(false);}
 }
+function advanceIsland(){
+ const survivors=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,Number(r.localPopulation)||0),0);
+ const carry={};for(const key of ['food','wood','stone','iron','knowledge'])carry[key]=Math.floor((S.resources[key]||0)*.35);
+ S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(S.islandIndex);
+ if(S.islandIndex>=TOTAL_ISLANDS){S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final island. Your people have completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
+ const next=regionSeed.map(r=>({...r,buildings:{...r.buildings},unitMix:{militia:Math.max(0,r.garrison||0),spearmen:0,archers:0,knights:0},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0}}));
+ next.forEach((r,i)=>{r.name=(regionSeed[i].name);r.owner=i===0?'player':r.owner;r.faction=i===0?'player':r.faction;r.garrison=i===0?Math.min(8,Math.max(2,Math.floor(survivors*.2))):r.garrison;});
+ const people=Math.max(1,survivors);next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);const soldiers=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
+ next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),soldiers};
+ next[0].garrison=soldiers;next[0].unitMix={militia:soldiers,spearmen:0,archers:0,knights:0};
+ next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
+ S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.tech=[];S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
+ S.factions={iron:{name:'Iron Crown',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Golden Clans',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
+ S.enemy={name:'Iron Crown',age:S.age,army:14,yearAction:0,mood:'Expanding'};
+ S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
+ syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();showChronicle('A new island awaits','You have reached '+S.islandName+', island '+(S.islandIndex+1)+' of '+TOTAL_ISLANDS+'. '+survivors+' survivors have carried their experience into the next struggle.');saveGame(false);
+}
 function checkCampaignEnd(){
- if(ownedCount('player')===0){S.campaignEnded=true;S.won=false;showChronicle('The island has fallen','Your final outpost has been lost to the Iron Crown. Start a new campaign and try a different strategy.');}
- if(S.regions[7].owner==='player'&&!S.won){S.won=true;S.campaignEnded=true;showChronicle('The island is united','The Iron Crown has fallen. The island now answers to your people. Your campaign is complete.');logEvent('🏆 Victory! You captured the Iron Crown citadel.','good');}
+ if(ownedCount('player')===0){S.campaignEnded=true;S.won=false;showChronicle('The island has fallen','Your people have been defeated. Your campaign ends here.');return;}
+ if(!S.regions.some(r=>r.owner==='enemy')){advanceIsland();}
 }
 function showChronicle(title,body){$('message-title').textContent=title;$('message-body').textContent=body;$('message-screen').classList.remove('hidden');}
 function hideChronicle(){$('message-screen').classList.add('hidden');}
@@ -953,8 +979,8 @@ function saveGame(show=true){
  try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
 }
 function loadData(data){
- if(!data||![3,4,5].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
- const base=freshState();S={...base,...data,version:5,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
+ if(!data||![3,4,5,6].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
+ const base=freshState();S={...base,...data,version:6,epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
  if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
  const hasStocks=S.regions.some(r=>Object.values(r.localStock||{}).some(v=>v>0));
  if(!hasStocks){const home=S.regions.find(r=>r.owner==='player')||S.regions[0];home.localStock={...S.resources};}
