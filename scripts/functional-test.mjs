@@ -39,10 +39,10 @@ try {
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
 
-  for (const [tab,title] of [['overview','System overview'],['build','Construction'],['research','Knowledge & discovery'],['army','Military command'],['diplomacy','Diplomacy & trade']]) {
-    const control=page.locator('.tab[data-tab="'+tab+'"]');
-    assert.equal(await control.count(),1,'expected exactly one '+tab+' tab');
-    await control.click({force:true});
+  await page.waitForSelector('.tabs .tab',{state:'attached'});
+  assert.equal(await page.locator('.tabs .tab').count(),5,'all five command tabs should be present');
+  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Military command','Diplomacy & trade'].entries()) {
+    await page.locator('.tabs .tab').nth(index).click({force:true});
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
   }
   console.log('PASS  all five command tabs switch to the correct panel');
