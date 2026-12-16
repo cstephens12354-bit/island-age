@@ -395,3 +395,63 @@ button[aria-disabled="true"]:hover{border-color:rgba(141,207,255,.5);box-shadow:
 @media(max-width:900px){#sector-map-grid{gap:3px}.map-sector .map-resource{font-size:16px}}
 @media(max-width:520px){.map-sector .map-number{font-size:8px}.map-sector .map-troops{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.map-sector{transition:none}}
+
+
+/* Desktop command panels: prevent the narrow legacy widths from squeezing content. */
+@media (min-width:901px){
+ body.mode-desktop #island-map{
+  width:clamp(300px,23vw,370px);
+  padding:13px;
+ }
+ body.mode-desktop #left-panel{
+  display:flex!important;
+  left:14px;
+  right:auto;
+  top:330px;
+  bottom:82px;
+  width:clamp(300px,23vw,370px);
+  min-width:300px;
+  z-index:5;
+ }
+ body.mode-desktop #right-panel{
+  display:flex!important;
+  flex-direction:column;
+  left:auto;
+  right:14px;
+  top:104px;
+  bottom:82px;
+  width:clamp(330px,25vw,400px);
+  min-width:330px;
+  max-height:none;
+  z-index:5;
+ }
+ body.mode-desktop #left-panel .panel-body,
+ body.mode-desktop #right-panel .panel-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:16px 18px;
+  overscroll-behavior:contain;
+ }
+ body.mode-desktop #left-panel .tabs{
+  flex:0 0 auto;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:5px;
+  padding:9px 10px;
+ }
+ body.mode-desktop #left-panel .tab{
+  min-width:0;
+  padding:10px 3px;
+  font-size:11px;
+  line-height:1.25;
+  white-space:normal;
+ }
+ body.mode-desktop #left-panel .tab span{font-size:17px}
+ body.mode-desktop .metric,
+ body.mode-desktop .metric strong{font-size:13px}
+ body.mode-desktop .tiny{font-size:12px;line-height:1.55}
+ body.mode-desktop .action-card{gap:12px;padding:11px 12px}
+ body.mode-desktop .action-card b{font-size:12px}
+ body.mode-desktop .action-card small{font-size:11px;line-height:1.4}
+ body.mode-desktop .section-label{font-size:10px}
+}

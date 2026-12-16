@@ -41,6 +41,16 @@ try {
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.locator('#left-title').textContent()).trim(),'System overview');
   console.log('PASS  launch campaign and initialise command interface');
+  const desktopPanels=await page.evaluate(()=>{
+    const box=id=>{const r=document.querySelector(id).getBoundingClientRect();return {width:r.width,height:r.height};};
+    return {left:box('#left-panel'),right:box('#right-panel'),map:box('#island-map')};
+  });
+  assert.ok(desktopPanels.left.width>=300,'desktop management panel should be at least 300px wide');
+  assert.ok(desktopPanels.right.width>=330,'desktop sector panel should be at least 330px wide');
+  assert.ok(desktopPanels.right.height>700,'desktop sector panel should use the available vertical space');
+  assert.ok(desktopPanels.map.width>=300,'desktop strategic map should align with the wider command panel');
+  console.log('PASS  desktop command panels have readable width and full-height sector details');
+
   await page.locator('#pause-btn').click({force:true});
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
