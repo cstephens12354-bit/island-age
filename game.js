@@ -391,6 +391,13 @@ function addUnitMix(a,b){
  for(const u of militaryUnits)a[u.id]=(a[u.id]||0)+(b[u.id]||0);
  return a;
 }
+function unitMixLines(label,mix){
+ const lines=militaryUnits.filter(u=>(mix[u.id]||0)>0).map(u=>'  '+u.name+': '+(mix[u.id]||0));
+ return label+' ('+totalAssigned(mix)+')\\n'+(lines.length?lines.join('\\n'):'  None');
+}
+function unitMixDifference(before,after){
+ const losses={};for(const u of militaryUnits)losses[u.id]=Math.max(0,(before[u.id]||0)-(after[u.id]||0));return losses;
+}
 function setUnitMix(r,mix){
  r.unitMix=Object.fromEntries(militaryUnits.map(u=>[u.id,Math.max(0,Math.floor(mix[u.id]||0))]));
  r.garrison=totalAssigned(r.unitMix);
@@ -520,7 +527,10 @@ function startCombat(source,target,attacker){
  const originalAttackMix=copyUnitMix(from),reserveMix=removeUnitCount({...originalAttackMix},troops);
  const sentMix={...originalAttackMix};removeUnitCount(sentMix,1);
  const survivingAttackMix=removeUnitCount(sentMix,attackerLosses);
+ const attackerCasualties=unitMixDifference(sentMix,survivingAttackMix);
  const defenderMix=copyUnitMix(to);
+ const survivingDefenderMix=removeUnitCount({...defenderMix},defenderLosses);
+ const defenderCasualties=unitMixDifference(defenderMix,survivingDefenderMix);
  toast('⚔️ Armies are marching to '+to.name+'!');
  animateBattle(source,target,attacker,()=>{
   if(isPlayer){from.localJobs=from.localJobs||{};from.localJobs.soldiers=Math.max(0,(from.localJobs.soldiers||0)-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
@@ -538,6 +548,22 @@ function startCombat(source,target,attacker){
    else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'. '+defenderLosses+' defenders fell.','good');toast('Enemy attack repelled!');}
   }
   battleInProgress=false;syncWorkforceTotals();syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
+  const report=[
+   (win?'VICTORY':'DEFEAT')+' · '+S.regions[target].name,
+   '',
+   'ATTACKING FORCE',
+   unitMixLines('Committed',sentMix),
+   unitMixLines('Lost',attackerCasualties),
+   unitMixLines('Survivors',survivingAttackMix),
+   '',
+   'DEFENDING FORCE',
+   unitMixLines('Initial',defenderMix),
+   unitMixLines('Lost',defenderCasualties),
+   unitMixLines('Survivors',win?{}:survivingDefenderMix),
+   '',
+   win?'Territory captured. Surviving attackers now garrison the sector.':'Attack repelled. Surviving attackers have returned home.'
+  ].join('\\n');
+  showChronicle('Battle report',report);
  },attackerLosses,defenderLosses,troops);
  return win;
 }
