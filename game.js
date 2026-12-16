@@ -765,7 +765,7 @@ function startCombat(source,target,attacker){
  const defenderCasualties=unitMixDifference(defenderMix,survivingDefenderMix);
  toast('⚔️ Armies are marching to '+to.name+'!');
  animateBattle(source,target,attacker,()=>{
-  if(isPlayer){from.localJobs=from.localJobs||{};const committedAway=win?troops:attackerLosses;from.localJobs.marines=Math.max(0,(from.localJobs.marines||0)-committedAway);from.localPopulation=Math.max(0,(from.localPopulation||0)-committedAway);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);to.localJobs=to.localJobs||{};to.localJobs.marines=Math.max(0,(to.localJobs.marines||0)-defenderLosses);to.localPopulation=Math.max(0,(to.localPopulation||0)-defenderLosses);}}
+  if(isPlayer){from.localJobs=from.localJobs||{};const committedAway=win?troops:attackerLosses;from.localJobs.marines=Math.max(0,(from.localJobs.marines||0)-committedAway);from.localPopulation=Math.max(0,(from.localPopulation||0)-committedAway);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);to.localJobs=to.localJobs||{};to.localJobs.marines=Math.max(0,(to.localJobs.marines||0)-defenderLosses);to.localPopulation=Math.max(0,(to.localPopulation||0)-defenderLosses);if(win)to.localJobs.marines=0;}}
   else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player'){to.localJobs=to.localJobs||{};to.localJobs.marines=Math.max(0,(to.localJobs.marines||0)-defenderLosses);to.localPopulation=Math.max(0,(to.localPopulation||0)-defenderLosses);}}
   if(win){
    // Civilian residents transfer with the territory. Keep the rival's aggregate
