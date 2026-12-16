@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = 'island-age-campaign-v3';
+const SAVE_KEY = 'island-age-campaign-v4';
 const DISPLAY_MODE_KEY = 'island-age-display-mode';
 // Storage can be unavailable in embedded/private browser contexts. It must never
 // prevent the game interface from starting.
@@ -76,12 +76,13 @@ function setDisplayMode(mode, persist=true){
 }
 function freshState(){
   return {
-    version:3,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
+    version:4,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
     resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
     population:18,housing:24,
     jobs:{farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4},
     tech:[],regions:regionSeed.map(r=>({...r,buildings:{...r.buildings}})),
     enemy:{name:'Iron Crown',age:1,army:14,yearAction:0,mood:'Expanding'},
+    factions:{iron:{name:'Iron Crown',age:1,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification'},azure:{name:'Azure Dominion',age:1,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry'},gold:{name:'Golden Clans',age:1,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture'}},
     campaignEnded:false,won:false,events:[],lastSave:0
   };
 }
@@ -295,12 +296,14 @@ function logEvent(message,kind='info'){S.events.unshift({message,kind,year:S.yea
 function renderEvents(){$('event-feed').innerHTML=S.events.slice(0,3).map(e=>'<div class="event">'+e.message+'</div>').join('');}
 function ownedCount(owner,faction){return S.regions.filter(r=>r.owner===owner&&(!faction||r.faction===faction)).length;}
 function findAdjacentOwner(index,owner){const row=Math.floor(index/4),col=index%4,around=[];if(row>0)around.push(index-4);if(row<3)around.push(index+4);if(col>0)around.push(index-1);if(col<3)around.push(index+1);return around.filter(i=>S.regions[i].owner===owner);}
+function findAdjacentFaction(index,faction){return findAdjacentOwner(index,'enemy').filter(i=>S.regions[i].faction===faction);}
+function factionState(regionOrId){const id=typeof regionOrId==='string'?regionOrId:regionOrId?.faction;return S.factions?.[id]||S.enemy;}
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
 function spend(cost){if(!canAfford(cost))return false;Object.entries(cost).forEach(([k,v])=>S.resources[k]-=v);return true;}
 function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
-function getRegionDefence(r,owner){const age=owner==='enemy'?S.enemy.age:S.age;return (r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7;}
-function attackPower(troops,owner,region){const age=owner==='enemy'?S.enemy.age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy')power*=1.04;return power;}
+function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age:S.age;const trait=owner==='enemy'&&factionState(r).trait==='fortification'?1.12:1;return ((r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7)*trait;}
+function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
 function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*5.05,1.28,(Math.floor(index/4)-1.5)*5.05);}
 function makeBattleSoldier(parent,x,z,colour,index=0){
  const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
@@ -336,29 +339,24 @@ function updateBattleVisuals(dt){
 }
 function startCombat(source,target,attacker){
  if(battleInProgress)return false;
- const from=S.regions[source],to=S.regions[target];const isPlayer=attacker==='player';const troops=Math.max(0,(from.garrison||0)-1);if(troops<2)return false;
- battleInProgress=true;
- const defender=to.owner;
- const attack=attackPower(troops,attacker,from)+(Math.random()*3.5);
- const defence=getRegionDefence(to,defender)+(Math.random()*2.5);
- const win=attack>=defence;
- const attackerLosses=win
-  ?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1))
-  :clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
+ const from=S.regions[source],to=S.regions[target],isPlayer=attacker==='player',attackerFaction=isPlayer?'player':(from.faction||'iron'),troops=Math.max(0,(from.garrison||0)-1);
+ if(troops<2)return false;battleInProgress=true;
+ const defender=to.owner,attack=attackPower(troops,attacker,from)+(Math.random()*3.5),defence=getRegionDefence(to,defender)+(Math.random()*2.5),win=attack>=defence;
+ const attackerLosses=win?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1)):clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
  toast('⚔️ Armies are marching to '+to.name+'!');
  animateBattle(source,target,attacker,()=>{
   from.garrison=Math.max(1,from.garrison-troops);
-  if(isPlayer){S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);if(defender==='enemy')S.enemy.army=Math.max(0,S.enemy.army-defenderLosses);}
-  else{S.enemy.army=Math.max(0,S.enemy.army-attackerLosses);if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
+  if(isPlayer){S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
+  else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
   if(win){
-   to.owner=attacker;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;
-   if(isPlayer){logEvent('⚔️ Your army captured '+to.name+'.','good');toast(to.name+' captured!');}
-   else{logEvent('🔥 Iron Crown captured '+to.name+'.','enemy');toast('The Iron Crown has taken '+to.name+'!');}
+   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;
+   if(isPlayer){logEvent('⚔️ Your army captured '+to.name+' from '+factionName({faction:attackerFaction})+'.','good');toast(to.name+' captured!');}
+   else{logEvent('🔥 '+factionState(from).name+' captured '+to.name+'.','enemy');toast(to.name+' has fallen to '+factionState(from).name+'!');}
   }else{
    from.garrison+=troops-attackerLosses;to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);
    if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
-   else{logEvent('🛡️ Your defenders repelled an Iron Crown assault.','good');toast('Enemy attack repelled!');}
+   else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'.','good');toast('Enemy attack repelled!');}
   }
   battleInProgress=false;syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
  });
@@ -467,23 +465,40 @@ function removePopulation(){
  if(role)S.jobs[role]--;else if(S.jobs.soldiers>0){S.jobs.soldiers--;const r=S.regions.find(x=>x.owner==='player'&&x.garrison>1);if(r)r.garrison--;}
 }
 function runEnemyTurn(){
- S.enemy.yearAction++;
- if(S.year>=8&&S.enemy.age<2)S.enemy.age=2;if(S.year>=18&&S.enemy.age<3)S.enemy.age=3;if(S.year>=30&&S.enemy.age<4)S.enemy.age=4;
- if(S.year%2===0){S.enemy.army++;const cap=S.regions.findIndex(r=>r.owner==='enemy'&&r.name==='Iron Crown');if(cap>=0)S.regions[cap].garrison++;}
- // The rival improves its fortifications as the campaign develops.
- if(S.year%4===0){const frontier=S.regions.map((r,i)=>({r,i})).filter(x=>x.r.owner==='enemy').sort((a,b)=>findAdjacentOwner(b.i,'player').length-findAdjacentOwner(a.i,'player').length)[0];if(frontier){frontier.r.buildings=frontier.r.buildings||{};frontier.r.buildings.tower=(frontier.r.buildings.tower||0)+1;frontier.r.defence=(frontier.r.defence||0)+1;syncRegionVisual(frontier.i);logEvent('🗼 Iron Crown has strengthened the defences at '+frontier.r.name+'.','enemy');}}
- // Opponent tries to expand along the frontier before committing to assaults.
- if(S.year%2===0||Math.random()<.3){
-  const choices=[];S.regions.forEach((r,i)=>{if(r.owner==='neutral'&&findAdjacentOwner(i,'enemy').length){const sources=findAdjacentOwner(i,'enemy').filter(j=>S.regions[j].garrison>2);if(sources.length)choices.push({i,source:sources.sort((a,b)=>S.regions[b].garrison-S.regions[a].garrison)[0]});}});
-  if(choices.length&&Math.random()<.72){const c=choices.sort((a,b)=>Math.abs(a.i-4)-Math.abs(b.i-4))[0];S.regions[c.source].garrison--;S.regions[c.i].owner='enemy';S.regions[c.i].garrison=1;S.regions[c.i].buildings=S.regions[c.i].buildings||{};syncRegionVisual(c.source);syncRegionVisual(c.i);logEvent('🚩 Iron Crown has occupied '+S.regions[c.i].name+'.','enemy');}
+ const ids=['iron','azure','gold'];
+ for(const id of ids){
+  const f=S.factions[id];if(!f)continue;
+  f.yearAction++;
+  const sectors=S.regions.map((r,i)=>({r,i})).filter(x=>x.r.owner==='enemy'&&x.r.faction===id);
+  if(!sectors.length)continue;
+  // Each rival runs a small independent economy and advances its own technology.
+  const owned=sectors.length,foodYield=sectors.filter(x=>x.r.resource==='food').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.farm||0)*2,0);
+  const woodYield=sectors.filter(x=>x.r.resource==='wood').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.sawmill||0)*2,0);
+  const stoneYield=sectors.filter(x=>x.r.resource==='stone').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.quarry||0)*2,0);
+  const ironYield=sectors.filter(x=>x.r.resource==='iron').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.mine||0)*2,0);
+  f.food=clamp(f.food+foodYield-Math.ceil(f.population*.75),0,9999);
+  f.wood=clamp(f.wood+woodYield,0,9999);f.stone=clamp(f.stone+stoneYield,0,9999);f.iron=clamp(f.iron+ironYield,0,9999);
+  f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
+  if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
+  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;}
+  // Frontier development is local to this faction, not shared with the other rivals.
+  if(S.year%3===0){
+   const frontier=sectors.filter(x=>findAdjacentOwner(x.i,'player').length||findAdjacentOwner(x.i,'neutral').length).sort((a,b)=>findAdjacentOwner(b.i,'player').length-findAdjacentOwner(a.i,'player').length)[0];
+   if(frontier&&f.stone>=8&&f.wood>=5){f.stone-=8;f.wood-=5;frontier.r.buildings=frontier.r.buildings||{};frontier.r.buildings.tower=(frontier.r.buildings.tower||0)+1;frontier.r.defence=(frontier.r.defence||0)+1;syncRegionVisual(frontier.i);}
+  }
+  // Expand into a neighbouring neutral sector when the faction has spare troops.
+  if((S.year%2===0||Math.random()<.25)&&f.food>=10){
+   const choices=[];sectors.forEach(x=>findAdjacentOwner(x.i,'neutral').forEach(i=>{if(S.regions[i].owner==='neutral'&&x.r.garrison>2)choices.push({source:x.i,target:i,strength:x.r.garrison});}));
+   if(choices.length){choices.sort((a,b)=>b.strength-a.strength);const c=choices[0];S.regions[c.source].garrison--;S.regions[c.target].owner='enemy';S.regions[c.target].faction=id;S.regions[c.target].garrison=1;S.regions[c.target].buildings=S.regions[c.target].buildings||{};f.food-=10;syncRegionVisual(c.source);syncRegionVisual(c.target);logEvent('🚩 '+f.name+' has settled '+S.regions[c.target].name+'.','enemy');}
+  }
+  // Reinforce exposed sectors and occasionally challenge the player's frontier.
+  const thin=sectors.filter(x=>x.r.garrison<3).sort((a,b)=>a.r.garrison-b.r.garrison)[0];
+  const donor=sectors.filter(x=>x.r.garrison>3&&(!thin||Math.abs(x.i-thin.i)>1)).sort((a,b)=>b.r.garrison-a.r.garrison)[0];
+  if(thin&&donor){const moved=Math.min(2,donor.r.garrison-1);donor.r.garrison-=moved;thin.r.garrison+=moved;}
+  const targets=[];sectors.forEach(x=>findAdjacentOwner(x.i,'player').forEach(target=>{if(x.r.garrison>4)targets.push({source:x.i,target});}));
+  if(targets.length&&Math.random()<(id==='iron'?.24:.13)){targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'));const t=targets[0];startCombat(t.source,t.target,'enemy');}
  }
- // Reinforce thin enemy outposts so the rival can develop a connected front line.
- S.regions.forEach((r,i)=>{if(r.owner==='enemy'&&r.garrison<3){const donor=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>3).sort((a,b)=>b.g-a.g)[0];if(donor){const moved=Math.min(2,donor.g-1);S.regions[donor.i].garrison-=moved;r.garrison+=moved;}}});
- // Reinforce forward positions from the nearest friendly sector before an assault.
- S.regions.forEach((r,i)=>{if(r.owner==='enemy'&&findAdjacentOwner(i,'player').length&&r.garrison<6){const donor=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>2).sort((a,b)=>b.g-a.g)[0];if(donor){const moved=Math.min(2,donor.g-1);S.regions[donor.i].garrison-=moved;r.garrison+=moved;S.regions[donor.i].garrison=Math.max(1,S.regions[donor.i].garrison);}}});
- // Look for an exposed friendly frontier. AI will not throw away its last two defenders.
- const targets=[];S.regions.forEach((r,i)=>{if(r.owner==='player'){const src=findAdjacentOwner(i,'enemy').map(j=>({i:j,g:S.regions[j].garrison})).filter(x=>x.g>3).sort((a,b)=>b.g-a.g)[0];if(src)targets.push({target:i,source:src.i});}});
- if(targets.length&&Math.random()<.34){const t=targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'))[0];startCombat(t.source,t.target,'enemy');}
+ const iron=S.factions.iron;if(iron)S.enemy={...S.enemy,name:iron.name,age:iron.age,army:iron.army,yearAction:iron.yearAction,mood:'Expanding'};
 }
 function advanceYear(manual=true){
  if(S.campaignEnded)return;
@@ -507,8 +522,9 @@ function saveGame(show=true){
  try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
 }
 function loadData(data){
- if(!data||data.version!==3||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
- const base=freshState();S={...base,...data,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings}})),paused:false};
+ if(!data||![3,4].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
+ const base=freshState();S={...base,...data,version:4,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings}})),paused:false};
+ if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
  if(totalAssigned(S.jobs)>S.population)S.population=totalAssigned(S.jobs);
  S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
