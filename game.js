@@ -389,27 +389,51 @@ function trainMilitaryUnit(id){
 function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age:S.age;const trait=owner==='enemy'&&factionState(r).trait==='fortification'?1.12:1;return ((r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7)*trait;}
 function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region)power+=unitAttackBonus(region);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
 function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*6.4,1.48,(Math.floor(index/4)-1.5)*6.4);}
-function makeBattleSoldier(parent,x,z,colour,index=0){
+function makeBattleSoldier(parent,x,z,colour,index=0,type='militia'){
  const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
- mesh(unit,new THREE.CylinderGeometry(.12,.16,.42,7),mat('soldierBody'+colour,colour),0,.25,0);
+ const bodyMat=mat('soldierBody'+colour,colour),shieldMat=mat('soldierShield'+colour,colour===0x4d91bd?0x8eb7c8:0xc16d59);
+ mesh(unit,new THREE.CylinderGeometry(type==='knight'?.16:.12,type==='knight'?.19:.16,type==='knight'?.48:.42,7),type==='knight'?metal:bodyMat,0,.25,0);
  mesh(unit,new THREE.SphereGeometry(.12,8,7),mat('soldierHead'+colour,0xd6b18b),0,.53,0);
- mesh(unit,new THREE.SphereGeometry(.13,8,6),metal,0,.63,0).scale.set(1,.48,1);
- mesh(unit,new THREE.BoxGeometry(.22,.25,.07),mat('soldierShield'+colour,colour===0x4d91bd?0x8eb7c8:0xc16d59),.17,.25,.03);
- const spear=mesh(unit,new THREE.CylinderGeometry(.018,.025,.68,5),leather,-.18,.48,-.02);spear.rotation.z=-.12;
- mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,.88,-.02);
+ if(type==='knight'){
+  mesh(unit,new THREE.SphereGeometry(.145,8,6),metal,0,.65,0).scale.set(1,.85,1);
+  mesh(unit,new THREE.BoxGeometry(.08,.23,.07),mat('knightVisor'+colour,0x4a5557),0,.61,.105);
+  mesh(unit,new THREE.ConeGeometry(.07,.2,5),mat('knightPlume'+colour,0x9c5145),0,.83,-.02);
+  mesh(unit,new THREE.BoxGeometry(.29,.32,.09),shieldMat,.19,.27,.02);
+  // Simple stylised horse silhouette beneath the armoured rider.
+  const horse=mesh(unit,new THREE.BoxGeometry(.28,.28,.48),mat('knightHorse'+colour,colour===0x4d91bd?0x80644b:0x5c4a3e),0,.02,-.04);
+  mesh(unit,new THREE.SphereGeometry(.13,7,6),horse.material,0,.16,.25);
+  for(const dx of [-.1,.1])for(const dz of [-.18,.15])mesh(unit,new THREE.CylinderGeometry(.025,.03,.22,5),leather,dx,-.12,dz);
+ }else if(type==='archers'){
+  mesh(unit,new THREE.SphereGeometry(.13,8,6),mat('archerCap'+colour,0x7a6547),0,.64,0).scale.set(1,.5,1);
+  const bow=mesh(unit,new THREE.TorusGeometry(.19,.018,5,12,Math.PI),mat('archerBow'+colour,0x9b7547),-.2,.47,.02);bow.rotation.z=Math.PI/2;
+  const arrow=mesh(unit,new THREE.CylinderGeometry(.012,.012,.48,4),metal,.17,.53,-.04);arrow.rotation.z=-.8;
+  mesh(unit,new THREE.BoxGeometry(.12,.2,.06),leather,.14,.3,-.12);
+ }else{
+  mesh(unit,new THREE.SphereGeometry(.13,8,6),metal,0,.63,0).scale.set(1,.48,1);
+  mesh(unit,new THREE.BoxGeometry(.22,.25,.07),shieldMat,.17,.25,.03);
+  const spearLength=type==='spearmen'?.92:.68;
+  const spear=mesh(unit,new THREE.CylinderGeometry(.018,.025,spearLength,5),leather,-.18,.48,-.02);spear.rotation.z=type==='spearmen'?.28:-.12;
+  mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,type==='spearmen'?1.0:.88,-.02);
+ }
  const legL=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,-.06,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,.06,.09,0);
- unit.position.set(x,0,z);unit.scale.setScalar(1.12);parent.add(unit);return {unit,legL,legR,phase:index*.9};
+ unit.position.set(x,0,z);unit.scale.setScalar(type==='knight'?1.2:1.12);parent.add(unit);return {unit,legL,legR,phase:index*.9,type};
+}
+function battleFormation(region,limit=12){
+ const source=region.unitMix||{militia:Math.max(0,region.garrison||0)};
+ const types=[];for(const id of ['knights','spearmen','archers','militia'])for(let n=0;n<Math.max(0,Math.floor(source[id]||0))&&types.length<limit;n++)types.push(id);
+ if(!types.length)types.push('militia');
+ return types;
 }
 function animateBattle(source,target,attacker,complete){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0x4d91bd:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x4f83bd:S.regions[target].faction==='gold'?0xd3a64e:0xb94e43):0x4d91bd;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
- const attackers=[],defenders=[];
- for(let i=0;i<7;i++){const x=(i%3-1)*.55,z=(Math.floor(i/3)-1)*.5;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i));}
- for(let i=0;i<6;i++){const x=(i%3-1)*.55,z=(Math.floor(i/3)-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i));}
+ const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source]),defendTypes=battleFormation(S.regions[target],10);
+ attackTypes.forEach((type,i)=>{const x=(i%4-1.5)*.48,z=(Math.floor(i/4)-.5)*.52;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i,type));});
+ defendTypes.forEach((type,i)=>{const x=(i%4-1.5)*.48,z=(Math.floor(i/4)-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i,type));});
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,attackers,defenders,from,to,elapsed:0,duration:4.4,complete});
+ battleVisuals.push({attackGroup,defendGroup,attackers,defenders,from,to,elapsed:0,duration:4.8,complete});
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
