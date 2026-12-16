@@ -15,7 +15,7 @@ const prefersMobile = typeof window.matchMedia === 'function' && window.matchMed
 let displayMode = safeStorageGet(DISPLAY_MODE_KEY) || (prefersMobile ? 'mobile' : 'desktop');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v) => Math.floor(v).toLocaleString('en-GB');
-const totalAssigned = (a) => Object.values(a).reduce((n, v) => n + v, 0);
+const totalAssigned = (a) => Object.values(a||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0);
 const roles = [
   {id:'farmers',name:'Farmers',icon:'🌾',desc:'Grow food for your people.'},
   {id:'woodcutters',name:'Woodcutters',icon:'🪵',desc:'Gather timber from the island.'},
