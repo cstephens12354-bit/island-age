@@ -72,6 +72,18 @@ const islandNames = [
  ['Frontier One','Morrow','The Shard'],['Titan Forge','Rift Station','Ashfall'],['The Last System','Omega Reach','Ascendancy Prime']
 ];
 const TOTAL_ISLANDS = 28;
+const planetThemes = [
+ {name:'Lunar Frontier',sky:0x030611,void:0x070d20,giant:0x594d85,bedrock:0x4a4b60,regolith:0x77768b,ring:0x63cbe8,crystal:0x79b9d8,rubble:0x5b5b70,feature:'ice'},
+ {name:'Cinder Wastes',sky:0x160912,void:0x1a0b17,giant:0x9a4e57,bedrock:0x68423f,regolith:0xa16b57,ring:0xffa06b,crystal:0xd58b75,rubble:0x674b4c,feature:'volcanic'},
+ {name:'Verdant Reach',sky:0x04151a,void:0x071b20,giant:0x347f76,bedrock:0x38574d,regolith:0x65816a,ring:0x7de2ba,crystal:0x7dc99d,rubble:0x465e51,feature:'verdant'},
+ {name:'Ashen Crucible',sky:0x180805,void:0x1b0a0a,giant:0xb05a32,bedrock:0x443038,regolith:0x80574c,ring:0xff895e,crystal:0xe08a64,rubble:0x563b3e,feature:'volcanic'},
+ {name:'Prismatic Expanse',sky:0x0c0920,void:0x100d2a,giant:0x6259b6,bedrock:0x414b73,regolith:0x747aa5,ring:0x9e9cff,crystal:0xa8b9ff,rubble:0x4d5278,feature:'crystal'},
+ {name:'Toxic Bloom',sky:0x06120d,void:0x091a11,giant:0x688d45,bedrock:0x354e3c,regolith:0x6a895d,ring:0xa8ed78,crystal:0xb4d56f,rubble:0x485a42,feature:'toxic'},
+ {name:'Pelagic Moon',sky:0x031627,void:0x041d30,giant:0x287ba5,bedrock:0x294e69,regolith:0x4d8190,ring:0x72d7f2,crystal:0x73c5d5,rubble:0x365b70,feature:'ocean'},
+ {name:'Warforge',sky:0x170b18,void:0x1e0d22,giant:0x9a3f66,bedrock:0x493345,regolith:0x7c5b70,ring:0xff7caa,crystal:0xd67ca4,rubble:0x594052,feature:'ruined'},
+ {name:'Ascendant Prime',sky:0x080d20,void:0x0b1530,giant:0xb39a60,bedrock:0x4c4a69,regolith:0x8981a4,ring:0xe9d18a,crystal:0xd8c6ff,rubble:0x595777,feature:'crystal'}
+];
+function planetTheme(index=S.islandIndex){return planetThemes[clamp(Math.floor(index/3),0,8)]||planetThemes[0];}
 function islandName(index){if(index===27)return 'Mother of Battles';const epoch=Math.floor(index/3),island=index%3;return islandNames[epoch][island];}
 
 const militaryUnits = [
@@ -117,7 +129,8 @@ function freshState(){
  };
 }
 let S = freshState();
-let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='';
+let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='',distantGiant=null;
+const orbitalStrikeVisuals=[];
 let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[],fleetAnimations=[];
 let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
 const activePointers=new Map();
@@ -388,23 +401,23 @@ function updateVillagers(dt){
  }
 }
 function init3D(){
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x030611);scene.fog=new THREE.Fog(0x030611,175,340);
+  const theme=planetTheme();scene=new THREE.Scene();scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.sky,175,340);
   const aspect=window.innerWidth/window.innerHeight;camera=new THREE.OrthographicCamera(-60,60,60/aspect,-60/aspect,.1,420);camera.position.set(84,116,96);cameraTarget.set(0,0,0);camera.lookAt(cameraTarget);
   renderer=new THREE.WebGLRenderer({antialias:displayMode!=='mobile',alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('world').appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xb8c8e8,0x34334b,1.55));
   // Distant gas giant and starfield establish the space setting.
-  const giant=new THREE.Mesh(new THREE.SphereGeometry(37,48,32),new THREE.MeshStandardMaterial({color:0x594d85,roughness:1,emissive:0x100b24}));
-  giant.position.set(105,42,-150);scene.add(giant);
+  const giant=new THREE.Mesh(new THREE.SphereGeometry(37,48,32),new THREE.MeshStandardMaterial({color:theme.giant,roughness:1,emissive:0x100b24}));
+  giant.name='distant-gas-giant';distantGiant=giant;giant.position.set(105,42,-150);scene.add(giant);
   const starPositions=new Float32Array(720*3);for(let i=0;i<720;i++){starPositions[i*3]=(Math.random()-.5)*520;starPositions[i*3+1]=(Math.random()-.5)*300+80;starPositions[i*3+2]=-80-Math.random()*280;}
   const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute('position',new THREE.BufferAttribute(starPositions,3));
   scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xdde8ff,size:.85,sizeAttenuation:false,transparent:true,opacity:.9})));const sun=new THREE.DirectionalLight(0xc7d7ff,2.45);sun.position.set(-44,88,52);sun.castShadow=true;sun.shadow.mapSize.set(displayMode==='mobile'?1024:2048,displayMode==='mobile'?1024:2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
   world=new THREE.Group();scene.add(world);
-  mesh(world,new THREE.CircleGeometry(128,80),mat('spaceVoid',0x070d20),0,-2.2,0).rotation.x=-Math.PI/2;
-  mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('lunarBedrock',0x4a4b60),0,-.1,0);
-  mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('lunarRegolith',0x77768b),0,.72,0);
+  mesh(world,new THREE.CircleGeometry(128,80),mat('spaceVoid',theme.void),0,-2.2,0).rotation.x=-Math.PI/2;
+  mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('lunarBedrock',theme.bedrock),0,-.1,0);
+  mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('lunarRegolith',theme.regolith),0,.72,0);
   // A low energy perimeter ring frames the moon-sized tactical surface.
-  const shore=mesh(world,new THREE.TorusGeometry(63.68,.34,7,112),new THREE.MeshStandardMaterial({color:0x63cbe8,emissive:0x164a6a,emissiveIntensity:.55,roughness:.35}),0,.96,0);shore.rotation.x=Math.PI/2;
-  const orbitRing=mesh(world,new THREE.TorusGeometry(83,.12,5,144),new THREE.MeshStandardMaterial({color:0x718bd4,emissive:0x263a80,emissiveIntensity:.5,transparent:true,opacity:.72}),0,-.8,0);orbitRing.rotation.x=Math.PI/2;
+  const shore=mesh(world,new THREE.TorusGeometry(63.68,.34,7,112),new THREE.MeshStandardMaterial({color:theme.ring,emissive:theme.ring,emissiveIntensity:.25,roughness:.35}),0,.96,0);shore.name='planet-perimeter-ring';shore.rotation.x=Math.PI/2;
+  const orbitRing=mesh(world,new THREE.TorusGeometry(83,.12,5,144),new THREE.MeshStandardMaterial({color:theme.ring,emissive:theme.ring,emissiveIntensity:.25,transparent:true,opacity:.72}),0,-.8,0);orbitRing.name='orbital-navigation-ring';orbitRing.rotation.x=Math.PI/2;
   // Airless lunar theatre: no weather system, only the distant starfield and orbital assets.
   weatherParticles=null;
   // Meteor craters, mineral shards and low rubble make the surface read as an airless moon.
@@ -430,7 +443,7 @@ function init3D(){
   canvas.style.touchAction='none';canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;dragStart=null;activePointers.clear();pinchGesture=false;pinchDistance=0;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();applyZoom(zoom*(e.deltaY>0?.9:1.1));},{passive:false});
   window.addEventListener('resize',resize3D);resize3D();
-  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateVillagers(dt);if(strategicFleetVisual)strategicFleetVisual.rotation.y=Math.sin(now*.0007)*.12;renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
+  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateOrbitalStrikeVisuals(dt);updateVillagers(dt);if(strategicFleetVisual)strategicFleetVisual.rotation.y=Math.sin(now*.0007)*.12;renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
 function createRegionVisual(i){
   const r=S.regions[i],x=((i%4)-1.5)*25.6,z=(Math.floor(i/4)-1.5)*25.6;
@@ -473,15 +486,27 @@ function rebuildRegionDecor(i){
    else if(type==='quarry'||type==='mine')addSciFiStructure(group,x,z,'extractor',1);
   }
  }
- // Natural alien terrain: mineral shards, basalt rubble and low bioluminescent growth.
- const terrainSeed=i*17.13;
+ // Planet-specific alien terrain changes with the campaign epoch.
+ const theme=planetTheme(),terrainSeed=i*17.13;
  for(let k=0;k<12;k++){
   const a=k*2.399+terrainSeed,rad=2.2+(k%4)*.58,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
   if((r.resource==='iron'||r.resource==='stone'||r.resource==='wood')&&k%3!==0){
-   const crystal=mesh(group,new THREE.ConeGeometry(.16+(k%3)*.045,.45+(k%4)*.13,5),mat('sectorCrystal'+i, r.resource==='iron'?0x6e9fc1:r.resource==='wood'?0x62a88d:0x9698b8),x,.48,z);crystal.rotation.z=Math.sin(a)*.18;
+   const crystal=mesh(group,new THREE.ConeGeometry(.16+(k%3)*.045,.45+(k%4)*.13,5),mat('sectorCrystal'+i+'-'+Math.floor(S.islandIndex/3),theme.crystal),x,.48,z);crystal.rotation.z=Math.sin(a)*.18;
   }else{
-   const rock=mesh(group,new THREE.DodecahedronGeometry(.18+(k%3)*.07,0),mat('sectorRubble'+i,0x6e7086),x,.39,z);rock.scale.set(1,.55,.82);
+   const rock=mesh(group,new THREE.DodecahedronGeometry(.18+(k%3)*.07,0),mat('sectorRubble'+i+'-'+Math.floor(S.islandIndex/3),theme.rubble),x,.39,z);rock.scale.set(1,.55,.82);
   }
+ }
+ if(theme.feature==='volcanic'){
+  for(let n=0;n<3;n++){const fissure=mesh(group,new THREE.BoxGeometry(1.2,.035,.12),mat('lavaFissure'+Math.floor(S.islandIndex/3),0xff6b45),-2.2+n*1.7,.34,1.9-n*.8);fissure.rotation.y=(n-1)*.35;}
+ }else if(theme.feature==='verdant'||theme.feature==='toxic'){
+  const plant=mat('alienFlora'+Math.floor(S.islandIndex/3),theme.feature==='toxic'?0xb3d95f:0x65c99a);
+  for(let n=0;n<4;n++){const sprout=mesh(group,new THREE.ConeGeometry(.13,.7+(n%2)*.25,5),plant,-3.7+(n%2)*.42,.55,2.7+Math.floor(n/2)*.45);sprout.rotation.z=(n%2?.22:-.22);}
+ }else if(theme.feature==='ocean'){
+  for(let n=0;n<3;n++){const coral=mesh(group,new THREE.ConeGeometry(.22,.85,6),mat('coral'+Math.floor(S.islandIndex/3),0x62c9d2),-3.3+n*.5,.58,2.8);coral.rotation.z=(n-1)*.25;}
+ }else if(theme.feature==='ruined'){
+  for(let n=0;n<3;n++){const wreck=mesh(group,new THREE.BoxGeometry(.5,.8,.22),mat('warWreck'+Math.floor(S.islandIndex/3),0x6d526b),-3.4+n*.8,.5,2.7);wreck.rotation.z=(n-1)*.35;}
+ }else if(theme.feature==='crystal'){
+  for(let n=0;n<3;n++){const spire=mesh(group,new THREE.OctahedronGeometry(.32+n*.04,0),mat('prismSpire'+Math.floor(S.islandIndex/3),theme.crystal),-3.3+n*.7,.58,2.7);spire.scale.y=1.8;}
  }
  // Defence pylons mark the edge of fortified installations without medieval walls.
  const defence=(b.fortress||0)>0?4:(b.tower||0)>=2?2:0;
@@ -1179,7 +1204,7 @@ function processOrbitalFleetOrders(){
  const fleet=S.orbitalFleet;if(!fleet?.order||fleet.travelYears<=0)return;
  fleet.travelYears--;
  if(fleet.travelYears>0)return;
- const target=fleet.target,order=fleet.order;fleet.sector=target;fleet.order=null;fleet.target=null;
+ const source=fleet.sector,target=fleet.target,order=fleet.order;if(order==='bombard')launchOrbitalStrikeVisual(source,target);fleet.sector=target;fleet.order=null;fleet.target=null;
  if(order==='bombard')resolveOrbitalBombardment(target);
  else logEvent('🚀 Orbital fleet has arrived at '+S.regions[target].name+'.','good');
 }
@@ -1205,6 +1230,43 @@ function syncOrbitalFleetVisual(){
   }
  }
  strategicFleetVisual=group;
+}
+function applyPlanetTheme(){
+ if(!scene)return;
+ const theme=planetTheme();
+ scene.background.setHex(theme.sky);if(scene.fog)scene.fog.color.setHex(theme.sky);
+ if(distantGiant)distantGiant.material.color.setHex(theme.giant);
+ if(mats.spaceVoid)mats.spaceVoid.color.setHex(theme.void);
+ if(mats.lunarBedrock)mats.lunarBedrock.color.setHex(theme.bedrock);
+ if(mats.lunarRegolith)mats.lunarRegolith.color.setHex(theme.regolith);
+ const perimeter=world?.getObjectByName('planet-perimeter-ring'),orbitRing=world?.getObjectByName('orbital-navigation-ring');
+ if(perimeter){perimeter.material.color.setHex(theme.ring);perimeter.material.emissive.setHex(theme.ring);}
+ if(orbitRing){orbitRing.material.color.setHex(theme.ring);orbitRing.material.emissive.setHex(theme.ring);}
+}
+function launchOrbitalStrikeVisual(sourceIndex,targetIndex){
+ if(!world||!regionGroups[sourceIndex]||!regionGroups[targetIndex])return;
+ const start=regionGroups[sourceIndex].position.clone();start.y+=11;
+ const finish=regionGroups[targetIndex].position.clone();finish.y+=1.8;
+ for(let n=0;n<3;n++){
+  const bolt=new THREE.Group(),core=mesh(bolt,new THREE.CylinderGeometry(.07,.12,1.9,7),mat('orbitalStrikeCore',0x9deeff),0,0,0),halo=mesh(bolt,new THREE.SphereGeometry(.2,10,8),mat('orbitalStrikeHalo',0x6adfff),0,-.82,0);
+  core.rotation.x=Math.PI/2;bolt.position.copy(start);bolt.position.x+=(n-1)*.5;world.add(bolt);
+  orbitalStrikeVisuals.push({kind:'bolt',group:bolt,start:start.clone().add(new THREE.Vector3((n-1)*.5,0,0)),finish:finish.clone().add(new THREE.Vector3((n-1)*.8,0,0)),elapsed:0,duration:.85+n*.12});
+ }
+}
+function updateOrbitalStrikeVisuals(dt){
+ for(let i=orbitalStrikeVisuals.length-1;i>=0;i--){
+  const v=orbitalStrikeVisuals[i];v.elapsed+=dt;const t=clamp(v.elapsed/v.duration,0,1);
+  if(v.kind==='bolt'){
+   v.group.position.lerpVectors(v.start,v.finish,t);v.group.rotation.x=Math.PI/2;v.group.scale.setScalar(.8+Math.sin(t*Math.PI)*.35);
+   if(t>=1){
+    world.remove(v.group);const burst=new THREE.Group(),core=mesh(burst,new THREE.SphereGeometry(.65,12,8),mat('orbitalImpactCore',0x8feaff),0,0,0),ring=mesh(burst,new THREE.TorusGeometry(.7,.09,6,20),mat('orbitalImpactRing',0xb7f6ff),0,0,0);ring.rotation.x=Math.PI/2;burst.position.copy(v.finish);world.add(burst);
+    orbitalStrikeVisuals.splice(i,1);orbitalStrikeVisuals.push({kind:'impact',group:burst,elapsed:0,duration:.55});
+   }
+  }else{
+   v.group.scale.setScalar(1+t*2.8);v.group.children.forEach(child=>{if(child.material?.transparent!==true)child.material.transparent=true;if(child.material)child.material.opacity=1-t;});
+   if(t>=1){world.remove(v.group);orbitalStrikeVisuals.splice(i,1);}
+  }
+ }
 }
 function renderCampaignMap(){
  const host=$('campaign-worlds');if(!host)return;
@@ -1249,7 +1311,7 @@ function advanceIsland(){
  next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
  next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
- S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
+ S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};applyPlanetTheme();S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
  S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
  S.enemy={name:'Iron Citadel',age:S.age,army:14,yearAction:0,mood:'Expanding'};
  S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
