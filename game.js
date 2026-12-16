@@ -670,6 +670,41 @@ function renderBuild(){
 function renderResearch(){
  return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available Lore</span><strong>📜 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Researchers generate Lore each year. Discoveries unlock better production, stronger armies and the next age.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Age '+t.age)+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 📜 '+t.cost)+'</button></div>';}).join('');
 }
+function diplomacyAction(id,action){
+ const f=S.factions[id];if(!f)return;
+ f.relation=clamp(Number(f.relation)||0, -100,100);
+ f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);
+ if(action==='gift'){
+  if(!spend({food:15,wood:5})){toast('A diplomatic gift costs 15 food and 5 timber.');return;}
+  f.relation=clamp(f.relation+15,-100,100);
+  logEvent('🎁 Your gift has improved relations with '+f.name+'.','good');
+  toast('Gift sent to '+f.name+'.');
+ }else if(action==='trade'){
+  if(f.relation<10){toast('Relations must reach +10 before a trade agreement.');return;}
+  if(f.tradeTurns>0){toast('A trade agreement is already active.');return;}
+  if(!spend({wood:10})){toast('A trade mission costs 10 timber.');return;}
+  f.tradeTurns=5;
+  logEvent('🤝 A five-year food-for-stone trade agreement has begun with '+f.name+'.','good');
+  toast('Trade agreement signed with '+f.name+'.');
+ }
+ renderAll();saveGame(false);
+}
+function renderDiplomacy(){
+ return '<div class="section-label">Diplomatic relations</div><p class="tiny">Rival factions are independent powers. Gifts improve relations; trade agreements exchange your food for their stone each year for five years.</p>'+
+ ['iron','azure','gold'].map(id=>{
+  const f=S.factions[id],relation=clamp(Number(f.relation)||0,-100,100),trade=Math.max(0,Number(f.tradeTurns)||0);
+  const standing=relation>=60?'Friendly':relation>=25?'Warm':relation>=10?'Open to trade':relation<=-40?'Hostile':'Wary';
+  return '<div class="tech-item"><div class="tech-head"><b>'+f.name+'</b><span class="tag">'+standing+'</span></div>'+
+   '<div class="metric"><span>Relations</span><strong>'+ (relation>0?'+':'')+relation+' / 100</strong></div>'+
+   '<div class="meter"><i style="width:'+((relation+100)/2)+'%"></i></div>'+
+   '<div class="metric"><span>Trade status</span><strong>'+(trade>0?trade+' years remaining':'No agreement')+'</strong></div>'+
+   '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' warriors</strong></div>'+
+   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
+   '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🌾 15 · 🪵 5</button>'+
+   '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button></div></div>';
+ }).join('')+
+ '<p class="tiny">Trade terms: each year you supply 2 food and receive 2 stone. Agreements end after five years or if either side cannot meet the exchange.</p>';
+}
 function renderArmy(){
   const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,selected=S.regions[S.selected],mix=ensureUnitMix(selected);
   const roster=militaryUnits.map(u=>'<div class="metric"><span>'+u.icon+' '+u.name+'</span><strong>'+mix[u.id]+'</strong></div>').join('');
@@ -678,11 +713,12 @@ function renderArmy(){
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
- const title={overview:'Settlement overview',build:'Construction',research:'Knowledge & discovery',army:'Military command'}[S.tab];$('left-title').textContent=title;
- content.innerHTML=S.tab==='overview'?renderOverview():S.tab==='build'?renderBuild():S.tab==='research'?renderResearch():renderArmy();
+ const title={overview:'Settlement overview',build:'Construction',research:'Knowledge & discovery',army:'Military command',diplomacy:'Diplomacy & trade'}[S.tab];$('left-title').textContent=title;
+ content.innerHTML=S.tab==='overview'?renderOverview():S.tab==='build'?renderBuild():S.tab==='research'?renderResearch():S.tab==='diplomacy'?renderDiplomacy():renderArmy();
  content.querySelectorAll('[data-job]').forEach(b=>b.addEventListener('click',()=>changeJob(b.dataset.job,Number(b.dataset.delta))));
  content.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>buildStructure(b.dataset.build)));
  content.querySelectorAll('[data-tech]').forEach(b=>b.addEventListener('click',()=>researchTech(b.dataset.tech)));
+ content.querySelectorAll('[data-diplomacy]').forEach(b=>b.addEventListener('click',()=>diplomacyAction(b.dataset.faction,b.dataset.diplomacy)));
  const recruit=$('recruit-btn');if(recruit)recruit.addEventListener('click',recruitSoldier);
   content.querySelectorAll('[data-train-unit]').forEach(b=>b.addEventListener('click',()=>trainMilitaryUnit(b.dataset.trainUnit)));
  const settle=$('settle-sector');if(settle)settle.addEventListener('click',()=>{const home=S.regions[0],target=S.regions[S.selected];if(target.owner!=='player'||home.localPopulation-totalAssigned(home.localJobs||{})<3)return;home.localPopulation-=3;target.localPopulation=(target.localPopulation||0)+3;syncWorkforceTotals();syncRegionVisual(0);syncRegionVisual(S.selected);renderAll();saveGame(false);toast('Three settlers moved to '+target.name+'.');});
@@ -787,6 +823,16 @@ function runEnemyTurn(){
     syncRegionVisual(project.sector.i);
    }
   }
+  // Honour active food-for-stone trade agreements before making new decisions.
+  if((f.tradeTurns||0)>0){
+   if(f.stone>=2&&adjustSectorStock('food',-2)){
+    f.stone-=2;adjustSectorStock('stone',2);f.tradeTurns--;
+    f.relation=clamp((f.relation||0)+1,-100,100);
+    if(f.tradeTurns===0)logEvent('📦 The trade agreement with '+f.name+' has ended.','info');
+   }else{
+    f.tradeTurns=0;logEvent('⚠️ Trade with '+f.name+' has ended because the exchange could not be completed.','enemy');
+   }
+  }
   // Rivals fortify selectively. A frontier sector gets at most one watchtower;
   // factions must develop their economy rather than endlessly stacking towers.
   if(S.year%6===0){
@@ -847,6 +893,7 @@ function loadData(data){
   S.regions.forEach(r=>{r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0};});
   home.localPopulation=data.population||18;home.localHousing=data.housing||24;home.localJobs={...base.jobs,...data.jobs};
  }
+ Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);});
  S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};ensureUnitMix(r);});
  syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
