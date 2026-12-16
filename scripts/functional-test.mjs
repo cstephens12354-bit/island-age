@@ -47,6 +47,14 @@ try {
 
   await page.waitForSelector('.tabs .tab',{state:'attached'});
   assert.equal(await page.locator('.tabs .tab').count(),5,'all five command tabs should be present');
+  assert.equal(await page.locator('#sector-map-grid .map-resource').count(),16,'every sector should show its resource signature');
+  assert.equal(await page.locator('html').getAttribute('data-map-detail'),'overview','initial camera should show strategic sector labels');
+  await page.locator('#world canvas').evaluate(canvas=>{for(let i=0;i<4;i++)canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,bubbles:true,cancelable:true}));});
+  assert.equal(await page.locator('html').getAttribute('data-map-detail'),'detail','zooming in should switch to detailed sector view');
+  await page.locator('#world canvas').evaluate(canvas=>{for(let i=0;i<4;i++)canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:100,bubbles:true,cancelable:true}));});
+  assert.equal(await page.locator('html').getAttribute('data-map-detail'),'overview','zooming back out should restore strategic labels');
+  console.log('PASS  resource map indicators and overview/detail zoom levels switch correctly');
+
   for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Military command','Diplomacy & trade'].entries()) {
     await page.locator('.tabs .tab').nth(index).click({force:true});
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
