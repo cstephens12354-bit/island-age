@@ -1459,7 +1459,7 @@ function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.region
 function setPaused(paused){if(S.pendingPlanetSelection&&!paused){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  const disabledObserver=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('button[disabled]'))syncDisabledActionFeedback(node.parentElement||document);syncDisabledActionFeedback(node);}});}else if(record.type==='attributes'&&record.target.matches('button')){const b=record.target;if(b.disabled){b.dataset.actionFeedbackManaged='true';b.setAttribute('aria-disabled','true');b.disabled=false;}else if(b.dataset.actionFeedbackManaged==='true')b.removeAttribute('aria-disabled');}}});
- disabledObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});
+ disabledObserver.observe(document.body,{subtree:true,childList:true});
  document.addEventListener('click',event=>{const button=event.target.closest?.('button[aria-disabled="true"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();toast(actionHint(button),6200);},true);
  syncDisabledActionFeedback();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
