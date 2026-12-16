@@ -1,63 +1,59 @@
 # Dave in Space
 
-A free, browser-based isometric space-conquest strategy game. The design takes inspiration from the sector map, enlarged sector view, compact command panels and campaign progression of classic Mega-Lo-Mania, while using original science-fiction art and terminology.
+A free, browser-based isometric planetary-conquest strategy game. It takes inspiration from the readable sector map, enlarged tactical view, compact command panels and long-form campaign of classic Mega-Lo-Mania, with original science-fiction art, names and systems.
 
 ## Play
 
-https://cstephens12354-bit.github.io/island-age/
+**[Launch Dave in Space](https://cstephens12354-bit.github.io/island-age/)**
 
-## Current prototype
+No account, download, subscription or paid service is required.
 
-- 4×4 planetary sector map with ownership and garrison indicators.
-- Select a sector to centre the enlarged tactical view on it.
-- Nine distinct planetary theatres with epoch-specific skies, distant gas giants, surface palettes and terrain features including volcanic fissures, alien flora, crystal spires, oceanic coral and ruined structures.
-- Procedurally modelled habitat modules, hydroponics domes, alloy foundries, mineral extractors, defence platforms, marine barracks, armouries and orbital command bastions.
-- Small hovering spacecraft appear above controlled sectors, with animated movement.
-- Orbital shipyards can be constructed as dedicated installations.
-- Friendly adjacent sectors can exchange spare marines by shipyard-enabled fleet redeployment, with an animated shuttle travelling between them.
-- Sector battle animations now include spacecraft formations, armoured marines and pulse-gun energy bolts.
-- Planetary crew wear space suits and visors; battle units use original marine and powered-armour models.
-- Rival faction AI, sector claims, reinforcements and battles.
-- Crew allocation, provisions, alloys, minerals, rare metals and research data.
-- Nine campaign epochs and a 28-planet campaign, with a deterministic shuffled sector layout and rising rival garrisons on later planets.
-- Local browser saves, manual save, export and import.
-- Strategic campaign map showing all 28 worlds, current objectives, conquered systems, available destinations and locked future theatres. After a victory, choose the next planet from the unlocked worlds; conquer all three planets in an epoch to unlock the next group.
-- Independent orbital fleet with scout, frigate, carrier and destroyer classes; vessels are constructed at shipyards and require their corresponding research.
-- Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation. Strike orders are strength-checked against the target, and a destroyed fleet can be towed back to a friendly shipyard for rebuilding.
-- Orbital fleets persist between planetary campaigns and relocate with the expeditionary force.
-- Nine epoch-specific technology tiers now unlock in campaign order; research persists between worlds. Late-game doctrines improve production, fleet strike strength and ship survivability.
-- The independent fleet is represented in the 3D sector view and can be ordered to transfer or bombard on a one-cycle travel order; bombardments have animated orbital strike and impact effects.
+## What is in the game
 
-## Current campaign rules
+- A 4 × 4 planetary sector grid with ownership, garrison and fleet indicators.
+- An enlarged 3D tactical view of the selected sector, with original procedural buildings, crew, marines, spacecraft and battle effects.
+- Rival factions that expand, reinforce and fight over neutral and player-held territory.
+- A local economy covering provisions, alloys, minerals, rare metals, research data and crew.
+- Sector construction, workforce allocation, recruitment, research and diplomacy.
+- Nine campaign epochs, each with a distinct planetary theatre, palette and environmental features.
+- A 28-world campaign with deterministic sector layouts, escalating opposition and a strategic destination map. Conquer all three worlds in an epoch to unlock the next group.
+- A persistent expedition: survivors, a portion of pooled resources, researched technologies and the independent orbital fleet carry between worlds.
+- An independent orbital fleet with scout, frigate, carrier and destroyer classes. Build ships at friendly shipyards, move the fleet between friendly sectors and bombard rival positions. Bombardment weakens defences but does not replace ground occupation.
+- Nine tiers of research, including late-campaign logistics, fleet command and survivability upgrades.
+- Browser-local automatic saves, manual saves, and save export/import.
 
-- A neutral sector can be claimed from an adjacent friendly sector with at least two marines, leaving one behind.
-- An assault needs at least three marines in an adjacent friendly sector: two can attack while one remains to defend the launch point.
-- Fleet redeployment moves all spare marines to an adjacent friendly sector and requires an orbital shipyard at either end.
-- Independent orbital fleets can transfer to any friendly sector and bombard enemy positions; space superiority weakens defences but planetary marines still have to take the ground.
-- Sector stocks are local; the resource HUD shows the combined stock across all Dave-controlled sectors. Multi-resource purchases first check all required stockpiles, so failed purchases cannot partially deduct resources.
-- Clearing all rival-held sectors opens the campaign map. Choose any remaining available planet in the current epoch; after all three are conquered, the next epoch's worlds unlock. The Mother of Battles is unlocked after the first 27 worlds.
-- Survivors and a portion of pooled resources carry forward to the selected world, while researched technologies persist across the expedition.
+## How to play
+
+1. Choose Desktop or Mobile at launch.
+2. Select sectors on the planetary grid to inspect them in the tactical view.
+3. Claim neutral territory, establish production and research, and build up your marine forces.
+4. Expand towards rival factions. Keep enough defenders behind when launching an assault.
+5. Use the Build, Research, Fleet and Diplomacy panels to develop your position.
+6. Clear the rival-held sectors to win the planet. Choose an available destination on the campaign map and continue the expedition.
+
+The Help panel in-game contains the detailed controls and current rules. Use pause and speed controls to manage the simulation; on touch devices, use the compact controls and sector panels.
 
 ## Design direction
 
-The game is intended to feel like a classic early-1990s isometric strategy title: readable miniature units, a plan-view sector map, one detailed sector at a time, and contextual command controls. The long-term campaign is about taking control of planets and orbital territory, not building a medieval civilisation.
+The goal is a focused, readable strategy game in the spirit of early-1990s isometric conquest games: compact sector decisions, visible territorial expansion, escalating opponents and a long campaign. It is not intended to become a city builder or a generic space shooter.
 
-The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, independent fleet movement between planetary systems, strategic orbital battles, multiple planet maps, epoch-specific technology trees and a proper planet selection flow remain future development work. Patrol craft and battle formations are currently visual representations tied to the existing sector garrisons; they are not yet independently controllable fleets.
-
-## Controls
-
-- Select a tile in the planetary grid to inspect its sector. Every new planet has a deterministic rearrangement of its sector map and a named planetary theatre.
-- Use the game speed and pause controls to manage time.
-- Use the command tabs to manage construction, research, forces and diplomacy.
-- Use the on-screen zoom controls or mouse/touch gestures to adjust the tactical view.
-- Saves are stored locally in the browser; export a backup to move progress to another device.
-
-## Zero-cost architecture
+## Technical architecture
 
 - Static HTML, CSS and JavaScript.
 - Three.js 0.187.0 loaded from the jsDelivr public CDN.
 - GitHub Pages hosting.
+- Browser localStorage for campaign saves.
 - No paid game engine, backend, database, paid assets, analytics or external account.
+
+## Development and validation
+
+The repository includes `scripts/validate-game.mjs`, a Node-based static validation suite covering JavaScript syntax and important gameplay invariants. Run it with:
+
+```sh
+node scripts/validate-game.mjs
+```
+
+The GitHub Actions workflow runs the validation and deploys the static site to GitHub Pages. Automated checks are useful regression protection, but they do not replace hands-on playtesting and balance tuning.
 
 ## Credits and inspiration
 
