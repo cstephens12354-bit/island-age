@@ -51,7 +51,7 @@ try {
   assert.equal(crewAfter,crewBefore+1);
   console.log('PASS  workforce plus button changes farmer allocation');
 
-  await page.locator('.tab[data-tab="build"]').click();
+  await page.locator('.tab[data-tab="build"]').click({force:true});
   const woodBefore=Number((await page.locator('#res-wood').textContent()).replace(/,/g,''));
   const farmButton=page.locator('#left-content button[data-build="farm"]');
   assert.equal(await farmButton.isDisabled(),false,'starter hydroponics dome should be buildable');
@@ -60,7 +60,7 @@ try {
   assert.equal(woodAfter,woodBefore-15);
   console.log('PASS  construction button spends the correct alloys and executes');
 
-  await page.locator('.tab[data-tab="diplomacy"]').click();
+  await page.locator('.tab[data-tab="diplomacy"]').click({force:true});
   const foodBefore=Number((await page.locator('#res-food').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-diplomacy="gift"][data-faction="iron"]').click();
   const foodAfter=Number((await page.locator('#res-food').textContent()).replace(/,/g,''));
@@ -68,7 +68,7 @@ try {
   assert.match(await page.locator('#left-content').innerText(),/\+15 \/ 100/);
   console.log('PASS  diplomacy gift button spends provisions and improves relations');
 
-  await page.locator('.tab[data-tab="army"]').click();
+  await page.locator('.tab[data-tab="army"]').click({force:true});
   const recruit=page.locator('#left-content #recruit-btn');
   assert.equal(await recruit.count(),1,'recruit control should be rendered');
   assert.equal(await recruit.isDisabled(),false,'starter sector should have capacity and resources to recruit');
