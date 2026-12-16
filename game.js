@@ -83,7 +83,7 @@ function setDisplayMode(mode, persist=true){
 function freshState(){
  const regions=regionSeed.map(r=>({...r,buildings:{...r.buildings},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,soldiers:0}}));
  regions[0].localStock={food:120,wood:65,stone:45,iron:15,knowledge:0};
- regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:5,woodcutters:3,miners:2,researchers:2,builders:2,soldiers:4};
+ regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,soldiers:4};
  return {
   version:5,year:1,age:1,paused:true,speed:1,tab:'overview',selected:0,
   resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
@@ -218,7 +218,7 @@ function createVillagers(index){
  const old=region.getObjectByName('villagers');if(old)region.remove(old);
  const owner=S.regions[index].owner;if(owner==='neutral'){workerAnimations=workerAnimations.filter(w=>w.region!==index);return;}
  workerAnimations=workerAnimations.filter(w=>w.region!==index);
- const group=new THREE.Group();group.name='villagers';region.add(group);
+ const group=new THREE.Group();group.name='villagers';group.scale.setScalar(2);group.position.y=-.39;region.add(group);
  const sector=S.regions[index];
  const count=owner==='player'?Math.max(0,Math.min(12,sector.localPopulation||0)):Math.max(4,Math.min(8,Math.ceil((sector.garrison||2)/2)));
  const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
@@ -930,7 +930,7 @@ function loadData(data){
   home.localPopulation=data.population||18;home.localHousing=data.housing||24;home.localJobs={...base.jobs,...data.jobs};
  }
  Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);f.pactTurns=Math.max(0,Number(f.pactTurns)||0);});
- S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};ensureUnitMix(r);});
+ S.regions.forEach(r=>{r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};if(r.owner==='player'&&r.localPopulation<r.localHousing&&totalAssigned(r.localJobs)>=r.localPopulation){const free=Math.min(2,r.localPopulation-1);for(const role of ['farmers','woodcutters']){const take=Math.min(free,r.localJobs[role]||0);r.localJobs[role]-=take;if(take)break;}}ensureUnitMix(r);});
  syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
 }
 function continueSaved(){
