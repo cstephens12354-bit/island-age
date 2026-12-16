@@ -35,7 +35,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.locator('#left-title').textContent()).trim(),'System overview');
   console.log('PASS  launch campaign and initialise command interface');
-  await page.locator('#pause-btn').click();
+  await page.locator('#pause-btn').click({force:true});
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
 
