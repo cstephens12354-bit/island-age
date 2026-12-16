@@ -5,9 +5,9 @@ const game = readFileSync('game.js', 'utf8');
 const html = readFileSync('index.html', 'utf8');
 
 const occurrences = (pattern) => [...game.matchAll(pattern)].length;
-const htmlIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]));
+const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
 const dynamicallyCreatedIds = new Set(['sector-claim','sector-attack','sector-reinforce','sector-build','recruit-btn','settle-sector']);
-const missingDomIds = [...new Set([...game.matchAll(/\\$\\('([^']+)'\\)/g)].map((match) => match[1]))]
+const missingDomIds = [...new Set([...game.matchAll(/\$\('([^']+)'\\)/g)].map((match) => match[1]))]
   .filter((id) => !htmlIds.has(id) && !dynamicallyCreatedIds.has(id));
 const checks = [
   ['all static game DOM references resolve to HTML elements', missingDomIds.length===0],
