@@ -291,7 +291,6 @@ function onPointerUp(e){const wasPinching=pinchGesture;activePointers.delete(e.p
 function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
 function logEvent(message,kind='info'){S.events.unshift({message,kind,year:S.year});S.events=S.events.slice(0,5);renderEvents();}
 function renderEvents(){$('event-feed').innerHTML=S.events.slice(0,3).map(e=>'<div class="event">'+e.message+'</div>').join('');}
-function factionName(r){return owner==='player'?'Your civilisation':owner==='enemy'?'Iron Crown':'Unclaimed';}
 function ownedCount(owner){return S.regions.filter(r=>r.owner===owner).length;}
 function findAdjacentOwner(index,owner){const row=Math.floor(index/4),col=index%4,around=[];if(row>0)around.push(index-4);if(row<3)around.push(index+4);if(col>0)around.push(index-1);if(col<3)around.push(index+1);return around.filter(i=>S.regions[i].owner===owner);}
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
