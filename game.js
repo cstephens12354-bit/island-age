@@ -45,13 +45,18 @@ const regionSeed = [
   {name:'Golden Citadel',type:'Orbital Fortress',resource:'iron',owner:'enemy',faction:'gold',garrison:7,buildings:{farm:1,barracks:1,tower:1},defence:3,desc:'A fortified Solar Combine planetary command outpost.'}
 ];
 const techs = [
-  {id:'agriculture',name:'Closed-loop hydroponics',icon:'🪴',age:1,cost:18,requires:[],desc:'Efficient bio-domes produce 25% more provisions.'},
-  {id:'masonry',name:'Modular fabrication',icon:'⚙️',age:1,cost:22,requires:[],desc:'Unlocks reinforced habitats and improved mineral extractors.'},
-  {id:'bronze',name:'Orbital engineering',icon:'🛰️',age:2,cost:34,requires:['masonry'],desc:'Unlocks orbital construction and advanced marine equipment.'},
-  {id:'tactics',name:'Squad coordination',icon:'🎯',age:2,cost:30,requires:['bronze'],desc:'Coordinated marine formations increase assault strength.'},
-  {id:'iron',name:'Rare-metal synthesis',icon:'🔩',age:3,cost:48,requires:['bronze'],desc:'Unlocks rare-metal extraction and advanced weapons.'},
-  {id:'engineering',name:'Shield harmonics',icon:'🛡️',age:3,cost:44,requires:['masonry','iron'],desc:'Unlocks stronger planetary shields and orbital defences.'},
-  {id:'steel',name:'Interstellar propulsion',icon:'🚀',age:4,cost:65,requires:['iron','engineering'],desc:'Unlocks long-range propulsion and the next stage of expansion.'}
+  {id:'agriculture',name:'Closed-loop hydroponics',icon:'🪴',age:1,epoch:1,cost:18,requires:[],desc:'Efficient bio-domes produce 25% more provisions.'},
+  {id:'masonry',name:'Modular fabrication',icon:'⚙️',age:1,epoch:1,cost:22,requires:[],desc:'Unlocks reinforced habitats and improved mineral extractors.'},
+  {id:'bronze',name:'Orbital engineering',icon:'🛰️',age:2,epoch:2,cost:34,requires:['masonry'],desc:'Unlocks orbital construction and advanced marine equipment.'},
+  {id:'tactics',name:'Squad coordination',icon:'🎯',age:2,epoch:2,cost:30,requires:['bronze'],desc:'Coordinated marine formations increase assault strength.'},
+  {id:'iron',name:'Rare-metal synthesis',icon:'🔩',age:3,epoch:3,cost:48,requires:['bronze'],desc:'Unlocks rare-metal extraction and advanced weapons.'},
+  {id:'engineering',name:'Shield harmonics',icon:'🛡️',age:3,epoch:3,cost:44,requires:['masonry','iron'],desc:'Unlocks stronger planetary shields and orbital defences.'},
+  {id:'steel',name:'Interstellar propulsion',icon:'🚀',age:4,epoch:4,cost:65,requires:['iron','engineering'],desc:'Unlocks long-range propulsion and the next stage of expansion.'},
+ {id:'deep_space',name:'Deep-space cartography',icon:'🧭',age:4,epoch:5,cost:78,requires:['steel'],desc:'Improves fleet targeting and increases orbital strike strength.'},
+ {id:'quantum_logistics',name:'Quantum logistics',icon:'⚛️',age:4,epoch:6,cost:96,requires:['deep_space'],desc:'A quantum supply network increases planetary production by 12%.'},
+ {id:'void_shields',name:'Void shield matrices',icon:'🛡️',age:4,epoch:7,cost:120,requires:['quantum_logistics'],desc:'Advanced shielding reduces losses during orbital engagements.'},
+ {id:'fleet_command',name:'Unified fleet command',icon:'📡',age:4,epoch:8,cost:145,requires:['void_shields'],desc:'Coordinated command systems increase independent fleet strike strength.'},
+ {id:'singularity_drive',name:'Singularity propulsion',icon:'🌌',age:4,epoch:9,cost:175,requires:['fleet_command'],desc:'The final propulsion breakthrough dramatically increases orbital firepower.'}
 ];
 const ageNames = ['Survival Era','Settlement Era','Orbital Era','Interstellar Era'];
 const orbitalShips = [
@@ -112,7 +117,7 @@ function freshState(){
  };
 }
 let S = freshState();
-let scene,camera,renderer,world,raycaster,mouse;
+let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='';
 let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[],fleetAnimations=[];
 let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
 const activePointers=new Map();
@@ -425,7 +430,7 @@ function init3D(){
   canvas.style.touchAction='none';canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;dragStart=null;activePointers.clear();pinchGesture=false;pinchDistance=0;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();applyZoom(zoom*(e.deltaY>0?.9:1.1));},{passive:false});
   window.addEventListener('resize',resize3D);resize3D();
-  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateVillagers(dt);renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
+  let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateVillagers(dt);if(strategicFleetVisual)strategicFleetVisual.rotation.y=Math.sin(now*.0007)*.12;renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
 function createRegionVisual(i){
   const r=S.regions[i],x=((i%4)-1.5)*25.6,z=(Math.floor(i/4)-1.5)*25.6;
@@ -804,7 +809,7 @@ function reinforceRegion(index){
 }
 function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span></button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;resetCameraView();renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
-function renderAllTop(){renderSectorMap();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
+function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
@@ -851,7 +856,7 @@ function renderBuild(){
  return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Installations are sector-specific: hydroponics domes, extractors and defences only benefit the sector where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost),full=Object.values(S.regions[S.selected].buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)>=16;return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||(S.regions[S.selected].localJobs?.builders||0)<1||full?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
 }
 function renderResearch(){
- return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Scientists generate research data each cycle. Discoveries unlock better production, stronger marines and the next era.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Era '+t.age)+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';}).join('');
+ return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Scientists generate research data each cycle. Discoveries unlock better production, stronger marines and the next era.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';}).join('');
 }
 function diplomacyAction(id,action){
  const f=S.factions[id];if(!f)return;
@@ -964,7 +969,7 @@ function buildStructure(id){
 function researchTech(id){
  const t=techs.find(x=>x.id===id);if(!t||S.tech.includes(id))return;
  if(!t.requires.every(x=>S.tech.includes(x))){toast('Research the prerequisites first.');return;}
- if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
+ if(S.epoch<(t.epoch||1)){toast('Reach epoch '+t.epoch+' before researching this technology.');return;}if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
  if(S.resources.knowledge<t.cost){toast('You need more research data.');return;}
  if(!spend({knowledge:t.cost})){toast('Your pooled research data is unavailable.');return;}S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your colony has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your colony has entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
  renderAll();saveGame(false);
@@ -977,16 +982,16 @@ function recruitSoldier(){
  r.localJobs.marines++;r.garrison++;r.unitMix.militia++;syncWorkforceTotals();syncRegionVisual(S.selected);logEvent('🛡️ A new soldier has joined '+r.name+'.','good');toast('Soldier recruited in '+r.name+'.');renderAll();saveGame(false);
 }
 function annualProduction(){
- const foodMultiplier=S.tech.includes('agriculture')?1.25:1;
+ const foodMultiplier=S.tech.includes('agriculture')?1.25:1,logisticsMultiplier=S.tech.includes('quantum_logistics')?1.12:1;
  for(const [index,r] of S.regions.entries()){
   if(r.owner!=='player')continue;
   const j=r.localJobs||{},b=r.buildings||{},stock=r.localStock||(r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0});
   const bonus={food:r.resource==='food'?2:0,wood:r.resource==='wood'?2:0,stone:r.resource==='stone'?2:0,iron:r.resource==='iron'?1:0};
-  const foodGain=Math.floor((j.farmers||0)*6.3*foodMultiplier+(b.farm||0)*3)+bonus.food;
-  const woodGain=(j.woodcutters||0)*3+(b.sawmill||0)*2+bonus.wood;
-  const stoneGain=(j.miners||0)*2+(b.quarry||0)*2+bonus.stone;
-  const ironGain=Math.floor((j.miners||0)*.8+(b.mine||0)*2)+bonus.iron;
-  const loreGain=(j.researchers||0)*2+(b.library||0)*2;
+  const foodGain=Math.floor(((j.farmers||0)*6.3*foodMultiplier+(b.farm||0)*3)*logisticsMultiplier)+bonus.food;
+  const woodGain=Math.floor(((j.woodcutters||0)*3+(b.sawmill||0)*2+bonus.wood)*logisticsMultiplier);
+  const stoneGain=Math.floor(((j.miners||0)*2+(b.quarry||0)*2+bonus.stone)*logisticsMultiplier);
+  const ironGain=Math.floor(((j.miners||0)*.8+(b.mine||0)*2+bonus.iron)*logisticsMultiplier);
+  const loreGain=Math.floor(((j.researchers||0)*2+(b.library||0)*2)*logisticsMultiplier);
   stock.food+=foodGain;stock.wood+=woodGain;stock.stone+=stoneGain;stock.iron+=ironGain;stock.knowledge+=loreGain;
   const foodUse=Math.ceil((r.localPopulation||0)*1.7);stock.food=Math.max(0,stock.food-foodUse);
   if(stock.food===0&&foodGain<foodUse&&(r.localPopulation||0)>0){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain)/5)));for(let n=0;n<losses;n++)removePopulation(index);logEvent('🥀 Food shortages in '+r.name+' have caused hardship.','enemy');}
@@ -1113,7 +1118,8 @@ function tickGame(dt){
 function orbitalFleetStrength(fleet=S.orbitalFleet){
  if(!fleet?.ships)return 0;
  const raw=orbitalShips.reduce((n,u)=>n+(Math.max(0,Number(fleet.ships[u.id])||0)*u.attack),0);
- return Math.round(raw*(S.tech.includes('tactics')?1.1:1));
+ const doctrine=1+(S.tech.includes('tactics')?.1:0)+(S.tech.includes('deep_space')?.1:0)+(S.tech.includes('fleet_command')?.2:0)+(S.tech.includes('singularity_drive')?.25:0);
+ return Math.round(raw*doctrine);
 }
 function orbitalFleetCount(fleet=S.orbitalFleet){return orbitalShips.reduce((n,u)=>n+Math.max(0,Number(fleet?.ships?.[u.id])||0),0);}
 function buildOrbitalShip(id){
@@ -1143,7 +1149,8 @@ function resolveOrbitalBombardment(targetIndex){
  const defence=(target.garrison||0)*1.65+(target.defence||0)*2.4+((target.buildings?.shipyard||0)*4)+5;
  const win=attack>=defence;
  const casualties=win?Math.min(target.garrison||0,Math.max(1,Math.floor(attack/15))):Math.min(target.garrison||0,Math.max(0,Math.floor(attack/25)));
- const shipLosses=win?Math.min(ships-1,Math.floor(defence/Math.max(1,attack+defence)*ships*.18)):Math.min(ships,Math.max(1,Math.ceil(defence/Math.max(1,attack+defence)*ships*.45)));
+ const shieldFactor=S.tech.includes('void_shields')?.65:1;
+ const shipLosses=win?Math.min(ships-1,Math.floor(defence/Math.max(1,attack+defence)*ships*.18*shieldFactor)):Math.min(ships,Math.max(1,Math.ceil(defence/Math.max(1,attack+defence)*ships*.45*shieldFactor)));
  if(casualties>0){
   const mix=copyUnitMix(target),survivors=removeUnitCount({...mix},casualties);setUnitMix(target,survivors);
   target.localJobs=target.localJobs||{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};
@@ -1165,6 +1172,29 @@ function processOrbitalFleetOrders(){
  const target=fleet.target,order=fleet.order;fleet.sector=target;fleet.order=null;fleet.target=null;
  if(order==='bombard')resolveOrbitalBombardment(target);
  else logEvent('🚀 Orbital fleet has arrived at '+S.regions[target].name+'.','good');
+}
+function syncOrbitalFleetVisual(){
+ if(!world||!S.orbitalFleet||!regionGroups.length)return;
+ const fleet=S.orbitalFleet,signature=fleet.sector+':'+orbitalShips.map(u=>fleet.ships?.[u.id]||0).join(',');
+ if(signature===strategicFleetSignature&&strategicFleetVisual?.parent)return;
+ if(strategicFleetVisual?.parent)strategicFleetVisual.parent.remove(strategicFleetVisual);
+ strategicFleetVisual=null;strategicFleetSignature=signature;
+ if(orbitalFleetCount(fleet)<1)return;
+ const host=regionGroups[clamp(fleet.sector,0,15)];if(!host)return;
+ const group=new THREE.Group();group.name='independent-strategic-fleet';group.position.set(0,4.1,5.4);host.add(group);
+ const hull=mat('strategicFleetHull',0x9bd9ee),wing=mat('strategicFleetWing',0x40547d),glow=mat('strategicFleetGlow',0x72e8ff,.22);
+ let slot=0;
+ for(const type of orbitalShips){
+  const count=Math.min(3,Math.max(0,fleet.ships?.[type.id]||0));
+  for(let n=0;n<count;n++){
+   const ship=new THREE.Group(),scale=type.id==='scout'?.58:type.id==='frigate'?.78:type.id==='carrier'?1.05:1.15;
+   mesh(ship,new THREE.ConeGeometry(.24*scale,.95*scale,7),hull,0,0,-.25*scale).rotation.x=Math.PI/2;
+   box(ship,0,0,.08*scale,.34*scale,.13*scale,.7*scale,hull);
+   for(const side of [-1,1]){box(ship,side*.36*scale,-.03,.08,.64*scale,.055*scale,.26*scale,wing);mesh(ship,new THREE.SphereGeometry(.07*scale,8,6),glow,side*.42*scale,-.02,.26*scale);}
+   ship.position.set(((slot%4)-1.5)*.72,Math.sin(slot*1.7)*.16,Math.floor(slot/4)*.58);ship.rotation.y=slot*.22;group.add(ship);slot++;
+  }
+ }
+ strategicFleetVisual=group;
 }
 function renderCampaignMap(){
  const host=$('campaign-worlds');if(!host)return;
@@ -1201,15 +1231,15 @@ function advanceIsland(){
  S.worldsCleared=Array.isArray(S.worldsCleared)?S.worldsCleared:[];if(!S.worldsCleared.includes(S.islandIndex))S.worldsCleared.push(S.islandIndex);
  const survivors=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,Number(r.localPopulation)||0),0);
  const carry={};for(const key of ['food','wood','stone','iron','knowledge'])carry[key]=Math.floor((S.resources[key]||0)*.35);
- S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(S.islandIndex);
- if(S.islandIndex>=TOTAL_ISLANDS){S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i);S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
+ S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(Math.min(S.islandIndex,TOTAL_ISLANDS-1));
+ if(S.islandIndex>=TOTAL_ISLANDS){S.islandIndex=TOTAL_ISLANDS-1;S.islandName=islandName(S.islandIndex);S.epoch=9;S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i);S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
  const next=createPlanetRegions(S.islandIndex);
  next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
  const people=Math.max(1,survivors);next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
  next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
  next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
- S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.tech=[];S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
+ S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
  S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
  S.enemy={name:'Iron Citadel',age:S.age,army:14,yearAction:0,mood:'Expanding'};
  S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
