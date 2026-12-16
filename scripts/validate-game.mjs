@@ -5,7 +5,13 @@ const game = readFileSync('game.js', 'utf8');
 const html = readFileSync('index.html', 'utf8');
 
 const occurrences = (pattern) => [...game.matchAll(pattern)].length;
+const htmlIds = new Set([...html.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]));
+const dynamicallyCreatedIds = new Set(['sector-claim','sector-attack','sector-reinforce','sector-build','recruit-btn','settle-sector']);
+const missingDomIds = [...new Set([...game.matchAll(/\\$\\('([^']+)'\\)/g)].map((match) => match[1]))]
+  .filter((id) => !htmlIds.has(id) && !dynamicallyCreatedIds.has(id));
 const checks = [
+  ['all static game DOM references resolve to HTML elements', missingDomIds.length===0],
+  ['planet and epoch HUD uses a CSS class selector for the brand subtitle', game.includes("document.querySelector('.brand-sub')") && !game.includes("$('.brand-sub')")],
   ['planetary surface uses lunar craters and orbital infrastructure', game.includes('Meteor craters') && game.includes('orbital relay')],
   ['controlled sectors display animated spacecraft', game.includes('function createFleetVisual(index)') && game.includes('fleetAnimations=fleetAnimations.filter')],
   ['orbital shipyard can be constructed and has its own model', game.includes("name:'Orbital shipyard'") && game.includes("kind==='shipyard'") && game.includes("type==='shipyard'")],
