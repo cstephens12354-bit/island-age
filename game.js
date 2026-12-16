@@ -420,43 +420,42 @@ function sectorBuildSlot(slot,footprint=1.35){
  return {x:clamp(x,-limit,limit),z:clamp(z,-limit,limit)};
 }
 function rebuildRegionDecor(i){
-  const group=decorGroups[i];if(!group)return;while(group.children.length){group.remove(group.children[0]);}
-  const r=S.regions[i],b=r.buildings||{};
-  let n=0;Object.entries(b).forEach(([type,count])=>{for(let j=0;j<count;j++){const slot=n++,position=sectorBuildSlot(slot),x=position.x,z=position.z;if(type==='tower'){
-   const age=S.age||1,stone=age>=4?0xb8b8ae:age>=3?0x92958b:age>=2?0x9a795c:0x8c9c8d;
-   addTower(group,x,z,.8,stone);
-  }else if(type==='barracks'){
-   addSciFiStructure(group,x,z,'barracks',.95);
-  }else if(type==='armoury'){
-   addSciFiStructure(group,x,z,'armoury',.95);
-  }else if(type==='fortress'){
-   addSciFiStructure(group,x,z,'bastion',.95);
-   if((S.age||1)>=3)addFlag(group,x+.4,z+.4,0xd6b56d);
-  }else if(type==='farm'){
-   addSciFiStructure(group,x,z,'dome',1.05);
-   for(let k=0;k<4;k++){const rowZ=z-.2+k*.13;for(let j=0;j<3;j++){const crop=box(group,x-.25+j*.22,.47,rowZ,.045,.16+(j%2)*.05,.035,mat('cropAge'+age,age>=4?0x91a95b:age>=2?0xa4ae59:0x9caf5d));crop.rotation.z=(j%2?-.12:.12);}}
-   addFarmAnimal(group,x-.53,z+.42,.72,'sheep');addFarmAnimal(group,x+.52,z+.4,.72,'cow');
-   if(age>=2)addWindmill(group,x+.58,z-.45,.68);
-  }else if(type==='house')addSciFiStructure(group,x,z,'habitat',1);else if(type==='sawmill')addSciFiStructure(group,x,z,'foundry',1);else if(type==='quarry'||type==='mine')addSciFiStructure(group,x,z,'extractor',1);}});
-  // Fortified settlements gain a visible perimeter: palisades in the early ages, stone curtain walls later.
-  const wallLevel=(b.fortress||0)>0?2:((b.tower||0)>=2?1:0);
-  if(wallLevel)addFortificationWalls(group,wallLevel);
-  if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54,.34);}
-  // Stronger sector identity: forests, cultivated ground and mineral outcrops are visible before construction.
-  if(r.resource==='wood'||r.type==='Forest'){
-   for(let k=0;k<11;k++){const a=k*2.399+.35,rad=2.1+(k%4)*.5;addTree(group,Math.cos(a)*rad,Math.sin(a)*rad,.62+(k%3)*.09,.34);}
-   for(let k=0;k<3;k++)addGrassTuft(group,-.22+k*.22,.25,.62,.34);
-  }else if(r.resource==='food'||r.type==='Farmland'||r.type==='Grassland'||r.type==='Homeland'){
-   for(let row=0;row<4;row++){const z=-3.1+row*.56;for(let col=0;col<5;col++){const x=-2.96+col*.44;addGrassTuft(group,x,z,.38,.34);}}
-   for(const side of [-1,1])for(let k=0;k<5;k++){const shrub=addTree(group,side*3.44,-2.7+k*1.24,.56,.34);shrub.scale.setScalar(.72);}
-  }else if(r.resource==='stone'||r.resource==='iron'||r.type==='Highland'){
-   for(let k=0;k<9;k++){const a=k*2.399,rad=1.7+(k%4)*.62;addRock(group,Math.cos(a)*rad,.43,Math.sin(a)*rad,.62+(k%3)*.12,r.resource==='iron'?0x777d7d:0x96958a);}
-   if(r.resource==='iron')for(let k=0;k<4;k++)addRock(group,-.42+k*.28,.45,.18,.42,0x565e60);
+ const group=decorGroups[i];if(!group)return;while(group.children.length)group.remove(group.children[0]);
+ const r=S.regions[i],b=r.buildings||{};let slot=0;
+ for(const [type,count] of Object.entries(b)){
+  for(let n=0;n<count;n++){
+   const p=sectorBuildSlot(slot++),x=p.x,z=p.z;
+   if(type==='tower')addSciFiStructure(group,x,z,'defence',.9);
+   else if(type==='barracks')addSciFiStructure(group,x,z,'barracks',.95);
+   else if(type==='armoury')addSciFiStructure(group,x,z,'armoury',.95);
+   else if(type==='fortress')addSciFiStructure(group,x,z,'bastion',.95);
+   else if(type==='farm')addSciFiStructure(group,x,z,'dome',1.05);
+   else if(type==='house')addSciFiStructure(group,x,z,'habitat',1);
+   else if(type==='sawmill')addSciFiStructure(group,x,z,'foundry',1);
+   else if(type==='quarry'||type==='mine')addSciFiStructure(group,x,z,'extractor',1);
   }
-  const footpath=box(group,0,.355,1.55,1.12,.025,.28,mat('sectorpath',0xb39a70));
-  footpath.rotation.y=(i%2)*.08;
-  // Small ground details soften empty corners without obscuring buildings or workers.
-  for(let k=0;k<7;k++){const a=k*2.399,rad=1.65+(k%3)*.12;if(k%2===0)addGrassTuft(group,Math.cos(a)*rad,Math.sin(a)*rad,.48,.34);else addRock(group,Math.cos(a)*rad,.46,Math.sin(a)*rad,.38,k%4===1?0x96958a:0x7f857a);}
+ }
+ // Natural alien terrain: mineral shards, basalt rubble and low bioluminescent growth.
+ const terrainSeed=i*17.13;
+ for(let k=0;k<12;k++){
+  const a=k*2.399+terrainSeed,rad=2.2+(k%4)*.58,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+  if((r.resource==='iron'||r.resource==='stone'||r.resource==='wood')&&k%3!==0){
+   const crystal=mesh(group,new THREE.ConeGeometry(.16+(k%3)*.045,.45+(k%4)*.13,5),mat('sectorCrystal'+i, r.resource==='iron'?0x6e9fc1:r.resource==='wood'?0x62a88d:0x9698b8),x,.48,z);crystal.rotation.z=Math.sin(a)*.18;
+  }else{
+   const rock=mesh(group,new THREE.DodecahedronGeometry(.18+(k%3)*.07,0),mat('sectorRubble'+i,0x6e7086),x,.39,z);rock.scale.set(1,.55,.82);
+  }
+ }
+ // Defence pylons mark the edge of fortified installations without medieval walls.
+ const defence=(b.fortress||0)>0?4:(b.tower||0)>=2?2:0;
+ for(let k=0;k<defence;k++){
+  const a=k*Math.PI*2/defence,x=Math.cos(a)*4.15,z=Math.sin(a)*4.15;
+  const pylon=addSciFiStructure(group,x,z,'defence',.52);
+  pylon.rotation.y=-a;
+ }
+ if(r.owner!=='neutral'&&r.garrison>0){
+  const marker=mesh(group,new THREE.TorusGeometry(.34,.045,5,18),mat('sectorBeacon'+i, r.owner==='player'?0x64d8f2:0xe57b9b),-3.7,.48,-3.7);
+  marker.rotation.x=Math.PI/2;
+ }
 }
 function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
