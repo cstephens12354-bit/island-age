@@ -356,3 +356,10 @@ button:disabled{cursor:not-allowed}
 @keyframes intro-art-reveal{from{opacity:.25;transform:scale(1.055)}to{opacity:.88;transform:scale(1)}}
 @media(max-width:600px){.intro-art{object-position:57% center;opacity:.82}.intro-overlay:after{background:linear-gradient(0deg,rgba(3,8,18,.9),transparent 72%)}}
 @media(prefers-reduced-motion:reduce){.intro-art{animation:none}}
+
+
+/* Clear, actionable feedback when a player attempts an unavailable action. */
+button[aria-disabled="true"]{opacity:.58;cursor:not-allowed;filter:saturate(.55)}
+button[aria-disabled="true"]:hover{border-color:rgba(141,207,255,.5);box-shadow:none;transform:none}
+#toast{max-width:min(560px,calc(100vw - 28px));white-space:normal;line-height:1.45;text-align:left;padding:12px 16px;font-size:12px}
+#toast.show{z-index:60}
