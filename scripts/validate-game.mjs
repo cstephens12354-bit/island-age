@@ -42,6 +42,7 @@ const checks = [
   ['food-shortage losses update military composition', /function removePopulation[\s\S]*?removeUnitCount\(remaining,1\)[\s\S]*?setUnitMix\(r,remaining\)/.test(game)],
   ['rival garrison changes re-normalise unit mixes', game.includes('capital.r.garrison++;ensureUnitMix(capital.r);') && game.includes('ensureUnitMix(donor.r);ensureUnitMix(thin.r);')],
   ['legacy saves reconcile marine population to garrisons', /function loadData[\s\S]*?const soldierDelta=r.garrison-r.localJobs.soldiers[\s\S]*?r.localHousing=Math.max\(r.localHousing,r.localPopulation\)/.test(game)],
+  ['older soldier-based saves migrate to marine workforce keys', game.includes('S.jobs.marines=data.jobs.soldiers') && game.includes('r.localJobs.marines=r.localJobs.soldiers')],
   ['empty outposts cannot gain phantom farmers during migration', game.includes('const free=Math.max(0,Math.min(2,r.localPopulation-1))') && game.includes('if(take>0){r.localJobs[role]-=take;break;}')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
