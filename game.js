@@ -377,6 +377,25 @@ function ensureUnitMix(r){
  if(total>garrison){let excess=total-garrison;for(const id of ['militia','spearmen','archers','knights']){const take=Math.min(excess,r.unitMix[id]);r.unitMix[id]-=take;excess-=take;if(!excess)break;}}
  return r.unitMix;
 }
+function copyUnitMix(r){
+ const mix=ensureUnitMix(r);return Object.fromEntries(militaryUnits.map(u=>[u.id,mix[u.id]||0]));
+}
+function removeUnitCount(mix,count){
+ // Militia take the heaviest losses first; trained troops are preserved where possible.
+ for(const id of ['militia','archers','spearmen','knights']){
+  const take=Math.min(count,mix[id]||0);mix[id]=(mix[id]||0)-take;count-=take;if(!count)break;
+ }
+ return mix;
+}
+function addUnitMix(a,b){
+ for(const u of militaryUnits)a[u.id]=(a[u.id]||0)+(b[u.id]||0);
+ return a;
+}
+function setUnitMix(r,mix){
+ r.unitMix=Object.fromEntries(militaryUnits.map(u=>[u.id,Math.max(0,Math.floor(mix[u.id]||0))]));
+ r.garrison=totalAssigned(r.unitMix);
+ return r.unitMix;
+}
 function unitAttackBonus(r){const mix=ensureUnitMix(r);return militaryUnits.reduce((n,u)=>n+(mix[u.id]||0)*u.bonus,0);}
 function trainMilitaryUnit(id){
  const unit=militaryUnits.find(u=>u.id===id),r=S.regions[S.selected];if(!unit||r.owner!=='player')return;
@@ -422,17 +441,16 @@ function makeBattleSoldier(parent,x,z,colour,index=0,type='militia'){
  return {unit,legL,legR,healthBack,healthFill,phase:index*.9,type,baseX:x,baseZ:z,casualty:false};
 }
 function battleFormation(region,limit=12){
- const source=region.unitMix||{militia:Math.max(0,region.garrison||0)};
- const types=[];for(const id of ['knights','spearmen','archers','militia'])for(let n=0;n<Math.max(0,Math.floor(source[id]||0))&&types.length<limit;n++)types.push(id);
- if(!types.length)types.push('militia');
+ const source=copyUnitMix(region),types=[];
+ for(const id of ['knights','spearmen','archers','militia'])for(let n=0;n<Math.max(0,Math.floor(source[id]||0))&&types.length<limit;n++)types.push(id);
  return types;
 }
-function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0){
+function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0,attackerTroops=12){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0x4d91bd:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x4f83bd:S.regions[target].faction==='gold'?0xd3a64e:0xb94e43):0x4d91bd;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
- const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source]),defendTypes=battleFormation(S.regions[target],10),projectiles=[];
+ const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source],attackerTroops),defendTypes=battleFormation(S.regions[target],10),projectiles=[];
  // Attackers form a wedge; defenders hold a compact shield line on their ground.
  attackTypes.forEach((type,i)=>{const row=Math.floor(i/4),col=i%4,x=(col-1.5)*.48,z=(row-1)*.52+Math.abs(col-1.5)*.08;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i,type));});
  defendTypes.forEach((type,i)=>{const row=Math.floor(i/5),col=i%5,x=(col-2)*.43,z=(row-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i,type));});
@@ -499,22 +517,28 @@ function startCombat(source,target,attacker){
  const defender=to.owner,attack=attackPower(troops,attacker,from)+(Math.random()*3.5),defence=getRegionDefence(to,defender)+(Math.random()*2.5),win=attack>=defence;
  const attackerLosses=win?clamp(Math.floor(troops*(.16+(defence/(attack+defence))*.32)),1,Math.max(1,troops-1)):clamp(Math.ceil(troops*(.36+(defence/(attack+defence))*.28)),1,troops);
  const defenderLosses=win?(to.garrison||0):Math.min(to.garrison||0,Math.max(0,Math.floor(troops*.45)));
+ const originalAttackMix=copyUnitMix(from),reserveMix=removeUnitCount({...originalAttackMix},troops);
+ const sentMix={...originalAttackMix};removeUnitCount(sentMix,1);
+ const survivingAttackMix=removeUnitCount(sentMix,attackerLosses);
+ const defenderMix=copyUnitMix(to);
  toast('⚔️ Armies are marching to '+to.name+'!');
  animateBattle(source,target,attacker,()=>{
-  from.garrison=Math.max(1,from.garrison-troops);
   if(isPlayer){from.localJobs=from.localJobs||{};from.localJobs.soldiers=Math.max(0,(from.localJobs.soldiers||0)-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
   else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player'){to.localJobs=to.localJobs||{};to.localJobs.soldiers=Math.max(0,(to.localJobs.soldiers||0)-defenderLosses);}}
   if(win){
-   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;if(isPlayer)to.localHousing=Math.max(6,to.localHousing||0);syncEmpireResources();syncWorkforceTotals();
-   if(isPlayer){logEvent('⚔️ Your army captured '+to.name+' from '+factionName({faction:attackerFaction})+'.','good');toast(to.name+' captured!');}
-   else{logEvent('🔥 '+factionState(from).name+' captured '+to.name+'.','enemy');toast(to.name+' has fallen to '+factionState(from).name+'!');}
+   setUnitMix(from,reserveMix);
+   setUnitMix(to,survivingAttackMix);
+   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.defence=attacker==='player'?0:1;if(isPlayer)to.localHousing=Math.max(6,to.localHousing||0);syncEmpireResources();syncWorkforceTotals();
+   if(isPlayer){logEvent('⚔️ Your army captured '+to.name+' from '+factionName({faction:attackerFaction})+'. '+attackerLosses+' attackers fell; '+defenderLosses+' defenders were lost.','good');toast(to.name+' captured!');}
+   else{logEvent('🔥 '+factionState(from).name+' captured '+to.name+'. '+attackerLosses+' attackers fell.','enemy');toast(to.name+' has fallen to '+factionState(from).name+'!');}
   }else{
-   from.garrison+=troops-attackerLosses;to.garrison=Math.max(0,(to.garrison||0)-defenderLosses);
-   if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
-   else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'.','good');toast('Enemy attack repelled!');}
+   setUnitMix(from,addUnitMix(reserveMix,survivingAttackMix));
+   setUnitMix(to,removeUnitCount(defenderMix,defenderLosses));
+   if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers; '+defenderLosses+' defenders fell.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
+   else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'. '+defenderLosses+' defenders fell.','good');toast('Enemy attack repelled!');}
   }
   battleInProgress=false;syncWorkforceTotals();syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
- },attackerLosses,defenderLosses);
+ },attackerLosses,defenderLosses,troops);
  return win;
 }
 function claimRegion(index,owner='player'){
