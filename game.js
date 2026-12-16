@@ -174,8 +174,9 @@ function createVillagers(index){
  const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
  const skin=mat('villagerSkin',0xd7ad83),trousers=mat('villagerTrousers',0x514b42),toolMat=mat('villagerTool',0x8a7657);
  const jobs=['farmers','woodcutters','miners','researchers','builders','soldiers'];
+ const roleForVillager=n=>{if(owner==='enemy')return 'soldiers';let cursor=n;for(const job of jobs){const assigned=sector.localJobs?.[job]||0;if(cursor<assigned)return job;cursor-=assigned;}return 'idle';};
  for(let n=0;n<count;n++){
-  const role=owner==='enemy'?'soldiers':(jobs.find(j=>n<jobs.slice(0,jobs.indexOf(j)+1).reduce((sum,k)=>sum+(sector.localJobs?.[k]||0),0))||'farmers'),person=new THREE.Group();
+  const role=roleForVillager(n),person=new THREE.Group();
   mesh(person,new THREE.CylinderGeometry(.095,.12,.27,7),tunic,0,.28,0);
   mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
   if(role==='soldiers')mesh(person,new THREE.ConeGeometry(.105,.13,7),mat('workerHelmet'+owner,owner==='player'?0x9aaeb9:0x9c765d),0,.61,0);
@@ -189,7 +190,7 @@ function createVillagers(index){
   else if(role==='builders')mesh(person,new THREE.BoxGeometry(.18,.1,.12),mat('builderToolbox',0x9b7952),.19,.34,0);
   else if(role==='soldiers')mesh(person,new THREE.BoxGeometry(.2,.25,.07),mat('workerShield'+owner,owner==='player'?0x8eb7c8:0xc16d59),.17,.25,.03);
   group.add(person);
-  const station={farmers:[-.82,.62],woodcutters:[-1.05,-.48],miners:[.92,-.55],researchers:[.1,-1.05],builders:[.95,.72],soldiers:[-.15,.95]}[role];
+  const station={farmers:[-.82,.62],woodcutters:[-1.05,-.48],miners:[.92,-.55],researchers:[.1,-1.05],builders:[.95,.72],soldiers:[-.15,.95],idle:[.05,.15]}[role];
   workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,role,stationX:station[0]+(n%2)*.22,stationZ:station[1]+Math.floor(n/2)*.16});
  }
 }
@@ -370,10 +371,10 @@ function startCombat(source,target,attacker){
  toast('⚔️ Armies are marching to '+to.name+'!');
  animateBattle(source,target,attacker,()=>{
   from.garrison=Math.max(1,from.garrison-troops);
-  if(isPlayer){S.jobs.soldiers=Math.max(0,S.jobs.soldiers-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
-  else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player')S.jobs.soldiers=Math.max(0,S.jobs.soldiers-defenderLosses);}
+  if(isPlayer){from.localJobs=from.localJobs||{};from.localJobs.soldiers=Math.max(0,(from.localJobs.soldiers||0)-attackerLosses);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);}}
+  else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player'){to.localJobs=to.localJobs||{};to.localJobs.soldiers=Math.max(0,(to.localJobs.soldiers||0)-defenderLosses);}}
   if(win){
-   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;syncEmpireResources();
+   to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.garrison=Math.max(1,troops-attackerLosses);to.defence=attacker==='player'?0:1;if(isPlayer)to.localHousing=Math.max(6,to.localHousing||0);syncEmpireResources();syncWorkforceTotals();
    if(isPlayer){logEvent('⚔️ Your army captured '+to.name+' from '+factionName({faction:attackerFaction})+'.','good');toast(to.name+' captured!');}
    else{logEvent('🔥 '+factionState(from).name+' captured '+to.name+'.','enemy');toast(to.name+' has fallen to '+factionState(from).name+'!');}
   }else{
@@ -381,14 +382,14 @@ function startCombat(source,target,attacker){
    if(isPlayer){logEvent('⚔️ Your assault on '+to.name+' was repelled. You lost '+attackerLosses+' soldiers.','enemy');toast('Attack repelled — regroup and strengthen your army.');}
    else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'.','good');toast('Enemy attack repelled!');}
   }
-  battleInProgress=false;syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
+  battleInProgress=false;syncWorkforceTotals();syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
  });
  return win;
 }
 function claimRegion(index,owner='player'){
   const r=S.regions[index];const source=transferSource(index,owner);if(source<0)return false;
   if(owner==='player'){if(!spend({food:22,wood:8}))return false;}else{if(S.enemy.army<2)return false;}
-  S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;syncEmpireResources();r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
+  S.regions[source].garrison-=1;r.owner=owner;r.garrison=1;r.defence=0;if(owner==='player')r.localHousing=Math.max(6,r.localHousing||0);syncEmpireResources();syncWorkforceTotals();r.buildings=r.buildings||{};if(owner==='player'){S.regions[source].garrison=Math.max(1,S.regions[source].garrison);logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}else{S.enemy.army+=0;logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
   syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
 }
 function reinforceRegion(index){const target=S.regions[index];const source=findAdjacentOwner(index,'player').map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];if(!source){toast('No spare neighbouring troops available.');return;}const amount=source.g-1;S.regions[source.i].garrison-=amount;target.garrison+=amount;syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);}
@@ -457,7 +458,7 @@ function researchTech(id){
  if(!t.requires.every(x=>S.tech.includes(x))){toast('Research the prerequisites first.');return;}
  if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
  if(S.resources.knowledge<t.cost){toast('You need more Lore.');return;}
- S.resources.knowledge-=t.cost;S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
+ if(!spend({knowledge:t.cost})){toast('Your pooled Lore is unavailable.');return;}S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
  renderAll();saveGame(false);
 }
 function recruitSoldier(){
