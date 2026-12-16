@@ -269,9 +269,10 @@ function createVillagers(index){
  const roleForVillager=n=>{if(owner==='enemy')return 'soldiers';let cursor=n;for(const job of jobs){const assigned=sector.localJobs?.[job]||0;if(cursor<assigned)return job;cursor-=assigned;}return 'idle';};
  for(let n=0;n<count;n++){
   const role=roleForVillager(n),person=new THREE.Group();
-  mesh(person,new THREE.CylinderGeometry(.095,.12,.27,7),tunic,0,.28,0);
-  mesh(person,new THREE.SphereGeometry(.085,8,7),skin,0,.49,0);
-  if(role==='soldiers')mesh(person,new THREE.ConeGeometry(.105,.13,7),mat('workerHelmet'+owner,owner==='player'?0x9aaeb9:0x9c765d),0,.61,0);
+  mesh(person,new THREE.CylinderGeometry(.105,.13,.3,8),tunic,0,.28,0);
+  mesh(person,new THREE.SphereGeometry(.105,10,8),mat('spaceHelmet'+owner,owner==='player'?0x9edcf0:owner==='enemy'?0xe18aa7:0xb2b6d0),0,.52,0);
+  mesh(person,new THREE.SphereGeometry(.067,8,6),skin,0,.53,.045);
+  mesh(person,new THREE.BoxGeometry(.25,.055,.19),trousers,0,.14,0);
   const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0),legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
   const armL=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,-.13,.29,0),armR=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);
   armL.rotation.z=.45;armR.rotation.z=-.45;
