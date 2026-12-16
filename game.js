@@ -856,7 +856,16 @@ function renderBuild(){
  return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Installations are sector-specific: hydroponics domes, extractors and defences only benefit the sector where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost),full=Object.values(S.regions[S.selected].buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)>=16;return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||(S.regions[S.selected].localJobs?.builders||0)<1||full?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
 }
 function renderResearch(){
- return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Scientists generate research data each cycle. Discoveries unlock better production, stronger marines and the next era.</p>'+techs.map(t=>{const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';}).join('');
+ const groups=Array.from({length:9},(_,index)=>{
+  const epoch=index+1,nodes=techs.filter(t=>(t.epoch||1)===epoch);
+  if(!nodes.length)return '';
+  const status=epoch<S.epoch?'ARCHIVED':epoch===S.epoch?'CURRENT EPOCH':'FUTURE EPOCH';
+  return '<div class="section-label">Epoch '+epoch+' · '+epochNames[index]+' <span class="tag">'+status+'</span></div>'+nodes.map(t=>{
+   const done=S.tech.includes(t.id),ready=t.requires.every(id=>S.tech.includes(id)),locked=S.epoch<(t.epoch||1)||S.age<t.age-1||!ready,afford=S.resources.knowledge>=t.cost;
+   return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';
+  }).join('');
+ }).join('');
+ return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><p class="tiny">Research now spans all nine epochs. Technologies remain with your expedition between planets, and each new epoch reveals the next branch of the technology tree.</p>'+groups;
 }
 function diplomacyAction(id,action){
  const f=S.factions[id];if(!f)return;
@@ -921,7 +930,7 @@ function renderArmy(){
   const shipBuild=orbitalShips.map(u=>'<button class="action-card" data-build-ship="'+u.id+'" '+(!shipyardHere||!u.requires.every(id=>S.tech.includes(id))||!canAfford(u.cost)?'disabled':'')+'><span class="art">'+u.icon+'</span><span class="copy"><b>Construct '+u.name+'</b><small>'+(u.requires.length&&!u.requires.every(id=>S.tech.includes(id))?'Requires '+u.requires.map(id=>techs.find(t=>t.id===id)?.name||id).join(', '):'Built at an orbital shipyard · joins the independent fleet')+'</small></span><span class="cost">'+costText(u.cost)+'</span></button>').join('');
   const destinations=S.regions.map((r,i)=>({r,i})).filter(x=>x.i!==orbital.sector);
   const fleetOrders=destinations.map(({r,i})=>r.owner==='enemy'
-    ?'<button class="secondary fleet-dispatch" data-fleet-bombard="'+i+'" '+(shipCount<1||orbital.order?'disabled':'')+'>⚔️ Bombard '+r.name+'</button>'
+    ?'<button class="secondary fleet-dispatch" data-fleet-bombard="'+i+'" '+(shipStrength<7||orbital.order?'disabled':'')+'>⚔️ Bombard '+r.name+'</button>'
     :r.owner==='player'
       ?'<button class="secondary fleet-dispatch" data-fleet-move="'+i+'" '+(shipCount<1||orbital.order?'disabled':'')+'>🚀 Move to '+r.name+'</button>'
       :'').join('');
@@ -1133,7 +1142,7 @@ function orderOrbitalFleet(order,target){
  const fleet=S.orbitalFleet,sector=S.regions[target];
  if(!fleet||!sector||!['move','bombard'].includes(order)||target===fleet.sector||fleet.order||orbitalFleetCount(fleet)<1)return false;
  if(order==='move'&&sector.owner!=='player'){toast('The fleet can only transfer to a friendly orbital station.');return false;}
- if(order==='bombard'&&sector.owner!=='enemy'){toast('Select a rival-held sector for orbital bombardment.');return false;}
+ if(order==='bombard'&&sector.owner!=='enemy'){toast('Select a rival-held sector for orbital bombardment.');return false;}if(order==='bombard'&&orbitalFleetStrength(fleet)<7){toast('A scout alone cannot conduct orbital bombardment. Build a frigate or stronger vessel.');return false;}
  fleet.order=order;fleet.target=target;fleet.travelYears=1;
  logEvent((order==='bombard'?'⚔️ Orbital strike group':'🚀 Fleet')+' departed for '+sector.name+'.','info');toast('Fleet orders accepted. Arrival is expected next cycle.');renderAll();saveGame(false);return true;
 }
