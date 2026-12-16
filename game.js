@@ -118,7 +118,7 @@ function freshState(){
  regions[0].localStock={food:120,wood:65,stone:45,iron:15,knowledge:0};
  regions[0].localPopulation=18;regions[0].localHousing=24;regions[0].localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:4};
  return {
-  version:7,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName(0),campaignComplete:false,worldsCleared:[],orbitalFleet:{sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0},paused:true,speed:1,tab:'overview',selected:0,
+  version:8,year:1,age:1,epoch:1,islandIndex:0,islandName:islandName(0),campaignComplete:false,worldsCleared:[],unlockedWorlds:[0],pendingPlanetSelection:false,pendingSurvivors:0,pendingCarry:{},orbitalFleet:{sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0},paused:true,speed:1,tab:'overview',selected:0,
   resources:{food:120,wood:65,stone:45,iron:15,knowledge:0},
   population:18,housing:24,
   jobs:{farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:4},
@@ -1270,12 +1270,14 @@ function updateOrbitalStrikeVisuals(dt){
 }
 function renderCampaignMap(){
  const host=$('campaign-worlds');if(!host)return;
+ const cleared=S.worldsCleared||[],unlocked=S.unlockedWorlds||[S.islandIndex];
  host.innerHTML=Array.from({length:TOTAL_ISLANDS},(_,i)=>{
-  const completed=(S.worldsCleared||[]).includes(i),current=i===S.islandIndex&&!S.campaignComplete,locked=!completed&&!current,epoch=Math.floor(i/3)+1;
-  return '<button type="button" class="campaign-world '+(completed?'completed':current?'current':'locked')+'" data-world="'+i+'" '+(locked?'disabled':'')+'><span class="world-index">WORLD '+String(i+1).padStart(2,'0')+'</span><b>'+islandName(i)+'</b><small>EPOCH '+epoch+' · '+epochNames[epoch-1]+'</small><span class="world-status">'+(completed?'✓ CONQUERED':current?'● CURRENT':'LOCKED')+'</span></button>';
+  const completed=cleared.includes(i),current=i===S.islandIndex&&!S.pendingPlanetSelection&&!S.campaignComplete,available=!completed&&unlocked.includes(i),locked=!completed&&!current&&!available,epoch=Math.floor(i/3)+1;
+  const status=completed?'✓ CONQUERED':current?'● CURRENT':available?'◉ AVAILABLE':'LOCKED';
+  return '<button type="button" class="campaign-world '+(completed?'completed':current?'current':available?'available':'locked')+'" data-world="'+i+'" '+(locked?'disabled':'')+'><span class="world-index">WORLD '+String(i+1).padStart(2,'0')+'</span><b>'+islandName(i)+'</b><small>EPOCH '+epoch+' · '+epochNames[epoch-1]+'</small><span class="world-status">'+status+'</span></button>';
  }).join('');
- host.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.world);if(i===S.islandIndex){$('campaign-map-screen').classList.add('hidden');return;}if((S.worldsCleared||[]).includes(i))toast(islandName(i)+' has been conquered. Campaign progress is sequential.');}));
- $('campaign-progress').textContent=(S.worldsCleared||[]).length+' / '+TOTAL_ISLANDS+' WORLDS CONQUERED';
+ host.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.world);if((S.worldsCleared||[]).includes(i)){toast(islandName(i)+' has already been conquered.');return;}if(S.pendingPlanetSelection&&(S.unlockedWorlds||[]).includes(i)){selectCampaignWorld(i);return;}if(i===S.islandIndex){$('campaign-map-screen').classList.add('hidden');return;}}));
+ $('campaign-progress').textContent=cleared.length+' / '+TOTAL_ISLANDS+' WORLDS CONQUERED';
 }
 function openCampaignMap(){renderCampaignMap();$('campaign-map-screen').classList.remove('hidden');}
 function createPlanetRegions(planetIndex){
@@ -1299,23 +1301,45 @@ function createPlanetRegions(planetIndex){
  });
  return regions;
 }
+function nextCampaignWorlds(current,cleared){
+ const start=Math.floor(current/3)*3,epochWorlds=Array.from({length:3},(_,i)=>start+i).filter(i=>i<TOTAL_ISLANDS-1);
+ const remaining=epochWorlds.filter(i=>!cleared.includes(i));
+ if(remaining.length)return remaining;
+ return start<24?[start+3,start+4,start+5]:[27];
+}
 function advanceIsland(){
- S.worldsCleared=Array.isArray(S.worldsCleared)?S.worldsCleared:[];if(!S.worldsCleared.includes(S.islandIndex))S.worldsCleared.push(S.islandIndex);
+ const current=S.islandIndex;
+ S.worldsCleared=Array.isArray(S.worldsCleared)?S.worldsCleared:[];
+ if(!S.worldsCleared.includes(current))S.worldsCleared.push(current);
+ if(S.worldsCleared.length>=TOTAL_ISLANDS){
+  S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i);S.unlockedWorlds=[];S.pendingPlanetSelection=false;S.campaignEnded=true;S.campaignComplete=true;S.won=true;S.paused=true;
+  showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;
+ }
  const survivors=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,Number(r.localPopulation)||0),0);
  const carry={};for(const key of ['food','wood','stone','iron','knowledge'])carry[key]=Math.floor((S.resources[key]||0)*.35);
- S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(Math.min(S.islandIndex,TOTAL_ISLANDS-1));
- if(S.islandIndex>=TOTAL_ISLANDS){S.islandIndex=TOTAL_ISLANDS-1;S.islandName=islandName(S.islandIndex);S.epoch=9;S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i);S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
- const next=createPlanetRegions(S.islandIndex);
+ S.pendingSurvivors=survivors;S.pendingCarry=carry;S.unlockedWorlds=nextCampaignWorlds(current,S.worldsCleared);S.pendingPlanetSelection=true;S.paused=true;
+ logEvent('🪐 '+S.islandName+' secured. Choose the next planetary theatre from the campaign map.','good');
+ renderAll();openCampaignMap();toast('Planet secured. Choose your next destination.');saveGame(false);
+}
+function selectCampaignWorld(index){
+ if(!Number.isInteger(index)||index<0||index>=TOTAL_ISLANDS)return false;
+ if((S.worldsCleared||[]).includes(index)){toast(islandName(index)+' has already been conquered.');return false;}
+ if(!S.pendingPlanetSelection||!(S.unlockedWorlds||[]).includes(index)){toast('That planetary theatre is not currently available.');return false;}
+ const survivors=Math.max(1,Number(S.pendingSurvivors)||1),carry={...(S.pendingCarry||{})};
+ const next=createPlanetRegions(index);
  next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
- const people=Math.max(1,survivors);next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
+ const people=survivors;next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);
+ const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
  next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
- next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
- S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};applyPlanetTheme();S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
+ next[0].localStock={food:Math.max(45,carry.food||0),wood:Math.max(25,carry.wood||0),stone:Math.max(20,carry.stone||0),iron:carry.iron||0,knowledge:carry.knowledge||0};
+ S.islandIndex=index;S.epoch=Math.min(9,Math.floor(index/3)+1);S.islandName=islandName(index);S.age=Math.max(S.age,Math.min(4,S.epoch));S.year=1;S.selected=0;
+ S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.orbitalFleet=S.orbitalFleet||{ships:{scout:1,frigate:0,carrier:0,destroyer:0},missions:0};S.orbitalFleet.sector=0;S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;
  S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
  S.enemy={name:'Iron Citadel',age:S.age,army:14,yearAction:0,mood:'Expanding'};
  S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
- syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();showChronicle('A new planet awaits','You have reached '+S.islandName+', planet '+(S.islandIndex+1)+' of '+TOTAL_ISLANDS+'. '+survivors+' survivors have carried their experience into the next struggle.');saveGame(false);
+ S.pendingPlanetSelection=false;S.pendingSurvivors=0;S.pendingCarry={};S.campaignEnded=false;S.campaignComplete=false;S.won=false;S.paused=false;
+ applyPlanetTheme();syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();$('campaign-map-screen').classList.add('hidden');toast('Expedition launched for '+S.islandName+'.');saveGame(false);return true;
 }
 function checkCampaignEnd(){
  if(ownedCount('player')===0){S.campaignEnded=true;S.won=false;showChronicle('The planet has fallen','Your people have been defeated. Your campaign ends here.');return;}
@@ -1328,8 +1352,8 @@ function saveGame(show=true){
  try{const data={...S,paused:false};localStorage.setItem(SAVE_KEY,JSON.stringify(data));S.lastSave=Date.now();if(show)toast('Campaign saved in this browser.');return true;}catch(e){if(show)toast('Save failed — browser storage may be unavailable.');return false;}
 }
 function loadData(data){
- if(!data||![3,4,5,6,7].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Dave in Space campaign save.');
- const base=freshState();S={...base,...data,version:7,worldsCleared:Array.isArray(data.worldsCleared)?[...new Set(data.worldsCleared.filter(i=>Number.isInteger(i)&&i>=0&&i<28))]:Array.from({length:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0},(_,i)=>i),orbitalFleet:{...base.orbitalFleet,...(data.orbitalFleet||{}),ships:{...base.orbitalFleet.ships,...(data.orbitalFleet?.ships||{})}},epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
+ if(!data||![3,4,5,6,7,8].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Dave in Space campaign save.');
+ const base=freshState();S={...base,...data,version:8,worldsCleared:Array.isArray(data.worldsCleared)?[...new Set(data.worldsCleared.filter(i=>Number.isInteger(i)&&i>=0&&i<28))]:Array.from({length:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0},(_,i)=>i),unlockedWorlds:Array.isArray(data.unlockedWorlds)?[...new Set(data.unlockedWorlds.filter(i=>Number.isInteger(i)&&i>=0&&i<28))]:[Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0],pendingPlanetSelection:!!data.pendingPlanetSelection,pendingSurvivors:Math.max(0,Number(data.pendingSurvivors)||0),pendingCarry:{...(data.pendingCarry||{})},orbitalFleet:{...base.orbitalFleet,...(data.orbitalFleet||{}),ships:{...base.orbitalFleet.ships,...(data.orbitalFleet?.ships||{})}},epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
  Object.keys(S.orbitalFleet.ships).forEach(id=>{S.orbitalFleet.ships[id]=Math.max(0,Math.floor(Number(S.orbitalFleet.ships[id])||0));});S.orbitalFleet.sector=clamp(Math.floor(Number(S.orbitalFleet.sector)||0),0,15);if(!['move','bombard',null].includes(S.orbitalFleet.order)||!Number.isInteger(S.orbitalFleet.target)||S.orbitalFleet.target<0||S.orbitalFleet.target>15){S.orbitalFleet.order=null;S.orbitalFleet.target=null;S.orbitalFleet.travelYears=0;}S.orbitalFleet.travelYears=Math.max(0,Math.floor(Number(S.orbitalFleet.travelYears)||0));S.orbitalFleet.missions=Math.max(0,Math.floor(Number(S.orbitalFleet.missions)||0));
  if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
  if(data.jobs?.marines==null&&Number.isFinite(data.jobs?.soldiers))S.jobs.marines=data.jobs.soldiers;
@@ -1344,7 +1368,7 @@ function loadData(data){
  }
  Object.values(S.factions).forEach(f=>{f.relation=Number.isFinite(f.relation)?clamp(f.relation,-100,100):0;f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);f.pactTurns=Math.max(0,Number(f.pactTurns)||0);});
  S.regions.forEach(r=>{r.garrison=Math.max(0,Math.floor(Number(r.garrison)||0));r.localPopulation=Math.max(0,Number(r.localPopulation)||0);r.localHousing=Math.max(0,Number(r.localHousing)||0);r.localJobs={...base.jobs,...r.localJobs};for(const role of roles)r.localJobs[role.id]=Math.max(0,Math.floor(Number(r.localJobs[role.id])||0));if(r.owner==='player'&&r.localPopulation<r.localHousing&&totalAssigned(r.localJobs)>=r.localPopulation){const free=Math.max(0,Math.min(2,r.localPopulation-1));for(const role of ['farmers','woodcutters']){const take=Math.min(free,r.localJobs[role]||0);if(take>0){r.localJobs[role]-=take;break;}}}if(r.owner==='player'){const soldierDelta=r.garrison-r.localJobs.marines;if(soldierDelta!==0){r.localJobs.marines=r.garrison;r.localPopulation=Math.max(totalAssigned(r.localJobs),r.localPopulation+soldierDelta);r.localHousing=Math.max(r.localHousing,r.localPopulation);}}ensureUnitMix(r);});
- applyPlanetTheme();syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);
+ applyPlanetTheme();syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);if(S.pendingPlanetSelection)openCampaignMap();
 }
 function continueSaved(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
