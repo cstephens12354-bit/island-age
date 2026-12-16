@@ -198,6 +198,11 @@ const checks = [
   ['captured infrastructure and sector resource deposits continue contributing to the new owner economy', game.includes("sectors.filter(x=>x.r.resource==='food').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.farm||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='wood').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.sawmill||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='stone').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.quarry||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='iron').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.mine||0)*2,0)")],
 
 
+  ['unavailable actions explain the reason and show a direct next step where one exists', game.includes('function actionHint(button)') && game.includes('function actionGuidance(button)') && game.includes('toast(actionHint(button),9000,actionGuidance(button))')],
+  ['action guidance can navigate to and highlight the relevant workforce, research or construction control', game.includes('function guideTo(tab,selector)') && game.includes("'[data-job=\"builders\"][data-delta=\"1\"]'") && game.includes("'[data-build=\"shipyard\"]'" ) && game.includes("target.classList.add('guidance-target')")],
+  ['disabled controls remain keyboard-accessible and explain why they cannot be used', game.includes("button.setAttribute('aria-disabled','true')") && game.includes("button[aria-disabled=\"true\"]")],
+
+
 
 ];
 
