@@ -58,7 +58,7 @@ const epochNames = ['Survival Era','Settlement Era','Industrial Era','Orbital Er
 const islandNames = [
  ['Kepler Outpost','Vega Minor','Asterion'],['Cinder Prime','Kestrel','Orion Reach'],['Helios Station','Vesper','Triton Vale'],
  ['New Terra','Erebus','Caldera IX'],['Aquila','Nyx Colony','Sirius Gate'],['Epsilon Prime','Haven-4','Draconis'],
- ['Frontier One','Morrow','The Shard'],['Titan Forge','Rift Station','Ashfall'],['The Last System','Omega Reach','Mother of Battles']
+ ['Frontier One','Morrow','The Shard'],['Titan Forge','Rift Station','Ashfall'],['The Last System','Omega Reach','Ascendancy Prime']
 ];
 const TOTAL_ISLANDS = 28;
 function islandName(index){if(index===27)return 'Mother of Battles';const epoch=Math.floor(index/3),island=index%3;return islandNames[epoch][island];}
@@ -804,7 +804,7 @@ function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
   const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;const support=adj.map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];
   let action='';
-  if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two marines on garrison duty.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
+  if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two marines on garrison duty.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🧪 22 · ⚙️ 8</button>';
   else if(owner==='enemy'){
     const attackSrc=attackSource(S.selected,'player');
     const marines=attackSrc<0?0:Math.max(0,S.regions[attackSrc].garrison-1);
@@ -891,9 +891,9 @@ function renderDiplomacy(){
    '<p class="tiny">'+diplomaticEffect+'</p>'+
    '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' marines</strong></div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
-   '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🌾 15 · 🪵 5</button>'+
-   '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button>'+
-   '<button class="secondary" data-diplomacy="pact" data-faction="'+id+'" '+(relation<25||pact>0?'disabled':'')+'>Non-aggression · 🪵 15 · 🪨 10</button></div></div>';
+   '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🧪 15 · ⚙️ 5</button>'+
+   '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · ⚙️ 10</button>'+
+   '<button class="secondary" data-diplomacy="pact" data-faction="'+id+'" '+(relation<25||pact>0?'disabled':'')+'>Non-aggression · ⚙️ 15 · 💎 10</button></div></div>';
  }).join('')+
  '<p class="tiny">Trade terms: each cycle you supply 2 provisions and receive 2 minerals. Agreements end after five years or if either side cannot meet the exchange. Non-aggression pacts require +25 relations and prevent border attacks for five years.</p>';
 }
