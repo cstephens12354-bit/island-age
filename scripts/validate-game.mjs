@@ -156,6 +156,7 @@ const checks = [
   ['mobile command panels and bottom controls account for display safe areas', readFileSync('style.css','utf8').includes('env(safe-area-inset-bottom)')],
   ['orbital bombardment weakens enemy forces without directly changing sector ownership', /function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?\n\}/.test(game) && !/function resolveOrbitalBombardment\(targetIndex\)\{[\s\S]*?target\.owner\s*=/.test(game)],
   ['campaign saves retain an explicit version and validate their 16-sector structure', game.includes('version:8') && game.includes('data.regions.length!==16') && game.includes('function loadData(data)')],
+  ['campaign transitions preserve a viable minimum two-person landing party', game.includes('const survivors=Math.max(2,Number(S.pendingSurvivors)||2)') && game.includes('farmers:Math.min(4,Math.max(1,Math.floor(people*.25)))')],
 
 ];
 
