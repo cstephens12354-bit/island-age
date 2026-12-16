@@ -39,7 +39,7 @@ try {
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
 
-  for (const [index,title] of ['Construction','Knowledge & discovery','Military command','Diplomacy & trade','System overview'].entries()) {
+  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Military command','Diplomacy & trade'].entries()) {
     const tab=page.locator('.tabs .tab').nth(index);
     await tab.waitFor({state:'attached'});
     await tab.click({force:true});
