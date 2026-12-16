@@ -210,3 +210,45 @@ body.mode-desktop #zoom-controls{display:none}
 
 /* Battle report keeps its unit-by-unit breakdown readable. */
 #message-body{white-space:pre-line;line-height:1.55;max-height:55vh;overflow-y:auto;text-align:left}
+
+
+/* Mega-Lo-Mania-inspired sector command view: plan map + one enlarged sector. */
+#island-map{position:fixed;z-index:5;left:14px;top:92px;width:224px;padding:11px;background:rgba(12,22,25,.96);border:2px solid #756548;border-radius:3px;box-shadow:4px 5px 0 #0008;backdrop-filter:none}
+.map-heading{display:flex;justify-content:space-between;align-items:center;color:#e8d29b;font:800 10px/1.2 ui-monospace,monospace;letter-spacing:.12em;margin-bottom:9px}
+.map-heading b{font-size:9px;color:#b9b09a}
+#sector-map-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.map-sector{position:relative;aspect-ratio:1.2;border:1px solid #756b54;border-radius:1px;background:#7d8557;color:#f7edce;font:800 12px ui-monospace,monospace;text-shadow:1px 1px #222;box-shadow:inset 0 0 0 2px #0002;padding:0}
+.map-sector.player{background:#777f45}.map-sector.enemy{background:#984e43}.map-sector.neutral{background:#8b795d}
+.map-sector.selected{outline:2px solid #f5d889;outline-offset:1px;z-index:1}
+.map-sector .map-number{position:absolute;left:4px;top:2px;font-size:8px;opacity:.8}
+.map-sector .map-troops{position:absolute;right:4px;bottom:2px;font-size:9px}
+.map-legend{display:flex;justify-content:space-between;gap:5px;margin-top:9px;color:#c9c1a9;font:9px ui-monospace,monospace}
+.map-legend span{display:flex;align-items:center;gap:4px}.map-legend i{width:8px;height:8px;display:inline-block;border:1px solid #ffffff55}.map-legend .player{background:#777f45}.map-legend .enemy{background:#984e43}.map-legend .neutral{background:#8b795d}
+#world{inset:0 0 0 248px;background:radial-gradient(ellipse at 55% 46%,#52634c,#283d36 68%,#15231f)}
+#world canvas{cursor:crosshair}
+#left-panel{left:14px;top:330px;bottom:82px;width:224px;border:2px solid #756548;border-radius:3px;background:rgba(12,22,25,.97);box-shadow:4px 5px 0 #0008;backdrop-filter:none}
+#left-panel .panel-head{padding:9px 11px}.tabs{gap:2px;padding:5px}.tab{border-radius:2px;font-family:ui-monospace,monospace}
+#right-panel{right:12px;top:auto;bottom:82px;width:245px;max-height:45vh;border:2px solid #756548;border-radius:3px;background:rgba(12,22,25,.97);box-shadow:4px 5px 0 #0008;backdrop-filter:none}
+#topbar{left:248px;right:12px;top:10px;min-height:58px;border:2px solid #756548;border-radius:3px;background:rgba(12,22,25,.97);box-shadow:3px 4px 0 #0008;backdrop-filter:none;padding:7px 10px}
+#topbar .brand-mark{border-radius:2px}.resource{border-radius:2px;background:#1b2c29;padding:5px 7px}.top-actions button{border-radius:2px}
+#bottom-bar{border:2px solid #756548;border-radius:3px;background:rgba(12,22,25,.97);box-shadow:3px 4px 0 #0008;backdrop-filter:none}
+#event-feed{left:252px;bottom:16px}
+@media(max-width:900px){
+ #world{inset:0}
+ #island-map{left:7px;top:92px;width:154px;padding:7px}
+ #sector-map-grid{gap:3px}.map-sector{font-size:10px}.map-heading{font-size:9px}.map-legend{font-size:8px}
+ #left-panel{left:7px;top:270px;bottom:72px;width:154px}
+ #right-panel{right:7px;top:auto;bottom:72px;width:calc(100vw - 176px);max-height:42vh}
+ #topbar{left:7px;right:7px;top:6px;min-height:0;padding:6px 7px}
+ #topbar .resources{gap:2px}.resource{padding:3px 4px}
+ #bottom-bar{left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100vw - 14px)}
+ #mobile-hint{display:none}
+}
+@media(max-width:520px){
+ #island-map{width:132px;top:86px}
+ #left-panel{top:244px;width:132px}
+ #right-panel{width:calc(100vw - 153px);right:7px}
+ #left-panel .tabs{grid-template-columns:repeat(2,1fr)}
+ #topbar .brand-sub{display:none}
+ .map-legend{flex-wrap:wrap}
+}
