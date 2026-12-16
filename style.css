@@ -283,3 +283,6 @@ body.mode-desktop #zoom-controls{display:none}
 @media(max-width:620px){.campaign-worlds{grid-template-columns:repeat(2,minmax(0,1fr))}.campaign-modal{padding:14px}}
 
 #sector-map-grid .map-fleet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;color:#a9ecff;text-shadow:0 0 7px #55cfff,0 1px 3px #000;pointer-events:none}
+
+.campaign-world.available{border-color:#8ecfff;background:linear-gradient(145deg,#1d3c5e,#101a32);box-shadow:inset 0 0 0 1px #8ecfff33;cursor:pointer}
+.campaign-world.available .world-status{color:#b9e9ff}
