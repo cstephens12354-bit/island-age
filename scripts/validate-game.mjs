@@ -172,6 +172,7 @@ const checks = [
   ['rival turns launch at most one real border attack and suppress attacks during an active battle', game.includes('let enemyAttackLaunched=false') && game.includes('!enemyAttackLaunched&&!battleInProgress') && game.includes("if(startCombat(t.source,t.target,'enemy'))")],
   ['combat initiation reports a launched battle rather than its eventual winner', /function startCombat\([\s\S]*?\n return true;\n}\nfunction claimRegion/.test(game)],
   ['game time and cycle controls pause while battle animations resolve', game.includes('if(S.campaignEnded||S.pendingPlanetSelection||battleInProgress)return;') && game.includes('if(S.paused||S.campaignEnded||battleInProgress)return;') && game.includes('b.disabled=!!S.pendingPlanetSelection||battleInProgress')],
+  ['battle start immediately refreshes disabled simulation controls', game.includes('battleInProgress=true;renderAllTop();')],
 
 
 ];
