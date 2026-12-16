@@ -930,16 +930,16 @@ function renderArmy(){
   const shipBuild=orbitalShips.map(u=>'<button class="action-card" data-build-ship="'+u.id+'" '+(!shipyardHere||!u.requires.every(id=>S.tech.includes(id))||!canAfford(u.cost)?'disabled':'')+'><span class="art">'+u.icon+'</span><span class="copy"><b>Construct '+u.name+'</b><small>'+(u.requires.length&&!u.requires.every(id=>S.tech.includes(id))?'Requires '+u.requires.map(id=>techs.find(t=>t.id===id)?.name||id).join(', '):'Built at an orbital shipyard · joins the independent fleet')+'</small></span><span class="cost">'+costText(u.cost)+'</span></button>').join('');
   const destinations=S.regions.map((r,i)=>({r,i})).filter(x=>x.i!==orbital.sector);
   const fleetOrders=destinations.map(({r,i})=>r.owner==='enemy'
-    ?'<button class="secondary fleet-dispatch" data-fleet-bombard="'+i+'" '+(shipStrength<7||orbital.order?'disabled':'')+'>⚔️ Bombard '+r.name+'</button>'
+    ?'<button class="secondary fleet-dispatch" data-fleet-bombard="'+i+'" '+(shipStrength<orbitalDefenceRating(r)*.75||orbital.order?'disabled':'')+'>⚔️ Bombard '+r.name+'</button>'
     :r.owner==='player'
-      ?'<button class="secondary fleet-dispatch" data-fleet-move="'+i+'" '+(shipCount<1||orbital.order?'disabled':'')+'>🚀 Move to '+r.name+'</button>'
+      ?'<button class="secondary fleet-dispatch" data-fleet-move="'+i+'" '+(orbital.order?'disabled':'')+'>🚀 Move to '+r.name+'</button>'
       :'').join('');
   const orderLabel=orbital.order==='bombard'?'Bombardment en route':orbital.order==='move'?'Transferring between sectors':'On station';
   return '<div class="section-label">Fleet and marine command</div><div class="metric"><span>Marines across system</span><strong>🧑‍🚀 '+S.jobs.marines+'</strong></div><div class="metric"><span>Sector garrison</span><strong>'+totalGarrison+'</strong></div><div class="metric"><span>Orbital shipyards</span><strong>🚀 '+shipyards+'</strong></div><div class="metric"><span>Frontier sectors</span><strong>'+frontier+'</strong></div><div class="divider"></div><div class="section-label">Forces in '+selected.name+'</div>'+roster+'<div class="section-label">Recruit</div><p class="tiny">Recruit a planetary marine from this sector’s unassigned crew.</p><button class="primary" id="recruit-btn" '+(recruitDisabled?'disabled':'')+'>Recruit marine · '+costText(recruitCost)+'</button><div class="section-label">Train specialist marine units</div><p class="tiny">Specialists replace standard marines one-for-one, keeping your garrison size unchanged. A local marine barracks is required. An orbital shipyard enables actual marine redeployment between adjacent friendly sectors.</p><div class="action-list">'+training+'</div><div class="divider"></div><div class="section-label">Battle doctrine</div><div class="metric"><span>Attack modifier</span><strong>×'+(1.35+S.age*.82+(S.tech.includes('tactics')?.35:0)).toFixed(2)+'</strong></div><p class="tiny">Select a neighbouring enemy sector on the planet. An attack launches from the adjacent friendly sector with the strongest garrison. Leave at least one defender behind.</p><p class="tiny">Capturing an enemy region transfers surviving marines into its garrison. Losing a battle costs marines, but also weakens the target.</p>'+
   '<div class="divider"></div><div class="section-label">Independent orbital fleet</div><div class="metric"><span>Fleet station</span><strong>'+S.regions[orbital.sector].name+'</strong></div><div class="metric"><span>Vessels / strike rating</span><strong>🚀 '+shipCount+' / '+shipStrength+'</strong></div><div class="metric"><span>Current orders</span><strong>'+orderLabel+(orbital.travelYears?' · '+orbital.travelYears+' cycle':'')+'</strong></div>'+shipCards+
   '<p class="tiny">This fleet moves independently of planetary garrisons. Move it to any friendly sector, or send it to bombard a rival-held sector. Orbital fire weakens defences and garrisons but cannot occupy territory; marines must still capture it.</p>'+
   '<div class="section-label">Ship construction</div>'+(shipyardHere?'<div class="action-list">'+shipBuild+'</div>':'<p class="tiny">'+(selected.owner!=='player'?'Select a friendly sector with an orbital shipyard.':!docked?'Move the fleet to this sector before constructing ships.':'Build an orbital shipyard here to construct vessels.')+'</p>')+
-  '<div class="section-label">Fleet orders</div>'+(!shipCount?'<p class="tiny">No operational vessels remain. Rebuild at a friendly orbital shipyard.</p>':orbital.order?'<p class="tiny">Fleet orders are locked until the current transfer or bombardment completes.</p>':fleetOrders||'<p class="tiny">No available fleet destinations.</p>');
+  '<div class="section-label">Fleet orders</div>'+(!shipCount?'<p class="tiny">No operational vessels remain. The empty fleet can still be towed to a friendly shipyard for reconstruction.</p>'+fleetOrders.split('</button>').filter(Boolean).filter(x=>x.includes('data-fleet-move')).map(x=>x+'</button>').join(''):orbital.order?'<p class="tiny">Fleet orders are locked until the current transfer or bombardment completes.</p>':fleetOrders||'<p class="tiny">No available fleet destinations.</p>');
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
@@ -1131,6 +1131,7 @@ function orbitalFleetStrength(fleet=S.orbitalFleet){
  return Math.round(raw*doctrine);
 }
 function orbitalFleetCount(fleet=S.orbitalFleet){return orbitalShips.reduce((n,u)=>n+Math.max(0,Number(fleet?.ships?.[u.id])||0),0);}
+function orbitalDefenceRating(sector){return (sector?.garrison||0)*1.65+(sector?.defence||0)*2.4+((sector?.buildings?.shipyard||0)*4)+5;}
 function buildOrbitalShip(id){
  const type=orbitalShips.find(u=>u.id===id),fleet=S.orbitalFleet,sector=S.regions[S.selected];
  if(!type||!fleet||sector.owner!=='player'||!(sector.buildings?.shipyard>0)||fleet.sector!==S.selected){toast('The fleet and a friendly orbital shipyard must be in the selected sector.');return false;}
@@ -1140,9 +1141,9 @@ function buildOrbitalShip(id){
 }
 function orderOrbitalFleet(order,target){
  const fleet=S.orbitalFleet,sector=S.regions[target];
- if(!fleet||!sector||!['move','bombard'].includes(order)||target===fleet.sector||fleet.order||orbitalFleetCount(fleet)<1)return false;
+ if(!fleet||!sector||!['move','bombard'].includes(order)||target===fleet.sector||fleet.order)return false;
  if(order==='move'&&sector.owner!=='player'){toast('The fleet can only transfer to a friendly orbital station.');return false;}
- if(order==='bombard'&&sector.owner!=='enemy'){toast('Select a rival-held sector for orbital bombardment.');return false;}if(order==='bombard'&&orbitalFleetStrength(fleet)<7){toast('A scout alone cannot conduct orbital bombardment. Build a frigate or stronger vessel.');return false;}
+ if(order==='bombard'&&sector.owner!=='enemy'){toast('Select a rival-held sector for orbital bombardment.');return false;}if(order==='bombard'&&orbitalFleetStrength(fleet)<orbitalDefenceRating(sector)*.75){toast('The fleet is too weak for this target. Build a stronger strike group first.');return false;}
  fleet.order=order;fleet.target=target;fleet.travelYears=1;
  logEvent((order==='bombard'?'⚔️ Orbital strike group':'🚀 Fleet')+' departed for '+sector.name+'.','info');toast('Fleet orders accepted. Arrival is expected next cycle.');renderAll();saveGame(false);return true;
 }
@@ -1155,7 +1156,7 @@ function removeOrbitalShips(fleet,count){
 function resolveOrbitalBombardment(targetIndex){
  const fleet=S.orbitalFleet,target=S.regions[targetIndex];if(!target||target.owner!=='enemy')return;
  const ships=orbitalFleetCount(fleet),attack=orbitalFleetStrength(fleet)*(0.85+Math.random()*.3);
- const defence=(target.garrison||0)*1.65+(target.defence||0)*2.4+((target.buildings?.shipyard||0)*4)+5;
+ const defence=orbitalDefenceRating(target);
  const win=attack>=defence;
  const casualties=win?Math.min(target.garrison||0,Math.max(1,Math.floor(attack/15))):Math.min(target.garrison||0,Math.max(0,Math.floor(attack/25)));
  const shieldFactor=S.tech.includes('void_shields')?.65:1;
