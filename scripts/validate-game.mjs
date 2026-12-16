@@ -113,6 +113,13 @@ const checks = [
   ['legacy saves reconcile marine population to garrisons', /function loadData[\s\S]*?const soldierDelta=r.garrison-r.localJobs.marines[\s\S]*?r.localHousing=Math.max\(r.localHousing,r.localPopulation\)/.test(game)],
   ['older soldier-based saves migrate to marine workforce keys', game.includes('S.jobs.marines=data.jobs.soldiers') && game.includes('r.localJobs.marines=r.localJobs.soldiers') && game.includes('delete S.jobs.soldiers') && game.includes('delete r.localJobs.soldiers')],
   ['empty outposts cannot gain phantom farmers during migration', game.includes('const free=Math.max(0,Math.min(2,r.localPopulation-1))') && game.includes('if(take>0){r.localJobs[role]-=take;break;}')],
+  ['campaign map exposes all 28 worlds with current, conquered and locked states', game.includes('function renderCampaignMap()') && game.includes('worldsCleared') && html.includes('id="campaign-worlds"') && html.includes('id="open-campaign-map"')],
+  ['orbital fleet is independent from planetary garrisons and persists in campaign saves', game.includes('orbitalFleet:{sector:0,ships:') && game.includes('function orbitalFleetStrength(') && game.includes('orbitalFleet:{...base.orbitalFleet')],
+  ['orbital ships require a friendly shipyard and their researched prerequisites', game.includes('function buildOrbitalShip(id)') && game.includes('sector.buildings?.shipyard>0') && game.includes('type.requires.every(req=>S.tech.includes(req))')],
+  ['orbital fleet can move between friendly sectors and bombard rival sectors', game.includes('function orderOrbitalFleet(order,target)') && game.includes("order==='bombard'&&sector.owner!=='enemy'") && game.includes('function resolveOrbitalBombardment(')],
+  ['orbital orders resolve on the next campaign cycle and cannot directly capture sectors', game.includes('function processOrbitalFleetOrders()') && game.includes('resolveOrbitalBombardment(target)') && game.includes("target.owner!=='enemy'")],
+  ['campaign victories are recorded and orbital fleet transfers to the next planet', game.includes('S.worldsCleared.push(S.islandIndex)') && game.includes('S.orbitalFleet.sector=0') && game.includes('S.orbitalFleet.travelYears=0')],
+  ['save migration accepts legacy saves and normalises fleet state', game.includes('[3,4,5,6,7].includes(data.version)') && game.includes('version:7,worldsCleared:') && game.includes('S.orbitalFleet.travelYears=Math.max(0')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
 
