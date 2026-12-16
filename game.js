@@ -807,7 +807,7 @@ function jobRow(role){const r=S.regions[S.selected],jobs=r.localJobs||{},current
 function renderOverview(){
  const r=S.regions[S.selected],localJobs=r.localJobs||{},assigned=totalAssigned(localJobs),idle=Math.max(0,(r.localPopulation||0)-assigned);
  const movePeople=r.owner==='player'&&S.selected!==0&&S.regions[0].owner==='player'&&((S.regions[0].localPopulation||0)-totalAssigned(S.regions[0].localJobs||{}))>=3;
- return '<div class="section-label">Your realm</div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Land held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>Population across realm</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="section-label">Selected sector · '+r.name+'</div><div class="metric"><span>Local population</span><strong>'+(r.localPopulation||0)+' / '+(r.localHousing||0)+'</strong></div><div class="meter"><i style="width:'+clamp((r.localPopulation||0)/Math.max(1,r.localHousing||0)*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned here</span><strong>'+idle+'</strong></div>'+(movePeople?'<button class="secondary" id="settle-sector">Move 3 settlers from Hearthland</button>':'')+'<div class="section-label">Local workforce allocation</div>'+(r.owner==='player'?roles.map(jobRow).join(''):'<p class="tiny">Workforce controls are available in sectors you own.</p>')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Marines / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival gathers resources, advances its own era, reinforces its outposts and expands independently. Their economies and military strength are separate.</p>';
+ return '<div class="section-label">Your command</div><div class="metric"><span>Current planet</span><strong>'+S.islandName+'</strong></div><div class="metric"><span>Current era</span><strong>'+ageNames[S.age-1]+'</strong></div><div class="metric"><span>Sectors held</span><strong>'+ownedCount('player')+' / 16 sectors</strong></div><div class="metric"><span>Crew across system</span><strong>'+S.population+' / '+S.housing+'</strong></div><div class="section-label">Selected sector · '+r.name+'</div><div class="metric"><span>Local population</span><strong>'+(r.localPopulation||0)+' / '+(r.localHousing||0)+'</strong></div><div class="meter"><i style="width:'+clamp((r.localPopulation||0)/Math.max(1,r.localHousing||0)*100,0,100)+'%"></i></div><div class="metric"><span>Unassigned here</span><strong>'+idle+'</strong></div>'+(movePeople?'<button class="secondary" id="settle-sector">Move 3 crew from home sector</button>':'')+'<div class="section-label">Local workforce allocation</div>'+(r.owner==='player'?roles.map(jobRow).join(''):'<p class="tiny">Workforce controls are available in sectors you own.</p>')+'<div class="divider"></div><div class="section-label">Rival factions</div>'+['iron','azure','gold'].map(id=>{const f=S.factions[id],count=ownedCount('enemy',id);return '<div class="metric"><span>'+f.name+' · sectors</span><strong>'+count+'</strong></div><div class="metric"><span>Era / population</span><strong>'+ageNames[f.age-1]+' · '+f.population+'</strong></div><div class="metric"><span>Marines / provisions</span><strong>'+f.army+' / '+fmt(f.food)+'</strong></div>';}).join('')+'<p class="tiny">Each rival gathers resources, advances its own era, reinforces its outposts and expands independently. Their economies and military strength are separate.</p>';
 }
 function renderBuild(){
  return '<div class="section-label">Construct in '+S.regions[S.selected].name+'</div><p class="tiny">Choose a controlled sector. Installations are sector-specific: hydroponics domes, extractors and defences only benefit the sector where they stand.</p><div class="action-list">'+buildings.map(b=>{const owned=S.regions[S.selected].owner==='player',locked=S.age<b.age,afford=canAfford(b.cost),full=Object.values(S.regions[S.selected].buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)>=16;return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||(S.regions[S.selected].localJobs?.builders||0)<1||full?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
@@ -821,7 +821,7 @@ function diplomacyAction(id,action){
  f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);
  f.pactTurns=Math.max(0,Number(f.pactTurns)||0);
  if(action==='gift'){
-  if(!spend({food:15,wood:5})){toast('A diplomatic gift costs 15 food and 5 timber.');return;}
+  if(!spend({food:15,wood:5})){toast('A diplomatic gift costs 15 food and 5 alloys.');return;}
   const giftBonus=f.trait==='agriculture'?18:f.trait==='industry'?12:15;
   f.relation=clamp(f.relation+giftBonus,-100,100);
   logEvent('🎁 Your gift has improved relations with '+f.name+'.','good');
@@ -831,7 +831,7 @@ function diplomacyAction(id,action){
   if(f.tradeTurns>0){toast('A trade agreement is already active.');return;}
   if(!spend({wood:10})){toast('A trade mission costs 10 alloys.');return;}
   f.tradeTurns=5;
-  logEvent('🤝 A five-year food-for-stone trade agreement has begun with '+f.name+'.','good');
+  logEvent('🤝 A five-year provisions-for-minerals trade agreement has begun with '+f.name+'.','good');
   toast('Trade agreement signed with '+f.name+'.');
  }else if(action==='pact'){
   if(f.relation<25){toast('Relations must reach +25 before a non-aggression pact.');return;}
@@ -844,7 +844,7 @@ function diplomacyAction(id,action){
  renderAll();saveGame(false);
 }
 function renderDiplomacy(){
- return '<div class="section-label">Diplomatic relations</div><p class="tiny">Rival factions are independent powers. Gifts improve relations; trade agreements exchange your food for their stone each cycle for five years.</p>'+
+ return '<div class="section-label">Diplomatic relations</div><p class="tiny">Rival factions are independent powers. Gifts improve relations; trade agreements exchange your provisions for their minerals each cycle for five years.</p>'+
  ['iron','azure','gold'].map(id=>{
   const f=S.factions[id],relation=clamp(Number(f.relation)||0,-100,100),trade=Math.max(0,Number(f.tradeTurns)||0),pact=Math.max(0,Number(f.pactTurns)||0);
   const standing=relation>=60?'Friendly':relation>=25?'Warm':relation>=10?'Open to trade':relation<=-40?'Hostile':'Wary';
@@ -863,7 +863,7 @@ function renderDiplomacy(){
    '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button>'+
    '<button class="secondary" data-diplomacy="pact" data-faction="'+id+'" '+(relation<25||pact>0?'disabled':'')+'>Non-aggression · 🪵 15 · 🪨 10</button></div></div>';
  }).join('')+
- '<p class="tiny">Trade terms: each cycle you supply 2 food and receive 2 stone. Agreements end after five years or if either side cannot meet the exchange. Non-aggression pacts require +25 relations and prevent border attacks for five years.</p>';
+ '<p class="tiny">Trade terms: each cycle you supply 2 provisions and receive 2 minerals. Agreements end after five years or if either side cannot meet the exchange. Non-aggression pacts require +25 relations and prevent border attacks for five years.</p>';
 }
 function renderArmy(){
   const owned=S.regions.filter(r=>r.owner==='player'),totalGarrison=owned.reduce((n,r)=>n+r.garrison,0),frontier=owned.filter(r=>findAdjacentOwner(S.regions.indexOf(r),'enemy').length>0).length,shipyards=owned.reduce((n,r)=>n+(r.buildings?.shipyard||0),0),selected=S.regions[S.selected],mix=ensureUnitMix(selected);
@@ -875,7 +875,7 @@ function renderArmy(){
 }
 function renderLeft(){
  const content=$('left-content');if(!content)return;
- const title={overview:'Settlement overview',build:'Construction',research:'Knowledge & discovery',army:'Military command',diplomacy:'Diplomacy & trade'}[S.tab];$('left-title').textContent=title;
+ const title={overview:'System overview',build:'Construction',research:'Knowledge & discovery',army:'Military command',diplomacy:'Diplomacy & trade'}[S.tab];$('left-title').textContent=title;
  content.innerHTML=S.tab==='overview'?renderOverview():S.tab==='build'?renderBuild():S.tab==='research'?renderResearch():S.tab==='diplomacy'?renderDiplomacy():renderArmy();
  content.querySelectorAll('[data-job]').forEach(b=>b.addEventListener('click',()=>changeJob(b.dataset.job,Number(b.dataset.delta))));
  content.querySelectorAll('[data-build]').forEach(b=>b.addEventListener('click',()=>buildStructure(b.dataset.build)));
@@ -908,8 +908,8 @@ function researchTech(id){
  const t=techs.find(x=>x.id===id);if(!t||S.tech.includes(id))return;
  if(!t.requires.every(x=>S.tech.includes(x))){toast('Research the prerequisites first.');return;}
  if(S.age<t.age-1){toast('Advance to '+ageNames[t.age-2]+' first.');return;}
- if(S.resources.knowledge<t.cost){toast('You need more Lore.');return;}
- if(!spend({knowledge:t.cost})){toast('Your pooled Lore is unavailable.');return;}S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your civilisation has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your people have entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
+ if(S.resources.knowledge<t.cost){toast('You need more research data.');return;}
+ if(!spend({knowledge:t.cost})){toast('Your pooled research data is unavailable.');return;}S.tech.push(id);if(t.age>S.age){S.age=t.age;S.regions.forEach((r,i)=>{rebuildRegionDecor(i);});showChronicle('A new age dawns','Your colony has entered the '+ageNames[S.age-1]+'. New opportunities and stronger enemies await.');logEvent('✨ Your colony has entered the '+ageNames[S.age-1]+'.','good');}else{logEvent('📜 Discovery completed: '+t.name+'.','good');toast(t.name+' discovered.');}
  renderAll();saveGame(false);
 }
 function recruitSoldier(){
@@ -933,7 +933,7 @@ function annualProduction(){
   stock.food+=foodGain;stock.wood+=woodGain;stock.stone+=stoneGain;stock.iron+=ironGain;stock.knowledge+=loreGain;
   const foodUse=Math.ceil((r.localPopulation||0)*1.7);stock.food=Math.max(0,stock.food-foodUse);
   if(stock.food===0&&foodGain<foodUse&&(r.localPopulation||0)>0){const losses=Math.min(2,Math.max(1,Math.ceil((foodUse-foodGain)/5)));for(let n=0;n<losses;n++)removePopulation(index);logEvent('🥀 Food shortages in '+r.name+' have caused hardship.','enemy');}
-  else if((r.localPopulation||0)<(r.localHousing||0)&&stock.food>35&&S.year%2===0){r.localPopulation++;logEvent('👶 A new villager has joined '+r.name+'.','good');}
+  else if((r.localPopulation||0)<(r.localHousing||0)&&stock.food>35&&S.year%2===0){r.localPopulation++;logEvent('👩‍🚀 A new crew member has joined '+r.name+'.','good');}
  }
  syncWorkforceTotals();syncEmpireResources();
 }
@@ -1044,7 +1044,7 @@ function runEnemyTurn(){
 }
 function advanceYear(manual=true){
  if(S.campaignEnded)return;
- S.year++;annualProduction();runEnemyTurn();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your realm has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
+ S.year++;annualProduction();runEnemyTurn();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your planetary system has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
  if(S.year%5===0)logEvent('📅 Five years have passed. Review your economy and borders.','info');
  renderAll();saveGame(false);
 }
@@ -1123,7 +1123,7 @@ function continueSaved(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
 }
 function exportSave(){
- const data=JSON.stringify(S,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='island-age-save.json';a.click();URL.revokeObjectURL(url);toast('Save exported.');
+ const data=JSON.stringify(S,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='dave-in-space-save.json';a.click();URL.revokeObjectURL(url);toast('Save exported.');
 }
 function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
