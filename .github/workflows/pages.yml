@@ -29,6 +29,13 @@ jobs:
         run: node --check --input-type=module < game.js
       - name: Check gameplay invariants
         run: node scripts/validate-game.mjs
+      - name: Install browser test runner
+        run: |
+          npm init -y
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run browser functional tests
+        run: node scripts/functional-test.mjs
 
   deploy:
     needs: validate
