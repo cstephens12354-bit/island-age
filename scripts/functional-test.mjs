@@ -291,10 +291,10 @@ try {
       r.localJobs={farmers:index===0?3:0,woodcutters:index===0?2:0,miners:0,researchers:0,builders:0,marines:1};
       r.unitMix={militia:1,spearmen:0,archers:0,knights:0};r.localStock={food:500,wood:100,stone:100,iron:20,knowledge:0};
     }
-    const rival=save.regions[1];rival.name='Iron Citadel';rival.owner='enemy';rival.faction='iron';rival.garrison=10;rival.localPopulation=10;rival.localHousing=12;
-    rival.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:10};
-    rival.unitMix={militia:10,spearmen:0,archers:0,knights:0};
-    save.factions.iron={...save.factions.iron,age:1,army:20,population:20,food:500,wood:100,stone:100,iron:50,lore:0,relation:-100,pactTurns:0,trait:'fortification'};
+    const rival=save.regions[1];rival.name='Iron Citadel';rival.owner='enemy';rival.faction='iron';rival.garrison=100;rival.localPopulation=100;rival.localHousing=100;
+    rival.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:100};
+    rival.unitMix={militia:100,spearmen:0,archers:0,knights:0};
+    save.factions.iron={...save.factions.iron,age:1,army:200,population:20,food:500,wood:100,stone:100,iron:50,lore:0,relation:-100,pactTurns:0,trait:'fortification'};
     save.factions.azure={...save.factions.azure,pactTurns:5};
     save.factions.gold={...save.factions.gold,pactTurns:5};
     save.jobs={farmers:3,woodcutters:2,miners:0,researchers:0,builders:0,marines:2};
@@ -315,7 +315,7 @@ try {
   await page.evaluate(()=>{if(window.__originalRandom)Math.random=window.__originalRandom;});
   assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
   const rivalSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
-  assert.equal(rivalSave.regions[0].owner,'enemy','hostile rival should capture the exposed player border');
+  assert.equal(rivalSave.regions[0].owner,'enemy','hostile rival should capture the exposed player border; battle report: '+await page.locator('#message-body').innerText());
   assert.equal(rivalSave.regions[0].localJobs.marines,0,'captured player sector must not retain phantom marines');
   assert.equal(rivalSave.regions[0].localPopulation,9,'captured civilians should remain in the sector');
   assert.equal(rivalSave.factions.iron.population,31,'rival population ledger should include settlers and captured civilians');
