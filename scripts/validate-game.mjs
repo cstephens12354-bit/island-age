@@ -26,7 +26,7 @@ const worldB = generatePlanet ? generatePlanet(5) : [];
 const deterministicWorlds = !!generatePlanet && JSON.stringify(worldA)===JSON.stringify(generatePlanet(4));
 const variedWorldLayouts = worldA.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',')
   !== worldB.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',');
-const spendPlanSource = game.match(/function buildResourceSpendPlan\\(regions,cost\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const spendPlanSource = game.match(/function buildResourceSpendPlan\(regions,cost\)\{[\s\S]*?\n\}/)?.[0];
 const makeSpendPlan = spendPlanSource ? new Function(spendPlanSource+'; return buildResourceSpendPlan;')() : null;
 const stockFixture = [
  {owner:'player',localStock:{food:3,wood:8}},
