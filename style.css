@@ -258,5 +258,5 @@ body.mode-desktop #zoom-controls{display:none}
 #world{background:radial-gradient(ellipse at 78% 22%,#25214b 0%,#10142d 30%,#050918 66%,#02040b 100%)}
 #topbar,#left-panel,#right-panel,#bottom-bar,#island-map{border-color:#536a9c;box-shadow:0 0 0 1px #192747,0 8px 28px #000b}
 .brand-mark{border-color:#8dcfff;color:#bce8ff;background:linear-gradient(145deg,#273d70,#10172d);border-radius:4px}
-.map-sector.player{background:#286d91}.map-sector.enemy{background:#963e65}.map-sector.neutral{background:#595a79}
+.map-sector.player{background:#a6424c}.map-sector.enemy{background:#547e5d}.map-sector.neutral{background:#595a79}
 .map-sector.selected{outline-color:#a7e5ff}
