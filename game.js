@@ -280,7 +280,14 @@ function createRegionVisual(i){
   const group=new THREE.Group();group.position.set(x,.96,z);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
   const base=mesh(group,new THREE.BoxGeometry(4.92,.42,4.92),mat('sectorbase',0x776b55),0,0,0);base.userData.regionIndex=i;
   const pad=mesh(group,new THREE.BoxGeometry(4.78,.16,4.78),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
-  const rim=mesh(group,new THREE.BoxGeometry(4.82,.08,4.82),mat('rim'+i,0xe3c98d),0,.37,0);rim.rotation.x=Math.PI/2;rim.userData.regionIndex=i;rim.visible=i===S.selected;
+  // Flat selection outline: four narrow ground-level edges, never a vertical wall.
+  const rim=new THREE.Group();rim.name='sector-selection';rim.userData.regionIndex=i;
+  const edgeMat=mat('rim'+i,0xe3c98d);
+  box(rim,0,.37,-2.38,4.82,.07,.07,edgeMat);
+  box(rim,0,.37,2.38,4.82,.07,.07,edgeMat);
+  box(rim,-2.38,.37,0,.07,.07,4.82,edgeMat);
+  box(rim,2.38,.37,0,.07,.07,4.82,edgeMat);
+  group.add(rim);rim.visible=i===S.selected;
   const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=1.55;
   addFlag(group,1.75,-1.75,factionColour(r));
   decorGroups[i]=new THREE.Group();group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);
@@ -423,7 +430,7 @@ function claimRegion(index,owner='player'){
   syncRegionVisual(source);syncRegionVisual(index);renderAll();return true;
 }
 function reinforceRegion(index){const target=S.regions[index];const source=findAdjacentOwner(index,'player').map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];if(!source){toast('No spare neighbouring troops available.');return;}const amount=source.g-1;S.regions[source.i].garrison-=amount;target.garrison+=amount;syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' soldiers reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);}
-function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.geometry&&c.geometry.type==='TorusGeometry');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
+function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.soldiers);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim region';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' troops';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
