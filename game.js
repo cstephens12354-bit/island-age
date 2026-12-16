@@ -96,6 +96,7 @@ let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dra
 const activePointers=new Map();
 let pinchDistance=0,pinchZoom=1,pinchGesture=false;
 let zoom=1.0;
+let orbit=0; // Fixed isometric camera; retained as a zero rotation for the render loop.
 const playerColour=0x9eaa65,enemyColour=0xa95649,neutralColour=0x927f5c,goldColour=0xe2c078;
 const mats={};
 const battleVisuals=[];
