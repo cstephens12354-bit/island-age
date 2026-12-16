@@ -438,7 +438,23 @@ function renderSector(){
   const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;const support=adj.map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];
   let action='';
   if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two garrisoned soldiers.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
-  else if(owner==='enemy')action='<div class="divider"></div><div class="section-label">Military action</div><p class="tiny">'+(src<0?'No neighbouring friendly garrison can reach this sector.':'Launch an assault from '+S.regions[src].name+'. Your force: '+(S.regions[src].garrison-1)+' soldiers. Enemy defence: '+Math.ceil(getRegionDefence(r,'enemy'))+'.')+'</p><button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
+  else if(owner==='enemy'){
+    const troops=src<0?0:Math.max(0,S.regions[src].garrison-1);
+    const attackRating=src<0?0:Math.round(attackPower(troops,'player',S.regions[src]));
+    const defenceRating=Math.ceil(getRegionDefence(r,'enemy'));
+    const margin=attackRating-defenceRating;
+    const outlook=src<0?'Out of reach':margin>=8?'Favourable':margin>=-8?'Even fight':'Unfavourable';
+    const outlookClass=margin>=8?'good':margin>=-8?'':'enemy';
+    action='<div class="divider"></div><div class="section-label">Battle forecast</div>'+
+      (src<0?'<p class="tiny">No neighbouring friendly garrison can reach this sector. Capture or reinforce a neighbouring region first.</p>':
+      '<div class="metric"><span>Launching from</span><strong>'+S.regions[src].name+'</strong></div>'+
+      '<div class="metric"><span>Troops committed</span><strong>🛡️ '+troops+'</strong></div>'+
+      '<div class="metric"><span>Estimated attack strength</span><strong>'+attackRating+'</strong></div>'+
+      '<div class="metric"><span>Estimated enemy defence</span><strong>'+defenceRating+'</strong></div>'+
+      '<div class="metric"><span>Assessment</span><strong class="'+outlookClass+'">'+outlook+'</strong></div>'+
+      '<p class="tiny">Forecasts compare current strength before battle. Random battle variation and casualties mean even a favourable attack is not guaranteed.</p>')+
+      '<button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
+  }
   else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div>'+(support?'<button class="secondary" id="sector-reinforce">Reinforce from '+S.regions[support.i].name+' · '+(support.g-1)+' troops</button>':'')+'<p class="tiny">Move spare soldiers from a neighbouring sector to strengthen this position or prepare an assault.</p><button class="secondary" id="sector-build">Open building menu</button>';
   const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Farmstead',house:'Longhouse',tower:'Watchtower',barracks:'Barracks',sawmill:'Sawmill',quarry:'Quarry',mine:'Iron Mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
   $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':r.faction==='azure'?'🔷':r.faction==='gold'?'🟡':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner,r)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Territory yield</span><strong>+'+(resource==='iron'?1:2)+' / year</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="section-label">Local stockpile</div>'+['food','wood','stone','iron','knowledge'].map(k=>'<div class="metric"><span>'+resourceIcons[k]+' '+resourceNames[k]+'</span><strong>'+fmt(r.localStock?.[k]||0)+'</strong></div>').join('')+'<p class="tiny">Stores belong to individual sectors. Empire totals combine your stockpiles; capturing a sector also means losing its stores.</p><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
