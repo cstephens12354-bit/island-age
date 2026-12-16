@@ -178,6 +178,7 @@ let S = freshState();
 let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='',distantGiant=null,planetSurfaceMesh=null;
 const orbitalStrikeVisuals=[];
 let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[],fleetAnimations=[];
+let sectorSurfaceMaterials=[],overviewLabels=[];
 let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
 const activePointers=new Map();
 let pinchDistance=0,pinchZoom=1,pinchGesture=false;
@@ -496,11 +497,90 @@ function factionBorderMaterial(region){
  const colour=factionColour(region);
  return new THREE.MeshStandardMaterial({color:colour,emissive:colour,emissiveIntensity:region.owner==='neutral'?.04:.22,roughness:.72,transparent:true,opacity:region.owner==='neutral'?.28:.88});
 }
+function createSectorSurfaceMaterial(region,index){
+ const size=256,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d'),theme=planetTheme();
+ const ground=new THREE.Color(theme.regolith);
+ const ownerTint=new THREE.Color(factionColour(region));
+ ground.lerp(ownerTint,region.owner==='neutral'?.14:.38);
+ ctx.fillStyle=ground.getStyle();ctx.fillRect(0,0,size,size);
+ const wash=ctx.createRadialGradient(76,64,12,128,128,210);
+ wash.addColorStop(0,'rgba(255,255,255,.12)');wash.addColorStop(.7,'rgba(8,15,28,.02)');wash.addColorStop(1,'rgba(3,7,18,.34)');
+ ctx.fillStyle=wash;ctx.fillRect(0,0,size,size);
+ let seed=((S.islandIndex+1)*7919+(index+1)*104729)>>>0;
+ const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ // Mottled mineral grain and large crater forms keep the grid tactile at a distance.
+ for(let n=0;n<720;n++){
+  const x=random()*size,y=random()*size,r=.35+random()*1.65;
+  ctx.globalAlpha=.07+random()*.16;ctx.fillStyle=random()>.48?'#e2e9ee':'#111a2b';
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ for(let n=0;n<5;n++){
+  const x=24+random()*208,y=24+random()*208,r=8+random()*23;
+  ctx.fillStyle='rgba(5,11,24,.12)';ctx.beginPath();ctx.ellipse(x,y,r,r*(.55+random()*.5),random()*Math.PI,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(235,241,238,.19)';ctx.lineWidth=1.2+random()*1.5;
+  ctx.beginPath();ctx.ellipse(x,y,r*1.12,r*(.62+random()*.5),0,0,Math.PI*2);ctx.stroke();
+ }
+ // Resource seams are deliberately broad enough to remain recognisable when zoomed out.
+ if(region.resource==='food'){
+  ctx.strokeStyle='rgba(126,210,154,.3)';ctx.lineWidth=5;
+  for(let n=0;n<5;n++){ctx.beginPath();ctx.arc(72+n*27,128,22,Math.PI*.12,Math.PI*1.75);ctx.stroke();}
+ }else if(region.resource==='wood'){
+  ctx.strokeStyle='rgba(142,207,225,.3)';ctx.lineWidth=3;
+  for(let n=0;n<7;n++){ctx.beginPath();ctx.moveTo(18,28+n*31);ctx.lineTo(238,8+n*31);ctx.stroke();}
+ }else if(region.resource==='stone'){
+  ctx.strokeStyle='rgba(214,226,237,.33)';ctx.lineWidth=3;
+  for(let n=0;n<7;n++){const x=28+(n%3)*78,y=38+Math.floor(n/3)*82;ctx.beginPath();ctx.arc(x,y,12+(n%2)*6,0,Math.PI*2);ctx.stroke();}
+ }else if(region.resource==='iron'){
+  ctx.strokeStyle='rgba(255,153,119,.36)';ctx.lineWidth=4;
+  for(let n=0;n<6;n++){ctx.beginPath();ctx.moveTo(16,32+n*38);ctx.lineTo(84,18+n*38);ctx.lineTo(150,42+n*31);ctx.lineTo(238,12+n*34);ctx.stroke();}
+ }else{
+  ctx.strokeStyle='rgba(173,190,255,.35)';ctx.lineWidth=2;
+  for(let n=0;n<6;n++){ctx.beginPath();ctx.arc(128,128,18+n*16,0,Math.PI*2);ctx.stroke();}
+ }
+ // Fine cartographic contour lines and inset boundary make adjacent sectors read as one map.
+ ctx.strokeStyle='rgba(232,239,245,.16)';ctx.lineWidth=1.25;
+ for(let n=0;n<8;n++){ctx.beginPath();ctx.ellipse(128,128,32+n*13,22+n*10,(index%4)*.12,0,Math.PI*2);ctx.stroke();}
+ ctx.strokeStyle='rgba(5,10,22,.3)';ctx.lineWidth=5;ctx.strokeRect(3,3,size-6,size-6);
+ ctx.strokeStyle='rgba(230,239,247,.22)';ctx.lineWidth=1;ctx.strokeRect(8,8,size-16,size-16);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+ if(renderer)texture.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());
+ return new THREE.MeshStandardMaterial({map:texture,color:0xffffff,roughness:.94,metalness:.025});
+}
+function sectorLabelMaterial(region,index){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;
+ const ctx=canvas.getContext('2d'),colour='#'+factionColour(region).toString(16).padStart(6,'0');
+ ctx.fillStyle='rgba(5,12,27,.92)';ctx.fillRect(3,3,506,106);
+ ctx.strokeStyle=colour;ctx.lineWidth=5;ctx.strokeRect(5,5,502,102);
+ ctx.fillStyle=colour;ctx.globalAlpha=.22;ctx.fillRect(10,10,65,92);ctx.globalAlpha=1;
+ ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f4f7ff';ctx.font='800 46px ui-monospace,monospace';ctx.fillText(String(index+1).padStart(2,'0'),42,56);
+ ctx.textAlign='left';ctx.font='800 32px ui-sans-serif,system-ui,sans-serif';ctx.fillText(region.name.toUpperCase().slice(0,22),91,42,400);
+ const resourceName=({food:'BIOMASS',wood:'ALLOY DEPOSITS',stone:'MINERAL VEINS',iron:'RARE METALS',knowledge:'ANCIENT DATA'})[region.resource]||'UNSURVEYED';
+ ctx.fillStyle='#a9bad5';ctx.font='700 17px ui-monospace,monospace';ctx.fillText(resourceName+'  ·  '+sectorOwnerName(region.owner,region).toUpperCase(),91,78,405);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
+ return new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
+}
+function createOverviewLabel(index,group){
+ const sprite=new THREE.Sprite(sectorLabelMaterial(S.regions[index],index));
+ sprite.name='sector-overview-label';sprite.position.set(0,.78,6.5);sprite.scale.set(10.8,2.36,1);sprite.userData.regionIndex=index;
+ group.add(sprite);overviewLabels[index]=sprite;return sprite;
+}
+function refreshOverviewLabel(index){
+ const sprite=overviewLabels[index];if(!sprite)return;
+ const previous=sprite.material;sprite.material=sectorLabelMaterial(S.regions[index],index);
+ if(previous?.map)previous.map.dispose();if(previous)previous.dispose();
+}
+function updateMapLevelOfDetail(){
+ const strategic=zoom<=1.12;
+ overviewLabels.forEach(label=>{if(label)label.visible=strategic;});
+ document.documentElement.dataset.mapDetail=strategic?'overview':'detail';
+}
 function createRegionVisual(i){
   const r=S.regions[i],x=((i%4)-1.5)*25.6,z=(Math.floor(i/4)-1.5)*25.6;
   const group=new THREE.Group();group.position.set(x,.96,z);group.scale.setScalar(1.25);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
   const base=mesh(group,new THREE.BoxGeometry(19.68,.42,19.68),mat('sectorbase',0x55536b),0,0,0);base.userData.regionIndex=i;
-  const pad=mesh(group,new THREE.BoxGeometry(19.12,.16,19.12),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
+  const pad=mesh(group,new THREE.BoxGeometry(19.12,.16,19.12),createSectorSurfaceMaterial(r,i),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;sectorSurfaceMaterials[i]=pad.material;
   const ownershipBorder=new THREE.Group();ownershipBorder.name='sector-ownership-border';ownershipBorder.userData.regionIndex=i;
   const borderMat=factionBorderMaterial(r);
   box(ownershipBorder,0,.36,-9.54,19.28,.15,.15,borderMat);
@@ -516,7 +596,7 @@ function createRegionVisual(i){
   box(rim,-9.52,.37,0,.07,.07,19.28,edgeMat);
   box(rim,9.52,.37,0,.07,.07,19.28,edgeMat);
   group.add(rim);rim.visible=i===S.selected;
-  const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=6.2;
+  createOverviewLabel(i,group);
   addSciFiStructure(group,7,-7,'defence',.48);
   decorGroups[i]=new THREE.Group();decorGroups[i].scale.setScalar(2);group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
@@ -579,11 +659,14 @@ function rebuildRegionDecor(i){
  }
 }
 function syncRegionVisual(i){
-  const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ownership=g.children.find(c=>c.name==='sector-ownership-border');if(ownership){const old=ownership.children[0]?.material;const next=factionBorderMaterial(r);ownership.children.forEach(edge=>{edge.material=next;});if(old&&old!==next)old.dispose();}const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
+  const r=S.regions[i];if(!regionMeshes[i])return;
+  const oldSurface=regionMeshes[i].material;regionMeshes[i].material=createSectorSurfaceMaterial(r,i);sectorSurfaceMaterials[i]=regionMeshes[i].material;
+  if(oldSurface){if(oldSurface.map)oldSurface.map.dispose();oldSurface.dispose();}
+  refreshOverviewLabel(i);const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ownership=g.children.find(c=>c.name==='sector-ownership-border');if(ownership){const old=ownership.children[0]?.material;const next=factionBorderMaterial(r);ownership.children.forEach(edge=>{edge.material=next;});if(old&&old!==next)old.dispose();}const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
   rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
 function resize3D(){if(!renderer||!camera)return;const aspect=Math.max(.35,window.innerWidth/Math.max(1,window.innerHeight));cameraViewHeight=Math.max(MAP_SCREEN_HEIGHT,MAP_SCREEN_WIDTH/aspect);cameraViewWidth=cameraViewHeight*aspect;camera.left=-cameraViewWidth/2;camera.right=cameraViewWidth/2;camera.top=cameraViewHeight/2;camera.bottom=-cameraViewHeight/2;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);}
-function applyZoom(next){zoom=clamp(next,.65,4.8);camera.zoom=zoom;camera.updateProjectionMatrix();}
+function applyZoom(next){zoom=clamp(next,.65,4.8);camera.zoom=zoom;camera.updateProjectionMatrix();updateMapLevelOfDetail();}
 function resetCameraView(){cameraTarget.set(0,0,0);camera.position.set(21,29,24);camera.lookAt(cameraTarget);applyZoom(.9);regionGroups.forEach(g=>{if(g)g.visible=true;});}
 function panCamera(dx,dy){if(!camera||!renderer)return;camera.updateMatrixWorld();const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.y=0;if(up.lengthSq()>0)up.normalize();const unitsPerPixel=cameraViewWidth/(renderer.domElement.clientWidth*Math.max(.65,zoom));const shift=right.multiplyScalar(-dx*unitsPerPixel).add(up.multiplyScalar(-dy*unitsPerPixel));const nextTarget=cameraTarget.clone().add(shift);nextTarget.x=clamp(nextTarget.x,-48,48);nextTarget.z=clamp(nextTarget.z,-48,48);const appliedShift=nextTarget.clone().sub(cameraTarget);cameraTarget.copy(nextTarget);camera.position.add(appliedShift);camera.lookAt(cameraTarget);}
 function onPointerDown(e){if(e.pointerType==='mouse'&&e.button!==0)return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}if(activePointers.size===2){pinchGesture=true;dragging=false;dragMoved=true;pinchDistance=pointerDistance();pinchZoom=zoom;dragStart=null;return;}if(activePointers.size===1){dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}}
@@ -1022,7 +1105,17 @@ function reinforceRegion(index){
  target.localJobs.marines=(target.localJobs.marines||0)+amount;target.localPopulation=(target.localPopulation||0)+amount;target.localHousing=Math.max(6,target.localHousing||0,target.localPopulation);
  syncWorkforceTotals();syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' marines reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);
 }
-function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span>'+(S.orbitalFleet?.sector===i?'<span class="map-fleet" title="Independent orbital fleet">✦</span>':'')+'</button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
+function renderSectorMap(){
+ const grid=$('sector-map-grid');if(!grid||!S?.regions)return;
+ const resourceGlyph={food:'✚',wood:'⚒',stone:'◆',iron:'⬟',knowledge:'✧'};
+ grid.innerHTML=S.regions.map((r,i)=>{
+  const ownerClass=r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron');
+  const glyph=resourceGlyph[r.resource]||'·';
+  return '<button type="button" class="map-sector '+ownerClass+' resource-'+(r.resource||'unknown')+(i===S.selected?' selected':'')+'" data-sector="'+i+'" title="'+r.name+' · '+(r.type||'Sector')+' · '+(r.resource||'unmapped')+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.resource||'unknown')+' deposits; '+(r.garrison||0)+' marines"><span class="map-number">'+String(i+1).padStart(2,'0')+'</span><span class="map-resource" aria-hidden="true">'+glyph+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span>'+(S.orbitalFleet?.sector===i?'<span class="map-fleet" title="Independent orbital fleet">✦</span>':'')+'</button>';
+ }).join('');
+ grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));
+ const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';
+}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.speed)===S.speed);b.disabled=!!S.pendingPlanetSelection||battleInProgress;});$('next-year').disabled=!!S.pendingPlanetSelection||battleInProgress;document.querySelectorAll('#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new').forEach(b=>{if(battleInProgress){b.dataset.battleLocked='true';b.setAttribute('aria-disabled','true');}else if(b.dataset.battleLocked==='true'){delete b.dataset.battleLocked;if(b.dataset.actionFeedbackManaged==='true')b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');}});syncDisabledActionFeedback();}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;el.removeAttribute('aria-disabled');delete el.dataset.actionFeedbackManaged;delete el.dataset.battleLocked;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}syncDisabledActionFeedback();if(battleInProgress){el.dataset.battleLocked='true';el.setAttribute('aria-disabled','true');}}

@@ -374,3 +374,24 @@ button[aria-disabled="true"]:hover{border-color:rgba(141,207,255,.5);box-shadow:
 @keyframes guidance-pulse{50%{filter:brightness(1.35)}}
 @media(max-width:600px){#toast{top:auto;bottom:76px;width:calc(100vw - 24px);align-items:stretch;flex-direction:column;gap:8px}.toast-action{width:100%;padding:10px}}
 @media(prefers-reduced-motion:reduce){.guidance-target{animation:none}}
+
+
+/* Sector cartography: readable ownership, resource signatures and zoomed-out labels. */
+#island-map{background:linear-gradient(145deg,rgba(11,20,40,.97),rgba(5,10,24,.98));border:1px solid #6078ad;box-shadow:0 0 0 1px #1b2d53,0 12px 32px #000c}
+.map-heading{color:#c5e4ff;text-shadow:0 0 12px #62bfff44}
+#sector-map-grid{gap:5px}
+.map-sector{overflow:hidden;border:1px solid rgba(208,224,255,.28);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(1,7,19,.5),inset 0 -10px 18px rgba(0,0,0,.16);transition:filter .14s,border-color .14s,transform .14s;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 2px,transparent 2px 9px)}
+.map-sector:hover{filter:brightness(1.22);border-color:#d4efff;transform:translateY(-1px)}
+.map-sector.player{background-color:#9f526d;background-image:repeating-linear-gradient(135deg,rgba(255,205,229,.14) 0 2px,transparent 2px 9px),linear-gradient(145deg,#a45172,#553251)}
+.map-sector.iron,.map-sector.enemy{background-color:#a75f58;background-image:repeating-linear-gradient(45deg,rgba(255,211,188,.12) 0 2px,transparent 2px 8px),linear-gradient(145deg,#ad665b,#59333f)}
+.map-sector.azure{background-color:#477eae;background-image:repeating-linear-gradient(135deg,rgba(206,239,255,.14) 0 2px,transparent 2px 9px),linear-gradient(145deg,#4f83bb,#243a68)}
+.map-sector.gold{background-color:#a58b49;background-image:repeating-linear-gradient(45deg,rgba(255,242,190,.14) 0 2px,transparent 2px 8px),linear-gradient(145deg,#b79a50,#5b482a)}
+.map-sector.neutral{background-color:#727c8e;background-image:repeating-linear-gradient(135deg,rgba(219,232,245,.12) 0 2px,transparent 2px 9px),linear-gradient(145deg,#77879b,#374357)}
+.map-sector.selected{outline:2px solid #c9edff;outline-offset:2px;box-shadow:0 0 0 3px #69caff44,inset 0 0 0 1px #fff8;z-index:2}
+.map-sector .map-number{z-index:1;left:5px;top:4px;font-size:9px;color:#fff;text-shadow:0 1px 3px #000}
+.map-sector .map-resource{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(16px,2vw,24px);line-height:1;color:#f2f7ff;text-shadow:0 2px 5px #000b,0 0 10px #d9f4ff66;opacity:.9}
+.map-sector .map-troops{z-index:1;right:4px;bottom:3px;font-size:9px;color:#fff;text-shadow:0 1px 3px #000}
+.map-sector .map-fleet{z-index:2;position:absolute;right:4px;top:3px;color:#b9f4ff;text-shadow:0 0 7px #64dfff}
+@media(max-width:900px){#sector-map-grid{gap:3px}.map-sector .map-resource{font-size:16px}}
+@media(max-width:520px){.map-sector .map-number{font-size:8px}.map-sector .map-troops{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.map-sector{transition:none}}
