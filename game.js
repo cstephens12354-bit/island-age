@@ -512,6 +512,7 @@ function syncWorkforceTotals(){
  for(const role of roles)S.jobs[role.id]=owned.reduce((n,r)=>n+(r.localJobs?.[role.id]||0),0);
 }
 function adjustSectorStock(resource,amount){
+ if(amount<0){const available=S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>sum+Math.max(0,Number(r.localStock?.[resource])||0),0);if(available< -amount)return false;}
  const owned=S.regions.map((r,i)=>({r,i})).filter(x=>x.r.owner==='player');
  if(amount>0){
   const weights=owned.map(({r})=>1+(r.resource===resource?3:0)+({food:r.buildings?.farm||0,wood:r.buildings?.sawmill||0,stone:r.buildings?.quarry||0,iron:r.buildings?.mine||0,knowledge:r.buildings?.library||0}[resource]||0));
@@ -524,7 +525,38 @@ function adjustSectorStock(resource,amount){
  }
  syncEmpireResources();return true;
 }
-function spend(cost){if(!canAfford(cost))return false;for(const [k,v] of Object.entries(cost))if(!adjustSectorStock(k,-v))return false;return true;}
+function buildResourceSpendPlan(regions,cost){
+ const plan={};
+ for(const [resource,rawAmount] of Object.entries(cost||{})){
+  let remaining=Math.max(0,Number(rawAmount)||0);
+  const sources=regions.map((r,index)=>({r,index,available:Math.max(0,Number(r.localStock?.[resource])||0)}))
+   .filter(x=>x.r.owner==='player'&&x.available>0)
+   .sort((a,b)=>b.available-a.available);
+  const allocations=[];
+  for(const source of sources){
+   if(remaining<=0)break;
+   const amount=Math.min(remaining,source.available);
+   allocations.push({index:source.index,amount});
+   remaining-=amount;
+  }
+  if(remaining>0)return null;
+  plan[resource]=allocations;
+ }
+ return plan;
+}
+function spend(cost){
+ if(!canAfford(cost))return false;
+ const plan=buildResourceSpendPlan(S.regions,cost);
+ if(!plan)return false;
+ for(const [resource,allocations] of Object.entries(plan)){
+  for(const allocation of allocations){
+   const stock=S.regions[allocation.index].localStock;
+   stock[resource]-=allocation.amount;
+  }
+ }
+ syncEmpireResources();
+ return true;
+}
 function costText(cost){return Object.entries(cost).map(([k,v])=>resourceIcons[k]+' '+v).join(' · ');}
 function ensureUnitMix(r){
  r.unitMix=r.unitMix||{militia:Math.max(0,r.garrison||0),spearmen:0,archers:0,knights:0};
