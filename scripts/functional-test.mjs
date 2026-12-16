@@ -200,7 +200,7 @@ try {
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
     const save=JSON.parse(localStorage.getItem(key));
-    save.age=2; save.epoch=2; save.tech=[];
+    save.age=1; save.epoch=1; save.tech=[];
     save.selected=0; save.paused=true;
     save.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.regions[0].localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
@@ -224,12 +224,24 @@ try {
   await page.locator('#continue-game').click({force:true});
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('.tab[data-tab="research"]').click({force:true});
-  await page.locator('[data-research-filter="all"]').click({force:true});
+  assert.equal(await page.locator('#left-content button[data-tech]').count(),3,'Epoch 1 should expose both starter technologies and the Settlement Era unlock');
+  assert.match(await page.locator('#left-content').innerText(),/Settlement Era/,'research panel should explain how to advance the era');
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-tech="agriculture"]').click({force:true});
   assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
   assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-18);
-  console.log('PASS  research purchase completes hydroponics and deducts research data');
+  await page.locator('#left-content button[data-tech="masonry"]').click({force:true});
+  const eraUnlock=page.locator('#left-content button[data-tech="bronze"]');
+  assert.equal(await eraUnlock.isDisabled(),false,'Orbital engineering should be researchable in Epoch 1 after Modular fabrication');
+  await eraUnlock.click({force:true});
+  await page.waitForSelector('#message-screen:not(.hidden)');
+  const eraSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(eraSave.age,2,'Orbital engineering should advance the campaign into Settlement Era');
+  assert.ok(eraSave.tech.includes('bronze'),'Orbital engineering should be recorded as researched');
+  await page.locator('#message-ok').click({force:true});
+  await page.locator('[data-research-filter="all"]').click({force:true});
+  assert.equal(await page.locator('#left-content button[data-tech]').count(),12,'full technology tree should still show every discovery');
+  console.log('PASS  agriculture, fabrication and Orbital engineering advance a new campaign into the Settlement Era');
 
   await page.locator('.tab[data-tab="build"]').click({force:true});
   await page.locator('[data-build-filter="orbital"]').click({force:true});

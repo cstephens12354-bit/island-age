@@ -47,7 +47,7 @@ const regionSeed = [
 const techs = [
   {id:'agriculture',name:'Closed-loop hydroponics',icon:'🪴',age:1,epoch:1,cost:18,requires:[],desc:'Efficient bio-domes produce 25% more provisions.'},
   {id:'masonry',name:'Modular fabrication',icon:'⚙️',age:1,epoch:1,cost:22,requires:[],desc:'Unlocks reinforced habitats and improved mineral extractors.'},
-  {id:'bronze',name:'Orbital engineering',icon:'🛰️',age:2,epoch:2,cost:34,requires:['masonry'],desc:'Unlocks orbital construction and advanced marine equipment.'},
+  {id:'bronze',name:'Orbital engineering',icon:'🛰️',age:2,epoch:1,cost:34,requires:['masonry'],desc:'Unlocks the Settlement Era, orbital construction and advanced marine equipment.'},
   {id:'tactics',name:'Squad coordination',icon:'🎯',age:2,epoch:2,cost:30,requires:['bronze'],desc:'Coordinated marine formations increase assault strength.'},
   {id:'iron',name:'Rare-metal synthesis',icon:'🔩',age:3,epoch:3,cost:48,requires:['bronze'],desc:'Unlocks rare-metal extraction and advanced weapons.'},
   {id:'engineering',name:'Shield harmonics',icon:'🛡️',age:3,epoch:3,cost:44,requires:['masonry','iron'],desc:'Unlocks stronger planetary shields and orbital defences.'},
@@ -1196,6 +1196,7 @@ function renderBuild(){
 function renderResearch(){
  const allEpochs=Array.from({length:9},(_,index)=>index+1);
  const visibleEpochs=researchFilter==='all'?allEpochs:[S.epoch];
+ const eraGuidance=S.age<2?'<div class="construction-readiness"><div class="metric"><span>Next milestone</span><strong>Settlement Era</strong></div><p class="tiny">'+(S.tech.includes('masonry')?'Modular fabrication is complete. Research Orbital engineering to advance into the Settlement Era.':'Research Modular fabrication, then Orbital engineering to advance into the Settlement Era.')+' You can unlock this on your current planet; three planetary victories are not required.</p></div>':'';
  const groups=visibleEpochs.map(epoch=>{
   const index=epoch-1,nodes=techs.filter(t=>(t.epoch||1)===epoch);
   if(!nodes.length)return '';
@@ -1205,7 +1206,7 @@ function renderResearch(){
    return '<div class="tech-item '+(done?'unlocked':locked?'locked':'')+'"><div class="tech-head"><b>'+t.icon+' '+t.name+'</b><span class="tag">'+(done?'Discovered':'Epoch '+(t.epoch||1))+'</span></div><p>'+t.desc+'</p><button class="secondary" data-tech="'+t.id+'" '+(done||locked||!afford?'disabled':'')+'>'+(done?'✓ Researched':locked?'Prerequisites needed':'Research · 🧬 '+t.cost)+'</button></div>';
   }).join('');
  }).join('');
- return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><div class="command-subtabs" role="group" aria-label="Filter research options"><button type="button" class="command-subtab '+(researchFilter==='current'?'active':'')+'" data-research-filter="current">Current epoch</button><button type="button" class="command-subtab '+(researchFilter==='all'?'active':'')+'" data-research-filter="all">Full technology tree <span>'+techs.length+'</span></button></div><p class="tiny">Technologies remain with your expedition between planets. Switch to the full tree to inspect future discoveries and their prerequisites.</p>'+groups;
+ return '<div class="section-label">Technology discoveries</div><div class="metric"><span>Available research data</span><strong>🧬 '+fmt(S.resources.knowledge)+'</strong></div><div class="command-subtabs" role="group" aria-label="Filter research options"><button type="button" class="command-subtab '+(researchFilter==='current'?'active':'')+'" data-research-filter="current">Current epoch</button><button type="button" class="command-subtab '+(researchFilter==='all'?'active':'')+'" data-research-filter="all">Full technology tree <span>'+techs.length+'</span></button></div><p class="tiny">Technologies remain with your expedition between planets. Switch to the full tree to inspect future discoveries and their prerequisites.</p>'+eraGuidance+groups;
 }
 function diplomacyAction(id,action){
  const f=S.factions[id];if(!f)return;

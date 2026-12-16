@@ -155,6 +155,7 @@ const checks = [
   ['save migration accepts legacy saves and normalises fleet state', game.includes('[3,4,5,6,7,8].includes(data.version)') && game.includes('version:8,worldsCleared:') && game.includes('S.orbitalFleet.travelYears=Math.max(0')],
   ['completed legacy campaigns are normalised to all 28 conquered worlds', game.includes('if(S.campaignComplete)S.worldsCleared=Array.from({length:TOTAL_ISLANDS},(_,i)=>i)')],
   ['technology tree contains epoch-gated research through all nine epochs', game.includes("id:'deep_space'") && game.includes("id:'quantum_logistics'") && game.includes("id:'void_shields'") && game.includes("id:'fleet_command'") && game.includes("id:'singularity_drive'") && game.includes('S.epoch<(t.epoch||1)')],
+  ['Orbital engineering is available in Epoch 1 and advances the colony into the Settlement Era', /\{id:'bronze',name:'Orbital engineering',icon:'🛰️',age:2,epoch:1,cost:34,requires:\['masonry'\]/.test(game) && game.includes("if(t.age>S.age){S.age=t.age;") && game.includes('Next milestone</span><strong>Settlement Era')],
   ['campaign technology persists when moving to a new planet', /function advanceIsland\(\)[\s\S]*?S\.regions=next;S\.resources=\{food:0,wood:0,stone:0,iron:0,knowledge:0\};(?!S\.tech=\[\])/.test(game)],
   ['quantum logistics improves all resource and research production', game.includes("S.tech.includes('quantum_logistics')?1.12:1") && game.includes('*logisticsMultiplier')],
   ['void shields reduce orbital fleet casualties', game.includes("S.tech.includes('void_shields')?.65:1")],
