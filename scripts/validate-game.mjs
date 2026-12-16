@@ -175,6 +175,7 @@ const checks = [
   ['battle start immediately refreshes disabled simulation controls', game.includes('battleInProgress=true;renderAllTop();')],
   ['battle lock disables economy, sector, fleet, menu and save actions until resolution', game.includes("#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new") && game.includes("if(battleInProgress){if(show)toast('Finish the battle before saving.');return false;}")],
   ['rival trade settlement credits provisions to the trading faction while paying the player in minerals', game.includes("f.stone-=2;f.food=clamp(f.food+2,0,9999);adjustSectorStock('stone',2);f.tradeTurns--;")],
+  ['a defeated player garrison cannot remain as phantom marines in an enemy-held sector', game.includes('if(win)to.localJobs.marines=0;')],
   ['captured civilian populations transfer into and out of rival population ledgers on territory changes', game.includes("if(defender==='player'&&!isPlayer){const f=factionState(from);f.population=clamp((Number(f.population)||0)+(to.localPopulation||0),0,9999);}") && game.includes("else if(defender==='enemy'&&isPlayer){const f=factionState(to);f.population=clamp((Number(f.population)||0)-(to.localPopulation||0),0,9999);}")],
 
 
