@@ -173,6 +173,7 @@ const checks = [
   ['combat initiation reports a launched battle rather than its eventual winner', /function startCombat\([\s\S]*?\n return true;\n}\nfunction claimRegion/.test(game)],
   ['game time and cycle controls pause while battle animations resolve', game.includes('if(S.campaignEnded||S.pendingPlanetSelection||battleInProgress)return;') && game.includes('if(S.paused||S.campaignEnded||battleInProgress)return;') && game.includes('b.disabled=!!S.pendingPlanetSelection||battleInProgress')],
   ['battle start immediately refreshes disabled simulation controls', game.includes('battleInProgress=true;renderAllTop();')],
+  ['battle lock disables economy, sector, fleet, menu and save actions until resolution', game.includes("#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new") && game.includes("if(battleInProgress){if(show)toast('Finish the battle before saving.');return false;}")],
 
 
 ];
