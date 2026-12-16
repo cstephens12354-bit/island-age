@@ -179,7 +179,7 @@ function addSciFiStructure(parent,x,z,kind,scale=1){
   box(root,0,.15,.44,.4,.12,.05,accent);
  }else if(kind==='bastion'){
   cylinder(.82,.24,dark,.18);cylinder(.62,.92,metal,.72,8);cylinder(.7,.12,panel,1.22,8);
-  for(let a=0;a<4;a++){const q=a*Math.PI/2;const turret=new THREE.Group();cylinder.call({});box(root,Math.cos(q)*.55,1.4,Math.sin(q)*.55,.25,.24,.25,accent);const gun=box(root,Math.cos(q)*.55,1.47,Math.sin(q)*.55-.24,.08,.08,.5,glow);gun.rotation.y=-q;}
+  for(let a=0;a<4;a++){const q=a*Math.PI/2;box(root,Math.cos(q)*.55,1.4,Math.sin(q)*.55,.25,.24,.25,accent);const gun=box(root,Math.cos(q)*.55,1.47,Math.sin(q)*.55-.24,.08,.08,.5,glow);gun.rotation.y=-q;}
   mesh(root,new THREE.SphereGeometry(.22,12,10),glow,0,1.65,0);
  }
  root.scale.setScalar(scale);root.position.set(x,.34,z);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});parent.add(root);return root;
@@ -264,7 +264,7 @@ function createVillagers(index){
  const sector=S.regions[index];
  const count=owner==='player'?Math.max(0,Math.min(18,sector.localPopulation||0)):Math.max(4,Math.min(8,Math.ceil((sector.garrison||2)/2)));
  const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
- const skin=mat('villagerSkin',0xd7ad83),trousers=mat('villagerTrousers',0x514b42),toolMat=mat('villagerTool',0x8a7657);
+ const skin=mat('villagerVisor',0x9fe9f2),trousers=mat('spaceSuitTrim',0x26344f),toolMat=mat('villagerTool',0x8aabc5);
  const jobs=['farmers','woodcutters','miners','researchers','builders','soldiers'];
  const roleForVillager=n=>{if(owner==='enemy')return 'soldiers';let cursor=n;for(const job of jobs){const assigned=sector.localJobs?.[job]||0;if(cursor<assigned)return job;cursor-=assigned;}return 'idle';};
  for(let n=0;n<count;n++){
@@ -275,7 +275,7 @@ function createVillagers(index){
   const legL=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,-.045,.09,0),legR=mesh(person,new THREE.CylinderGeometry(.035,.045,.18,6),trousers,.045,.09,0);
   const armL=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,-.13,.29,0),armR=mesh(person,new THREE.CylinderGeometry(.025,.035,.19,6),skin,.13,.29,0);
   armL.rotation.z=.45;armR.rotation.z=-.45;
-  if(role==='woodcutters'){const axe=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);axe.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.17,.09,.045),mat('axeHead',0x9ca7a8),.27,.52,0);}
+  if(role==='woodcutters'||role==='miners'||role==='builders'){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.13,.08,.045),mat('spaceToolHead',0xb8d7e8),.27,.52,0);}
   else if(role==='miners'){const pick=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);pick.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.22,.035,.045),mat('pickHead',0x9ca7a8),.27,.52,0);}
   else if(role==='farmers')mesh(person,new THREE.BoxGeometry(.18,.12,.13),mat('harvestBasket',0xb18b55),.19,.34,0);
   else if(role==='researchers')mesh(person,new THREE.BoxGeometry(.2,.14,.035),mat('researchBook',0x8c654a),.18,.34,.03);
