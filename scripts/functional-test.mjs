@@ -43,6 +43,7 @@ try {
   console.log('PASS  all five command tabs switch to the correct panel');
 
   await page.locator('.tab[data-tab="overview"]').click({force:true});
+  assert.equal(await page.locator('#left-content').evaluate(e=>e.scrollTop),0,'switching tabs must reset the command panel scroll');
   const crewMetric=page.locator('#left-content .metric').filter({hasText:'Hydroponics crew'});
   const crewBefore=Number((await crewMetric.locator('strong').textContent()).trim());
   await page.locator('#left-content button[data-job="farmers"][data-delta="1"]').click();
