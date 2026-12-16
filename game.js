@@ -358,31 +358,33 @@ function init3D(){
   const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute('position',new THREE.BufferAttribute(starPositions,3));
   scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xdde8ff,size:.85,sizeAttenuation:false,transparent:true,opacity:.9})));const sun=new THREE.DirectionalLight(0xc7d7ff,2.45);sun.position.set(-44,88,52);sun.castShadow=true;sun.shadow.mapSize.set(displayMode==='mobile'?1024:2048,displayMode==='mobile'?1024:2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
   world=new THREE.Group();scene.add(world);
-  mesh(world,new THREE.CircleGeometry(128,80),mat('sea',0x111b35),0,-2.2,0).rotation.x=-Math.PI/2;
-  mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('islandrock',0x4c4b60),0,-.1,0);
-  mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('islandgrass',0x77718a),0,.72,0);
-  // Layered shoreline, worn paths and natural ground cover give the island a less board-game-like silhouette.
-  const shore=mesh(world,new THREE.TorusGeometry(63.68,.52,7,112),mat('shoreline',0x9e9bb9),0,.96,0);shore.rotation.x=Math.PI/2;
-  for(let i=0;i<5;i++){const wave=mesh(world,new THREE.TorusGeometry(55.2+i*6,.1,4,96),new THREE.MeshStandardMaterial({color:0x8fc4c4,transparent:true,opacity:.15,roughness:.3}),0,-1.35+i*.015,0);wave.rotation.x=Math.PI/2;waterWaves.push({mesh:wave,phase:i*1.3});}
+  mesh(world,new THREE.CircleGeometry(128,80),mat('spaceVoid',0x070d20),0,-2.2,0).rotation.x=-Math.PI/2;
+  mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('lunarBedrock',0x4a4b60),0,-.1,0);
+  mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('lunarRegolith',0x77768b),0,.72,0);
+  // A low energy perimeter ring frames the moon-sized tactical surface.
+  const shore=mesh(world,new THREE.TorusGeometry(63.68,.34,7,112),new THREE.MeshStandardMaterial({color:0x63cbe8,emissive:0x164a6a,emissiveIntensity:.55,roughness:.35}),0,.96,0);shore.rotation.x=Math.PI/2;
+  const orbitRing=mesh(world,new THREE.TorusGeometry(83,.12,5,144),new THREE.MeshStandardMaterial({color:0x718bd4,emissive:0x263a80,emissiveIntensity:.5,transparent:true,opacity:.72}),0,-.8,0);orbitRing.rotation.x=Math.PI/2;
   const weather=new THREE.Group();weather.name='weather';scene.add(weather);
   for(let i=0;i<6;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=mesh(cloud,new THREE.SphereGeometry(1.05+(j%2)*.25,9,7),new THREE.MeshStandardMaterial({color:0xd6e1df,transparent:true,opacity:.14,roughness:1}),j*.75,.1+(j%2)*.2,0);puff.scale.set(1.2,.35,.65);}cloud.position.set(-88+i*36,52+(i%3)*5.6,-72+(i%4)*40);weather.add(cloud);weatherClouds.push({cloud,speed:.35+(i%3)*.08});}
   const dropCount=displayMode==='mobile'?90:180,dropPositions=new Float32Array(dropCount*3);
   for(let i=0;i<dropCount;i++){dropPositions[i*3]=(Math.random()-.5)*144;dropPositions[i*3+1]=Math.random()*18+2;dropPositions[i*3+2]=(Math.random()-.5)*36;}
   const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
   weatherParticles=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9d4dc,size:.045,transparent:true,opacity:0,depthWrite:false}));weather.add(weatherParticles);
-  for(let i=0;i<8;i++){
-   const a=i*Math.PI/4-Math.PI/2,mid=4.35;
-   const path=box(world,Math.cos(a)*mid*4,1.005,Math.sin(a)*mid*4,1.68,.055,9.4,mat('dirtpath',0xaaa4bd));
-   path.rotation.y=Math.PI/2-a;
+  // Meteor craters, mineral shards and low rubble make the surface read as an airless moon.
+  for(let i=0;i<24;i++){
+   const a=i*2.399,r=13+(i%6)*7,x=Math.cos(a)*r,z=Math.sin(a)*r,rad=.9+(i%4)*.35;
+   const crater=mesh(world,new THREE.TorusGeometry(rad,.13,5,18),mat('craterRim'+i,0x5b5b70),x,1.01,z);crater.rotation.x=Math.PI/2;
+   const hollow=mesh(world,new THREE.CircleGeometry(rad*.83,18),mat('craterShadow'+i,0x55566b),x,1.002,z);hollow.rotation.x=-Math.PI/2;
+   if(i%3===0){const shard=mesh(world,new THREE.ConeGeometry(.48,.95+(i%4)*.2,6),mat('mineralShard'+i,0x6e9db2),x+rad*.5,1.35,z-rad*.4);shard.rotation.z=.12;}
   }
-  for(let i=0;i<42;i++){
-   const a=i*2.399,r=(3.2+(i%7)*1.22)*4,x=Math.cos(a)*r,z=Math.sin(a)*r;
-   if(r<5.0)addGrassTuft(world,x,z,(.65+(i%3)*.12)*2.2);
-   else if(i%3===0)addRock(world,x,.96,z,(.7+(i%4)*.12)*2.2,0x8b8b7a);
-  }
-  // Low central ridge gives the island a recognisable silhouette.
-  const hill=mesh(world,new THREE.ConeGeometry(14.4,2.8,9),mat('hill',0x656079),0,2.12,-.8);hill.scale.set(1.12,1,.9);
-  for(let i=0;i<34;i++){const a=i*2.399,r=(3.3+(i%5)*1.18)*4;const t=addTree(world,Math.cos(a)*r,Math.sin(a)*r,(.72+(i%3)*.12)*2.2);trees.push(t);}
+  for(let i=0;i<36;i++){const a=i*2.399,r=9+(i%7)*7,x=Math.cos(a)*r,z=Math.sin(a)*r;addRock(world,x,.96,z,.65+(i%3)*.2,0x77788d);}
+  // A small orbital relay circles above the far side of the planet.
+  const relay=new THREE.Group();relay.position.set(0,0,0);world.add(relay);
+  const relayCore=mesh(relay,new THREE.SphereGeometry(.65,12,10),mat('relayCore',0x5ec8e4),0,12,-81);
+  const relayWingL=box(relay,-1.1,12,-81,.95,.08,.42,mat('relayWing',0x586c98));
+  const relayWingR=box(relay,1.1,12,-81,.95,.08,.42,mat('relayWing',0x586c98));
+  mesh(relay,new THREE.TorusGeometry(1.05,.055,5,24),mat('relayRing',0x9cdff1),0,12,-81).rotation.x=Math.PI/2;
+  relay.userData.isOrbitalRelay=true;
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
   S.regions.forEach((r,i)=>createRegionVisual(i));resetCameraView();renderSectorMap();
   const canvas=renderer.domElement;
