@@ -120,6 +120,14 @@ const checks = [
   ['orbital orders resolve on the next campaign cycle and cannot directly capture sectors', game.includes('function processOrbitalFleetOrders()') && game.includes('resolveOrbitalBombardment(target)') && game.includes("target.owner!=='enemy'")],
   ['campaign victories are recorded and orbital fleet transfers to the next planet', game.includes('S.worldsCleared.push(S.islandIndex)') && game.includes('S.orbitalFleet.sector=0') && game.includes('S.orbitalFleet.travelYears=0')],
   ['save migration accepts legacy saves and normalises fleet state', game.includes('[3,4,5,6,7].includes(data.version)') && game.includes('version:7,worldsCleared:') && game.includes('S.orbitalFleet.travelYears=Math.max(0')],
+  ['technology tree contains epoch-gated research through all nine epochs', game.includes("id:'deep_space'") && game.includes("id:'quantum_logistics'") && game.includes("id:'void_shields'") && game.includes("id:'fleet_command'") && game.includes("id:'singularity_drive'") && game.includes('S.epoch<(t.epoch||1)')],
+  ['campaign technology persists when moving to a new planet', /function advanceIsland\(\)[\s\S]*?S\.regions=next;S\.resources=\{food:0,wood:0,stone:0,iron:0,knowledge:0\};(?!S\.tech=\[\])/.test(game)],
+  ['quantum logistics improves all resource and research production', game.includes("S.tech.includes('quantum_logistics')?1.12:1") && game.includes('*logisticsMultiplier')],
+  ['void shields reduce orbital fleet casualties', game.includes("S.tech.includes('void_shields')?.65:1")],
+  ['late epoch doctrines improve independent fleet strike strength', game.includes("S.tech.includes('deep_space')?.1:0") && game.includes("S.tech.includes('fleet_command')?.2:0") && game.includes("S.tech.includes('singularity_drive')?.25:0")],
+  ['independent orbital fleet has its own 3D sector model', game.includes('function syncOrbitalFleetVisual()') && game.includes("group.name='independent-strategic-fleet'") && game.includes('strategicFleetVisual.rotation.y')],
+  ['scout-only fleets cannot launch orbital bombardment', game.includes("orbitalFleetStrength(fleet)<7") && game.includes('A scout alone cannot conduct orbital bombardment')],
+  ['final campaign state remains on the final world rather than a nonexistent planet', game.includes('S.islandIndex=TOTAL_ISLANDS-1;S.islandName=islandName(S.islandIndex);S.epoch=9;')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
 
