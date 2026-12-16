@@ -416,7 +416,10 @@ function makeBattleSoldier(parent,x,z,colour,index=0,type='militia'){
   mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,type==='spearmen'?1.0:.88,-.02);
  }
  const legL=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,-.06,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,.06,.09,0);
- unit.position.set(x,0,z);unit.scale.setScalar(type==='knight'?1.2:1.12);parent.add(unit);return {unit,legL,legR,phase:index*.9,type};
+ const healthBack=mesh(unit,new THREE.PlaneGeometry(.34,.055),mat('healthBack',0x382f2a),0,.98,0);healthBack.rotation.y=0;
+ const healthFill=mesh(unit,new THREE.PlaneGeometry(.30,.032),mat('healthFill',0x75bd65),0,.98,.008);
+ unit.position.set(x,0,z);unit.scale.setScalar(type==='knight'?1.2:1.12);parent.add(unit);
+ return {unit,legL,legR,healthBack,healthFill,phase:index*.9,type,baseX:x,baseZ:z,casualty:false};
 }
 function battleFormation(region,limit=12){
  const source=region.unitMix||{militia:Math.max(0,region.garrison||0)};
@@ -424,37 +427,67 @@ function battleFormation(region,limit=12){
  if(!types.length)types.push('militia');
  return types;
 }
-function animateBattle(source,target,attacker,complete){
+function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0x4d91bd:(S.regions[source].faction==='azure'?0x4f83bd:S.regions[source].faction==='gold'?0xd3a64e:0xb94e43);
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x4f83bd:S.regions[target].faction==='gold'?0xd3a64e:0xb94e43):0x4d91bd;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
  const attackers=[],defenders=[],attackTypes=battleFormation(S.regions[source]),defendTypes=battleFormation(S.regions[target],10),projectiles=[];
- attackTypes.forEach((type,i)=>{const x=(i%4-1.5)*.48,z=(Math.floor(i/4)-.5)*.52;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i,type));});
- defendTypes.forEach((type,i)=>{const x=(i%4-1.5)*.48,z=(Math.floor(i/4)-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i,type));});
- const archerCount=attackTypes.filter(t=>t==='archers').length;
- for(let i=0;i<Math.min(archerCount*2,8);i++){
-  const arrow=new THREE.Group(),shaft=mesh(arrow,new THREE.CylinderGeometry(.018,.018,.48,5),mat('arrowShaft',0x8e7048),0,0,0);
-  shaft.rotation.z=Math.PI/2;
-  const tip=mesh(arrow,new THREE.ConeGeometry(.055,.14,5),mat('arrowTip',0xc4c9c4),.28,0,0);tip.rotation.z=-Math.PI/2;
-  world.add(arrow);projectiles.push({mesh:arrow,index:i,phase:(i%2)*.16});
+ // Attackers form a wedge; defenders hold a compact shield line on their ground.
+ attackTypes.forEach((type,i)=>{const row=Math.floor(i/4),col=i%4,x=(col-1.5)*.48,z=(row-1)*.52+Math.abs(col-1.5)*.08;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i,type));});
+ defendTypes.forEach((type,i)=>{const row=Math.floor(i/5),col=i%5,x=(col-2)*.43,z=(row-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i,type));});
+ const markCasualties=(units,count)=>units.slice(Math.max(0,units.length-count)).forEach((u)=>{u.casualty=true;});
+ markCasualties(attackers,Math.min(attackers.length,attackerLosses));
+ markCasualties(defenders,Math.min(defenders.length,defenderLosses));
+ // Both sides' archers can volley from behind their infantry.
+ for(const [side,units] of [['attack',attackers],['defend',defenders]]){
+  const archers=units.filter(u=>u.type==='archers');
+  archers.forEach((u,n)=>{for(let shot=0;shot<2;shot++){
+   const arrow=new THREE.Group(),shaft=mesh(arrow,new THREE.CylinderGeometry(.018,.018,.48,5),mat('arrowShaft',0x8e7048),0,0,0);
+   shaft.rotation.z=Math.PI/2;const tip=mesh(arrow,new THREE.ConeGeometry(.055,.14,5),mat('arrowTip',0xc4c9c4),.28,0,0);tip.rotation.z=-Math.PI/2;
+   world.add(arrow);projectiles.push({mesh:arrow,index:projectiles.length,side,phase:(n%3)*.09+shot*.12});
+  }});
  }
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,attackers,defenders,projectiles,from,to,elapsed:0,duration:5.2,complete});
+ battleVisuals.push({attackGroup,defendGroup,attackers,defenders,projectiles,from,to,elapsed:0,duration:6.4,complete});
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
   const b=battleVisuals[i];b.elapsed+=dt;const t=clamp(b.elapsed/b.duration,0,1);
-  const approach=Math.min(1,t*1.35);b.attackGroup.position.lerpVectors(b.from,b.to,approach);
-  b.attackGroup.position.y=1.48+Math.sin(t*22)*.07;b.defendGroup.position.y=1.48+Math.sin(t*25+1)*.09;
-  b.attackGroup.rotation.y=Math.sin(t*28)*.2;b.defendGroup.rotation.y=-Math.sin(t*25)*.2;
-  for(const soldier of [...b.attackers,...b.defenders]){
-   const stride=Math.sin(b.elapsed*8+soldier.phase);soldier.legL.rotation.x=stride*.45;soldier.legR.rotation.x=-stride*.45;soldier.unit.position.y=Math.abs(stride)*.035;
-   if(soldier.type==='knight'&&t>.48&&t<.88)soldier.unit.position.z=-Math.sin((t-.48)/.4*Math.PI)*.34;else soldier.unit.position.z=0;
+  const approach=clamp(t*1.35,0,1);
+  b.attackGroup.position.lerpVectors(b.from,b.to,approach*.58);
+  b.attackGroup.position.y=1.48+Math.sin(t*22)*.045;
+  b.defendGroup.position.y=1.48+Math.sin(t*17+1)*.025;
+  b.attackGroup.rotation.y=Math.sin(t*18)*.12;
+  for(const [side,units] of [['attack',b.attackers],['defend',b.defenders]]){
+   for(const soldier of units){
+    const stride=Math.sin(b.elapsed*8+soldier.phase);
+    const engaged=t>.38&&t<.86;
+    soldier.legL.rotation.x=stride*(side==='attack'?.55:.18);
+    soldier.legR.rotation.x=-stride*(side==='attack'?.55:.18);
+    soldier.unit.position.y=soldier.casualty&&t>.56?-.32*clamp((t-.56)*5,0,1):Math.abs(stride)*.025;
+    soldier.unit.rotation.x=soldier.casualty&&t>.56?1.15*clamp((t-.56)*5,0,1):0;
+    soldier.unit.visible=!(soldier.casualty&&t>.94);
+    const health=soldier.casualty?0:1;
+    soldier.healthFill.scale.x=Math.max(.001,health);
+    soldier.healthFill.position.x=-.15+(health*.15);
+    soldier.healthFill.visible=!soldier.casualty;
+    if(soldier.type==='knight'&&t>.42&&t<.78&&side==='attack')soldier.unit.position.z=soldier.baseZ-Math.sin((t-.42)/.36*Math.PI)*.38;
+    else if(!soldier.casualty)soldier.unit.position.z=soldier.baseZ;
+    if(engaged&&!soldier.casualty&&soldier.type!=='archers')soldier.unit.rotation.z=Math.sin(b.elapsed*15+soldier.phase)*.12;
+   }
   }
   for(const p of b.projectiles){
-   const flight=clamp((t-p.phase-.28)/.48,0,1);p.mesh.visible=flight>0&&flight<1;
-   if(p.mesh.visible){const lane=(p.index%4-1.5)*.34,start=b.from.clone().add(new THREE.Vector3(lane,2.45,-.7)),finish=b.to.clone().add(new THREE.Vector3(lane*.45,1.15,.2));p.mesh.position.lerpVectors(start,finish,flight);p.mesh.position.y+=Math.sin(flight*Math.PI)*.7;p.mesh.rotation.z=-Math.atan2(finish.y-start.y,Math.hypot(finish.x-start.x,finish.z-start.z));}
+   const flight=clamp((t-p.phase-(p.side==='attack'?.18:.42))/.34,0,1);
+   p.mesh.visible=flight>0&&flight<1;
+   if(p.mesh.visible){
+    const startGroup=p.side==='attack'?b.attackGroup:b.defendGroup;
+    const endGroup=p.side==='attack'?b.defendGroup:b.attackGroup;
+    const start=startGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.25,2.25,-.65));
+    const finish=endGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.2,1.15,.25));
+    p.mesh.position.lerpVectors(start,finish,flight);p.mesh.position.y+=Math.sin(flight*Math.PI)*.65;
+    p.mesh.rotation.z=-Math.atan2(finish.y-start.y,Math.hypot(finish.x-start.x,finish.z-start.z));
+   }
   }
   if(t>=1){world.remove(b.attackGroup);world.remove(b.defendGroup);for(const p of b.projectiles)world.remove(p.mesh);battleVisuals.splice(i,1);b.complete();}
  }
@@ -481,7 +514,7 @@ function startCombat(source,target,attacker){
    else{logEvent('🛡️ Your defenders repelled '+factionState(from).name+'.','good');toast('Enemy attack repelled!');}
   }
   battleInProgress=false;syncWorkforceTotals();syncRegionVisual(source);syncRegionVisual(target);checkCampaignEnd();renderAll();saveGame(false);
- });
+ },attackerLosses,defenderLosses);
  return win;
 }
 function claimRegion(index,owner='player'){
