@@ -76,6 +76,7 @@ const buildings = [
   {id:'quarry',name:'Mineral extractor',icon:'💎',cost:{wood:16,stone:12},age:1,desc:'Produces 2 extra minerals each cycle.'},
   {id:'mine',name:'Rare-metal mine',icon:'🔩',cost:{wood:24,stone:18},age:3,desc:'Produces 1 extra rare metal each cycle.'},
   {id:'barracks',name:'Marine barracks',icon:'🛡️',cost:{wood:24,stone:18,iron:4},age:2,desc:'Trains marines and strengthens assaults from this sector.'},
+  {id:'shipyard',name:'Orbital shipyard',icon:'🚀',cost:{wood:36,stone:22,iron:8},age:2,desc:'Constructs and services the sector patrol craft.'},
   {id:'armoury',name:'Armoury & fabrication',icon:'🛰️',cost:{wood:28,stone:12,iron:5},age:2,desc:'Equips marines with advanced combat systems.'},
   {id:'fortress',name:'Orbital command bastion',icon:'🛸',cost:{wood:30,stone:34,iron:8},age:3,desc:'Adds 6 defence to this sector.'},
   {id:'tower',name:'Defence platform',icon:'📡',cost:{wood:15,stone:20},age:1,desc:'Adds 3 defence to this sector.'}
@@ -197,6 +198,10 @@ function addSciFiStructure(parent,x,z,kind,scale=1){
  }else if(kind==='armoury'){
   box(root,0,.35,0,.95,.58,.8,metal);for(let a=0;a<3;a++){const q=a*Math.PI*2/3;mesh(root,new THREE.TorusGeometry(.22,.045,5,16),glow,Math.cos(q)*.28,.76,Math.sin(q)*.24);}
   box(root,0,.15,.44,.4,.12,.05,accent);
+ }else if(kind==='shipyard'){
+  box(root,0,.18,0,1.5,.16,1.2,dark);for(const side of [-1,1]){box(root,side*.62,.72,0,.12,1.1,.12,metal);box(root,side*.62,1.22,0,.42,.12,.9,accent);}
+  box(root,0,.3,0,.72,.12,.72,metal);mesh(root,new THREE.ConeGeometry(.18,.72,7),glow,0,.72,-.12).rotation.x=Math.PI/2;
+  for(const side of [-1,1])box(root,side*.38,.16,.66,.12,.18,.18,glow);
  }else if(kind==='bastion'){
   cylinder(.82,.24,dark,.18);cylinder(.62,.92,metal,.72,8);cylinder(.7,.12,panel,1.22,8);
   for(let a=0;a<4;a++){const q=a*Math.PI/2;box(root,Math.cos(q)*.55,1.4,Math.sin(q)*.55,.25,.24,.25,accent);const gun=box(root,Math.cos(q)*.55,1.47,Math.sin(q)*.55-.24,.08,.08,.5,glow);gun.rotation.y=-q;}
@@ -427,6 +432,7 @@ function rebuildRegionDecor(i){
    const p=sectorBuildSlot(slot++),x=p.x,z=p.z;
    if(type==='tower')addSciFiStructure(group,x,z,'defence',.9);
    else if(type==='barracks')addSciFiStructure(group,x,z,'barracks',.95);
+   else if(type==='shipyard')addSciFiStructure(group,x,z,'shipyard',1.05);
    else if(type==='armoury')addSciFiStructure(group,x,z,'armoury',.95);
    else if(type==='fortress')addSciFiStructure(group,x,z,'bastion',.95);
    else if(type==='farm')addSciFiStructure(group,x,z,'dome',1.05);
