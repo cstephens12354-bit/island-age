@@ -874,7 +874,7 @@ function renderSector(){
   document.querySelectorAll('[data-fleet-target]').forEach(button=>button.addEventListener('click',()=>dispatchFleet(S.selected,Number(button.dataset.fleetTarget))));
   const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
 }
-function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();}
+function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();const panel=$('left-content');if(panel)panel.scrollTop=0;}
 function jobRow(role){const r=S.regions[S.selected],jobs=r.localJobs||{},current=jobs[role.id]||0,assigned=totalAssigned(jobs),canPlus=assigned<(r.localPopulation||0);return '<div class="metric"><span>'+role.icon+' '+role.name+'</span><strong>'+current+'</strong></div><div style="display:flex;gap:5px;margin:-3px 0 8px"><button class="secondary" data-job="'+role.id+'" data-delta="-1" '+(current<=0?'disabled':'')+'>−</button><button class="secondary" data-job="'+role.id+'" data-delta="1" '+(!canPlus?'disabled':'')+'>+</button><span class="tiny" style="align-self:center">'+role.desc+'</span></div>';}
 function renderOverview(){
  const r=S.regions[S.selected],localJobs=r.localJobs||{},assigned=totalAssigned(localJobs),idle=Math.max(0,(r.localPopulation||0)-assigned);
