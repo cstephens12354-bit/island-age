@@ -32,17 +32,17 @@ const regionSeed = [
   {name:'Crystal Expanse',type:'Crystal Field',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A crystal field rich in materials for fabrication.'},
   {name:'Azure Orbital',type:'Orbital Shelf',resource:'stone',owner:'enemy',faction:'azure',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'An Azure Dominion orbital outpost guarding the northern approach.'},
   {name:'Basalt Ridge',type:'Basalt Ridge',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A high basalt ridge offering a commanding defensive position.'},
-  {name:'Shatterfield',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A field of ancient mineral spires.'},
+  {name:'Shatterfield',type:'Crystal Scrub',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A field of ancient mineral spires.'},
   {name:'Solar Plain',type:'Hydroponic Basin',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A sunlit valley suitable for a hydroponics dome.'},
   {name:'Iron Citadel',type:'Command Bastion',resource:'iron',owner:'enemy',faction:'iron',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Citadel command bastion. Capture it to dominate the system.'},
   {name:'Silver Crater',type:'Coast',resource:'iron',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A rugged coast with veins of useful metal.'},
-  {name:'Moss Basin',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'Open planetary terrain with room for another habitat cluster.'},
-  {name:'Kingsfall Station',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A defensible rocky plateau.'},
+  {name:'Moss Basin',type:'Dust Plain',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'Open planetary terrain with room for another habitat cluster.'},
+  {name:'Kingsfall Station',type:'Basalt Uplands',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A basalt escarpment with a natural defensive advantage.'},
   {name:'Redreach Outpost',type:'Forward Base',resource:'food',owner:'enemy',faction:'iron',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'An Iron Citadel forward base guarding the southern approach.'},
-  {name:'Amber Wastes',type:'Farmland',resource:'food',owner:'enemy',faction:'gold',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'The Solar Combine controls these valuable hydroponic basins.'},
-  {name:'Stonehaven Base',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A rugged sector with plentiful building stone.'},
-  {name:'Pinewatch Station',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A dense stand of pines.'},
-  {name:'Golden Citadel',type:'Stronghold',resource:'iron',owner:'enemy',faction:'gold',garrison:7,buildings:{farm:1,barracks:1,tower:1},defence:3,desc:'A fortified Solar Combine settlement.'}
+  {name:'Amber Wastes',type:'Hydroponic Basin',resource:'food',owner:'enemy',faction:'gold',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'The Solar Combine controls these valuable hydroponic basins.'},
+  {name:'Stonehaven Base',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A mineral-rich basalt shelf suited to heavy industry.'},
+  {name:'Pinewatch Station',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A field of tall crystalline growths.'},
+  {name:'Golden Citadel',type:'Orbital Fortress',resource:'iron',owner:'enemy',faction:'gold',garrison:7,buildings:{farm:1,barracks:1,tower:1},defence:3,desc:'A fortified Solar Combine planetary command outpost.'}
 ];
 const techs = [
   {id:'agriculture',name:'Closed-loop hydroponics',icon:'🪴',age:1,cost:18,requires:[],desc:'Efficient bio-domes produce 25% more provisions.'},
@@ -327,11 +327,11 @@ function createVillagers(index){
   armL.rotation.z=.45;armR.rotation.z=-.45;
   if(role==='woodcutters'||role==='miners'||role==='builders'){const tool=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);tool.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.13,.08,.045),mat('spaceToolHead',0xb8d7e8),.27,.52,0);}
   else if(role==='miners'){const pick=mesh(person,new THREE.CylinderGeometry(.018,.018,.34,5),toolMat,.19,.38,0);pick.rotation.z=-.5;mesh(person,new THREE.BoxGeometry(.22,.035,.045),mat('pickHead',0x9ca7a8),.27,.52,0);}
-  else if(role==='farmers')mesh(person,new THREE.BoxGeometry(.18,.12,.13),mat('harvestBasket',0xb18b55),.19,.34,0);
+  else if(role==='farmers')mesh(person,new THREE.BoxGeometry(.18,.12,.13),mat('hydroponicScanner',0x67c7ad),.19,.34,0);
   else if(role==='researchers')mesh(person,new THREE.BoxGeometry(.2,.14,.035),mat('researchBook',0x8c654a),.18,.34,.03);
   else if(role==='builders')mesh(person,new THREE.BoxGeometry(.18,.1,.12),mat('builderToolbox',0x9b7952),.19,.34,0);
   else if(role==='marines')mesh(person,new THREE.BoxGeometry(.2,.25,.07),mat('workerShield'+owner,owner==='player'?0x8eb7c8:0xc16d59),.17,.25,.03);
-  const carry=role==='farmers'||role==='woodcutters'||role==='miners'?mesh(person,new THREE.BoxGeometry(.16,.14,.13),mat('workerCargo',role==='farmers'?0xb18b55:role==='woodcutters'?0x8d6847:0x8c8d91),.02,.37,.16):null;
+  const carry=role==='farmers'||role==='woodcutters'||role==='miners'?mesh(person,new THREE.BoxGeometry(.16,.14,.13),mat('workerCargo',role==='farmers'?0x67c7ad:role==='woodcutters'?0x8dc4db:0x8c8d91),.02,.37,.16):null;
   if(carry)carry.visible=false;
   group.add(person);
   const station={farmers:[-1.64,1.24],woodcutters:[-2.1,-.96],miners:[1.84,-1.1],researchers:[.2,-2.1],builders:[1.9,1.44],marines:[-.3,1.9],idle:[.1,.3]}[role];
@@ -763,7 +763,7 @@ function reinforceRegion(index){
  target.localJobs.marines=(target.localJobs.marines||0)+amount;target.localPopulation=(target.localPopulation||0)+amount;target.localHousing=Math.max(6,target.localHousing||0,target.localPopulation);
  syncWorkforceTotals();syncRegionVisual(source.i);syncRegionVisual(index);logEvent('🛡️ '+amount+' marines reinforced '+target.name+'.','good');toast(target.name+' reinforced.');renderAll();saveGame(false);
 }
-function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+r.owner+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+r.owner+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span></button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
+function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span></button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;resetCameraView();renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){renderSectorMap();const subtitle=$('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
