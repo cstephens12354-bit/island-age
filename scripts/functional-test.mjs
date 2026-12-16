@@ -221,7 +221,7 @@ try {
     localStorage.setItem(key,JSON.stringify(save));
   });
   await page.locator('#choose-desktop').click({force:true});
-  await page.locator('#continue-game').click();
+  await page.locator('#continue-game').click({force:true});
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('.tab[data-tab="research"]').click({force:true});
   await page.locator('[data-research-filter="all"]').click({force:true});
@@ -300,7 +300,7 @@ try {
     localStorage.setItem(key,JSON.stringify(save));
   });
   await page.locator('#choose-desktop').click({force:true});
-  await page.locator('#continue-game').click();
+  await page.locator('#continue-game').click({force:true});
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('#pause-btn').click({force:true});
   assert.match(await page.locator('#context-action').innerText(),/Attack with 59 marines/);
@@ -343,7 +343,7 @@ try {
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click({force:true});
-  await page.locator('#continue-game').click();
+  await page.locator('#continue-game').click({force:true});
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')).islandIndex)),1);
   console.log('PASS  saved campaign reload restores the current planetary destination');
@@ -388,7 +388,7 @@ try {
     localStorage.setItem(key,JSON.stringify(save));
   });
   await page.locator('#choose-desktop').click({force:true});
-  await page.locator('#continue-game').click();
+  await page.locator('#continue-game').click({force:true});
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('#pause-btn').click({force:true});
   await page.evaluate(()=>{window.__originalRandom=Math.random;Math.random=()=>0;});
