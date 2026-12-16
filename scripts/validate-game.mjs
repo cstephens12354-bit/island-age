@@ -133,6 +133,8 @@ const checks = [
   ['planetary terrain features vary across volcanic, verdant, toxic, oceanic, crystal and ruined worlds', ['volcanic','verdant','toxic','ocean','crystal','ruined'].every(feature=>game.includes("theme.feature==='"+feature+"'"))],
   ['new planetary themes are applied when the expedition advances', game.includes('S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};applyPlanetTheme();')],
   ['orbital bombardment launches animated bolts and impact effects', game.includes('function launchOrbitalStrikeVisual(') && game.includes('function updateOrbitalStrikeVisuals(dt)') && game.includes('launchOrbitalStrikeVisual(source,target)')],
+  ['saved campaigns restore their correct planetary theme', /function loadData\(data\)[\s\S]*?applyPlanetTheme\(\);syncWorkforceTotals\(\)/.test((game.match(/function loadData\(data\)[\s\S]*?\n\}/)||[])[0]||'')],
+  ['starting a new campaign resets the planetary theme to the first world', game.includes('function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
 
