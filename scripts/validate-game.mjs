@@ -158,7 +158,7 @@ const checks = [
   ['planet selection preserves survivors, campaign resources, fleet and research', game.includes('S.pendingSurvivors=survivors;S.pendingCarry=carry') && game.includes('const survivors=Math.max(2,Number(S.pendingSurvivors)||2)') && game.includes('S.orbitalFleet.sector=0') && game.includes('S.tech')],
   ['pending planet choice survives a save reload', game.includes('pendingPlanetSelection:!!data.pendingPlanetSelection') && game.includes('if(S.pendingPlanetSelection)openCampaignMap()')],
   ['final Mother of Battles is displayed in epoch nine', game.includes('epoch=Math.min(9,Math.floor(i/3)+1)') && game.includes("if(index===27)return 'Mother of Battles'")],
-  ['campaign time and speed controls stay locked until a destination is selected', game.includes('if(S.campaignEnded||S.pendingPlanetSelection)return;') && game.includes('if(S.pendingPlanetSelection&&!paused)') && game.includes('b.disabled=!!S.pendingPlanetSelection||battleInProgress')],
+  ['campaign time and speed controls stay locked until a destination is selected', game.includes('if(S.campaignEnded||S.pendingPlanetSelection||battleInProgress)return;') && game.includes('if(S.pendingPlanetSelection&&!paused)') && game.includes('b.disabled=!!S.pendingPlanetSelection||battleInProgress')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 
   ['mobile viewport allows browser zoom and respects device safe areas', html.includes('viewport-fit=cover') && !html.includes('user-scalable=no') && html.includes('initial-scale=1')],
