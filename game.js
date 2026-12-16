@@ -531,7 +531,49 @@ function panCamera(dx,dy){if(!camera||!renderer)return;camera.updateMatrixWorld(
 function onPointerDown(e){if(e.pointerType==='mouse'&&e.button!==0)return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}if(activePointers.size===2){pinchGesture=true;dragging=false;dragMoved=true;pinchDistance=pointerDistance();pinchZoom=zoom;dragStart=null;return;}if(activePointers.size===1){dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}}
 function onPointerMove(e){if(!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){const distance=pointerDistance();if(pinchDistance>0&&distance>0)applyZoom(pinchZoom*(distance/pinchDistance));return;}if(!dragging||!dragStart)return;const dx=e.clientX-dragStart.px,dy=e.clientY-dragStart.py;if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>5)dragMoved=true;if(dragMoved)panCamera(dx,dy);/* Pan the fixed isometric view without rotating the world. */dragStart.px=e.clientX;dragStart.py=e.clientY;}
 function onPointerUp(e){const wasPinching=pinchGesture;activePointers.delete(e.pointerId);if(activePointers.size<2){pinchDistance=0;pinchZoom=zoom;}if(activePointers.size===1){const remaining=[...activePointers.values()][0];dragging=true;dragMoved=true;dragStart={x:remaining.x,y:remaining.y,px:remaining.x,py:remaining.y};}else{dragging=false;dragStart=null;}if(wasPinching){if(activePointers.size===0)pinchGesture=false;return;}if(dragMoved)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(regionMeshes.filter(Boolean),false);if(hits.length){const index=hits[0].object.userData.regionIndex;if(Number.isInteger(index))selectRegion(index);}}
-function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
+function toast(message,duration=2300){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),duration);}
+function actionHint(button){
+ const id=button.id||'',text=button.textContent||'',r=S.regions[S.selected];
+ if(button.dataset.build){
+  const b=buildings.find(x=>x.id===button.dataset.build);if(!b)return 'This construction is currently unavailable. Check the sector requirements.';
+  if(r.owner!=='player')return 'You can only build in a sector you control. Capture this sector first.';
+  if(S.age<b.age)return 'This structure requires the '+ageNames[b.age-1]+'. Advance your technology before building it.';
+  if((r.localJobs?.builders||0)<1)return 'You need at least one engineer assigned to construction in this sector. Open Overview and assign an engineer.';
+  if(Object.values(r.buildings||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0)>=16)return 'This sector has reached its 16-structure limit. Choose another sector.';
+  const missing=Object.entries(b.cost).filter(([k,v])=>(S.resources[k]||0)<v).map(([k,v])=>(resourceNames[k]||k)+': need '+v+', have '+fmt(S.resources[k]||0));
+  return missing.length?'Insufficient resources — '+missing.join('; ')+'. Gather more resources or wait for production.':'Construction is temporarily unavailable. Check that this sector is still under your control.';
+ }
+ if(button.dataset.tech){
+  const t=techs.find(x=>x.id===button.dataset.tech);if(!t)return 'This research is unavailable.';
+  if(S.tech.includes(t.id))return 'You have already researched this technology.';
+  if(S.epoch<(t.epoch||1)||S.age<t.age-1)return 'This technology belongs to a later era. Advance your campaign to Epoch '+(t.epoch||1)+' first.';
+  const missing=t.requires.filter(id=>!S.tech.includes(id));if(missing.length)return 'Research prerequisite technology first: '+missing.map(id=>techs.find(x=>x.id===id)?.name||id).join(', ')+'.';
+  if(S.resources.knowledge<t.cost)return 'Not enough research data — need '+t.cost+', have '+fmt(S.resources.knowledge)+'. Assign scientists and allow research production to build up.';
+  return 'Research is temporarily unavailable.';
+ }
+ if(button.dataset.job){
+  const role=roles.find(x=>x.id===button.dataset.job);
+  if(button.dataset.delta==='1')return 'No unassigned crew available in this sector. Increase the local population or free up a crew member from another role.';
+  return 'There are no crew members assigned to '+(role?.name||'this role')+' to remove.';
+ }
+ if(button.dataset.fleetTarget!==undefined){
+  const destinations=findAdjacentOwner(S.selected,'player'),shipyard=!!(r.buildings?.shipyard>0||destinations.some(i=>S.regions[i].buildings?.shipyard>0));
+  return !shipyard?'An Orbital Shipyard is required here or in a neighbouring friendly sector before you can dispatch marines.':'You must leave at least one marine behind and have spare marines available before redeploying.';
+ }
+ if(id==='sector-claim'||id==='context-action'||text.toLowerCase().includes('claim')) {
+  const source=transferSource(S.selected,'player'),missing=[];if(source<0)missing.push('a neighbouring friendly sector with at least 2 marines');if((S.resources.food||0)<22)missing.push('22 provisions (you have '+fmt(S.resources.food||0)+')');if((S.resources.wood||0)<8)missing.push('8 alloys (you have '+fmt(S.resources.wood||0)+')');
+  return missing.length?'To claim this sector you need '+missing.join(' and ')+'. Reinforce a neighbouring sector or build up your stockpiles.':'This sector cannot be claimed right now.';
+ }
+ if(id==='sector-attack'||text.toLowerCase().includes('attack'))return 'You need at least 3 marines in a neighbouring friendly sector to launch an assault. Reinforce an adjacent sector first.';
+ if(id==='next-year')return S.paused?'Unpause the campaign using the ▶ button before advancing to the next year.':'The next year cannot advance while a battle or planet selection is in progress.';
+ if(button.matches('[data-speed]'))return 'Choose your next planet on the campaign map before resuming time.';
+ if(['save-btn','menu-save','export-save'].includes(id))return 'Saving is unavailable during a battle. Finish the battle, then save your campaign.';
+ return 'This action is temporarily unavailable. Check the requirements shown in the panel, complete the missing step, and try again.';
+}
+function syncDisabledActionFeedback(root=document){
+ root.querySelectorAll('button[disabled]').forEach(button=>{button.dataset.actionFeedbackManaged='true';button.setAttribute('aria-disabled','true');button.disabled=false;});
+ root.querySelectorAll('button[aria-disabled="true"][data-action-feedback-managed="true"]').forEach(button=>{if(!button.hasAttribute('disabled'))button.removeAttribute('aria-disabled');});
+}
 function logEvent(message,kind='info'){S.events.unshift({message,kind,year:S.year});S.events=S.events.slice(0,5);renderEvents();}
 function renderEvents(){$('event-feed').innerHTML=S.events.slice(0,3).map(e=>'<div class="event">'+e.message+'</div>').join('');}
 function ownedCount(owner,faction){return S.regions.filter(r=>r.owner===owner&&(!faction||r.faction===faction)).length;}
@@ -851,8 +893,8 @@ function reinforceRegion(index){
 }
 function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span>'+(S.orbitalFleet?.sector===i?'<span class="map-fleet" title="Independent orbital fleet">✦</span>':'')+'</button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
-function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.speed)===S.speed);b.disabled=!!S.pendingPlanetSelection||battleInProgress;});$('next-year').disabled=!!S.pendingPlanetSelection||battleInProgress;document.querySelectorAll('#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new').forEach(b=>{b.disabled=battleInProgress;});}
-function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
+function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.speed)===S.speed);b.disabled=!!S.pendingPlanetSelection||battleInProgress;});$('next-year').disabled=!!S.pendingPlanetSelection||battleInProgress;document.querySelectorAll('#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new').forEach(b=>{b.disabled=battleInProgress;});syncDisabledActionFeedback();}
+function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}syncDisabledActionFeedback();}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
   const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;const support=adj.map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];
@@ -1416,6 +1458,10 @@ function importSave(file){
 function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('intro-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
 function setPaused(paused){if(S.pendingPlanetSelection&&!paused){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
+ const disabledObserver=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('button[disabled]'))syncDisabledActionFeedback(node.parentElement||document);syncDisabledActionFeedback(node);}});}else if(record.type==='attributes'&&record.target.matches('button')){const b=record.target;if(b.disabled){b.dataset.actionFeedbackManaged='true';b.setAttribute('aria-disabled','true');b.disabled=false;}else if(b.dataset.actionFeedbackManaged==='true')b.removeAttribute('aria-disabled');}}});
+ disabledObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled']});
+ document.addEventListener('click',event=>{const button=event.target.closest?.('button[aria-disabled="true"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();toast(actionHint(button),6200);},true);
+ syncDisabledActionFeedback();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
  document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{if(S.pendingPlanetSelection){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
  $('choose-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
