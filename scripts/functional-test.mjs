@@ -98,6 +98,7 @@ try {
   console.log('PASS  workforce plus button changes farmer allocation');
 
   await page.locator('.tab[data-tab="build"]').click({force:true});
+  await page.locator('[data-build-filter="all"]').click({force:true});
   const woodBefore=Number((await page.locator('#res-wood').textContent()).replace(/,/g,''));
   const farmButton=page.locator('#left-content button[data-build="farm"]');
   assert.equal(await farmButton.isDisabled(),false,'starter hydroponics dome should be buildable');
