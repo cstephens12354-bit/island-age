@@ -14,6 +14,7 @@ https://cstephens12354-bit.github.io/island-age/
 - **Rival AI:** Iron Crown expands into neutral land, reinforces its frontier, develops its age and attacks exposed player regions.
 - **Sector warfare:** claim neutral regions, attack occupied sectors, transfer reinforcements between adjacent regions and leave garrisons behind to protect borders.
 - **Specialist armies:** train Spearmen, Archers and Knights from militia in sectors with a barracks; unit composition affects attack strength.
+- **Larger battlefields:** expanded sector tiles and spacing, larger battlefield soldiers and longer battle animations make the action easier to follow.
 - **Battle forecasts:** inspect estimated attack strength, enemy defence and a favourable/even/unfavourable assessment before committing troops.
 - **Economy:** manage food, timber, stone, iron and Lore.
 - **Workforce:** assign people to farming, woodcutting, mining, research, building and military service.
