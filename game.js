@@ -1053,6 +1053,8 @@ function loadData(data){
  if(!data||![3,4,5,6].includes(data.version)||!Array.isArray(data.regions)||data.regions.length!==16)throw new Error('This is not a compatible Island Age save.');
  const base=freshState();S={...base,...data,version:6,epoch:data.epoch||1,islandIndex:Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0,islandName:data.islandName||islandName(Number.isInteger(data.islandIndex)?clamp(data.islandIndex,0,27):0),campaignComplete:!!data.campaignComplete,resources:{...base.resources,...data.resources},jobs:{...base.jobs,...data.jobs},enemy:{...base.enemy,...data.enemy},factions:{...base.factions,...(data.factions||{})},regions:data.regions.map((r,i)=>({...base.regions[i],...r,buildings:{...base.regions[i].buildings,...r.buildings},localStock:{...base.regions[i].localStock,...r.localStock},localJobs:{...base.regions[i].localJobs,...r.localJobs}})),paused:false};
  if(!data.factions){S.factions.iron={...S.factions.iron,age:S.enemy.age,army:S.enemy.army};S.regions.forEach(r=>{if(r.owner==='enemy'&&!['iron','azure','gold'].includes(r.faction))r.faction='iron';});}
+ if(data.jobs?.marines==null&&Number.isFinite(data.jobs?.soldiers))S.jobs.marines=data.jobs.soldiers;
+ S.regions.forEach(r=>{if(r.localJobs?.marines==null&&Number.isFinite(r.localJobs?.soldiers))r.localJobs.marines=r.localJobs.soldiers;});
  const hasStocks=S.regions.some(r=>Object.values(r.localStock||{}).some(v=>v>0));
  if(!hasStocks){const home=S.regions.find(r=>r.owner==='player')||S.regions[0];home.localStock={...S.resources};}
  if(data.version<5||!data.regions.some(r=>Number.isFinite(r.localPopulation))){
