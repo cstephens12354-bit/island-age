@@ -218,7 +218,7 @@ function createVillagers(index){
  const old=region.getObjectByName('villagers');if(old)region.remove(old);
  const owner=S.regions[index].owner;if(owner==='neutral'){workerAnimations=workerAnimations.filter(w=>w.region!==index);return;}
  workerAnimations=workerAnimations.filter(w=>w.region!==index);
- const group=new THREE.Group();group.name='villagers';group.scale.setScalar(2);group.position.y=-.39;region.add(group);
+ const group=new THREE.Group();group.name='villagers';group.scale.setScalar(2);group.position.y=.34;region.add(group);
  const sector=S.regions[index];
  const count=owner==='player'?Math.max(0,Math.min(12,sector.localPopulation||0)):Math.max(4,Math.min(8,Math.ceil((sector.garrison||2)/2)));
  const faction=S.regions[index].faction||owner;const tunic=mat('villagerTunic'+faction,owner==='player'?0x668cba:faction==='azure'?0x4f83bd:faction==='gold'?0xd3a64e:0xa95649);
@@ -407,6 +407,7 @@ function factionState(regionOrId){const id=typeof regionOrId==='string'?regionOr
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
 function syncEmpireResources(){for(const key of Object.keys(S.resources)){S.resources[key]=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+(r.localStock?.[key]||0),0);}}
+function totalAssigned(jobs){return roles.reduce((sum,role)=>sum+Math.max(0,Number(jobs?.[role.id])||0),0);}
 function syncWorkforceTotals(){
  const owned=S.regions.filter(r=>r.owner==='player');
  S.population=owned.reduce((n,r)=>n+(r.localPopulation||0),0);S.housing=owned.reduce((n,r)=>n+(r.localHousing||0),0);
