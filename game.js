@@ -774,7 +774,7 @@ function renderSector(){
   if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two marines on garrison duty.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
   else if(owner==='enemy'){
     const marines=src<0?0:Math.max(0,S.regions[src].garrison-1);
-    const attackRating=src<0?0:Math.round(attackPower(troops,'player',S.regions[src]));
+    const attackRating=src<0?0:Math.round(attackPower(marines,'player',S.regions[src]));
     const defenceRating=Math.ceil(getRegionDefence(r,'enemy'));
     const margin=attackRating-defenceRating;
     const outlook=src<0?'Out of reach':margin>=8?'Favourable':margin>=-8?'Even fight':'Unfavourable';
@@ -782,7 +782,7 @@ function renderSector(){
     action='<div class="divider"></div><div class="section-label">Battle forecast</div>'+
       (src<0?'<p class="tiny">No neighbouring friendly garrison can reach this sector. Capture or reinforce a neighbouring region first.</p>':
       '<div class="metric"><span>Launching from</span><strong>'+S.regions[src].name+'</strong></div>'+
-      '<div class="metric"><span>Marines committed</span><strong>🛡️ '+troops+'</strong></div>'+
+      '<div class="metric"><span>Marines committed</span><strong>🛡️ '+marines+'</strong></div>'+
       '<div class="metric"><span>Estimated attack strength</span><strong>'+attackRating+'</strong></div>'+
       '<div class="metric"><span>Estimated enemy defence</span><strong>'+defenceRating+'</strong></div>'+
       '<div class="metric"><span>Assessment</span><strong class="'+outlookClass+'">'+outlook+'</strong></div>'+
