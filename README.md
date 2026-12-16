@@ -19,8 +19,16 @@ https://cstephens12354-bit.github.io/island-age/
 - Planetary crew wear space suits and visors; battle units use original marine and powered-armour models.
 - Rival faction AI, sector claims, reinforcements and battles.
 - Crew allocation, provisions, alloys, minerals, rare metals and research data.
-- Nine campaign epochs and a 28-stage campaign foundation, with planetary-system names.
+- Nine campaign epochs and a 28-planet campaign, with a deterministic shuffled sector layout and rising rival garrisons on later planets.
 - Local browser saves, manual save, export and import.
+
+## Current campaign rules
+
+- A neutral sector can be claimed from an adjacent friendly sector with at least two marines, leaving one behind.
+- An assault needs at least three marines in an adjacent friendly sector: two can attack while one remains to defend the launch point.
+- Fleet redeployment moves all spare marines to an adjacent friendly sector and requires an orbital shipyard at either end.
+- Sector stocks are local; the resource HUD shows the combined stock across all Dave-controlled sectors.
+- Clearing all rival-held sectors advances to the next planet. Survivors and a portion of pooled resources carry forward; the next world has a new deterministic sector arrangement and stronger opposition as the campaign progresses.
 
 ## Design direction
 
@@ -30,7 +38,7 @@ The current simulation still carries some inherited economic and combat rules un
 
 ## Controls
 
-- Select a tile in the planetary grid to inspect its sector.
+- Select a tile in the planetary grid to inspect its sector. Every new planet has a deterministic rearrangement of its sector map and a named planetary theatre.
 - Use the game speed and pause controls to manage time.
 - Use the command tabs to manage construction, research, forces and diplomacy.
 - Use the on-screen zoom controls or mouse/touch gestures to adjust the tactical view.
