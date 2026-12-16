@@ -13,6 +13,8 @@ https://cstephens12354-bit.github.io/island-age/
 - Cratered lunar surface, orbital perimeter, distant gas giant and starfield.
 - Procedurally modelled habitat modules, hydroponics domes, alloy foundries, mineral extractors, defence platforms, marine barracks, armouries and orbital command bastions.
 - Small hovering spacecraft appear above controlled sectors, with animated movement.
+- Orbital shipyards can be constructed as dedicated installations.
+- Sector battle animations now include spacecraft formations, armoured marines and pulse-gun energy bolts.
 - Planetary crew wear space suits and visors; battle units use original marine and powered-armour models.
 - Rival faction AI, sector claims, reinforcements and battles.
 - Crew allocation, provisions, alloys, minerals, rare metals and research data.
@@ -23,7 +25,7 @@ https://cstephens12354-bit.github.io/island-age/
 
 The game is intended to feel like a classic early-1990s isometric strategy title: readable miniature units, a plan-view sector map, one detailed sector at a time, and contextual command controls. The long-term campaign is about taking control of planets and orbital territory, not building a medieval civilisation.
 
-The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, fleet movement between planetary sectors, orbital battles, multiple planet maps, epoch-specific technology trees and a proper island/planet selection flow remain future development work. A visible ship model is currently a sector garrison indicator, not yet a controllable fleet.
+The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, direct fleet movement between planetary sectors, strategic orbital battles, multiple planet maps, epoch-specific technology trees and a proper planet selection flow remain future development work. Patrol craft and battle formations are currently visual representations tied to the existing sector garrisons; they are not yet independently controllable fleets.
 
 ## Controls
 
