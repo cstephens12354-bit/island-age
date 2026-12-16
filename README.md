@@ -10,7 +10,7 @@ https://cstephens12354-bit.github.io/island-age/
 
 - 4×4 planetary sector map with ownership and garrison indicators.
 - Select a sector to centre the enlarged tactical view on it.
-- Cratered lunar surface, orbital perimeter, distant gas giant and starfield.
+- Nine distinct planetary theatres with epoch-specific skies, distant gas giants, surface palettes and terrain features including volcanic fissures, alien flora, crystal spires, oceanic coral and ruined structures.
 - Procedurally modelled habitat modules, hydroponics domes, alloy foundries, mineral extractors, defence platforms, marine barracks, armouries and orbital command bastions.
 - Small hovering spacecraft appear above controlled sectors, with animated movement.
 - Orbital shipyards can be constructed as dedicated installations.
@@ -26,7 +26,7 @@ https://cstephens12354-bit.github.io/island-age/
 - Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation. Strike orders are strength-checked against the target, and a destroyed fleet can be towed back to a friendly shipyard for rebuilding.
 - Orbital fleets persist between planetary campaigns and relocate with the expeditionary force.
 - Nine epoch-specific technology tiers now unlock in campaign order; research persists between worlds. Late-game doctrines improve production, fleet strike strength and ship survivability.
-- The independent fleet is represented in the 3D sector view and can be ordered to transfer or bombard on a one-cycle travel order.
+- The independent fleet is represented in the 3D sector view and can be ordered to transfer or bombard on a one-cycle travel order; bombardments have animated orbital strike and impact effects.
 
 ## Current campaign rules
 
