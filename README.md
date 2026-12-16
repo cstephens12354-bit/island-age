@@ -13,6 +13,7 @@ https://cstephens12354-bit.github.io/island-age/
 - **Eight regions:** player homeland, neutral expansion areas and NPC-controlled territory.
 - **Rival AI:** Iron Crown expands into neutral land, reinforces its frontier, develops its age and attacks exposed player regions.
 - **Sector warfare:** claim neutral regions, attack occupied sectors, transfer reinforcements between adjacent regions and leave garrisons behind to protect borders.
+- **Battle forecasts:** inspect estimated attack strength, enemy defence and a favourable/even/unfavourable assessment before committing troops.
 - **Economy:** manage food, timber, stone, iron and Lore.
 - **Workforce:** assign people to farming, woodcutting, mining, research, building and military service.
 - **Construction:** longhouses, farmsteads, sawmills, quarries, iron mines, barracks, watchtowers, armouries and fortresses.
