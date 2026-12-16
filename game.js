@@ -282,8 +282,8 @@ function init3D(){
   let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateVillagers(dt);renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
 function createRegionVisual(i){
-  const r=S.regions[i],x=((i%4)-1.5)*5.05,z=(Math.floor(i/4)-1.5)*5.05;
-  const group=new THREE.Group();group.position.set(x,.96,z);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
+  const r=S.regions[i],x=((i%4)-1.5)*6.4,z=(Math.floor(i/4)-1.5)*6.4;
+  const group=new THREE.Group();group.position.set(x,.96,z);group.scale.setScalar(1.25);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
   const base=mesh(group,new THREE.BoxGeometry(4.92,.42,4.92),mat('sectorbase',0x776b55),0,0,0);base.userData.regionIndex=i;
   const pad=mesh(group,new THREE.BoxGeometry(4.78,.16,4.78),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
   // Flat selection outline: four narrow ground-level edges, never a vertical wall.
@@ -332,10 +332,10 @@ function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
   rebuildRegionDecor(i);createVillagers(i);
 }
-function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-16;camera.right=16;camera.top=16/aspect;camera.bottom=-16/aspect;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);}
+function resize3D(){if(!renderer||!camera)return;const aspect=window.innerWidth/window.innerHeight;camera.left=-18;camera.right=18;camera.top=18/aspect;camera.bottom=-18/aspect;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);}
 function applyZoom(next){zoom=clamp(next,.65,4.8);camera.zoom=zoom;camera.updateProjectionMatrix();}
-function resetCameraView(){cameraTarget.set(0,0,0);camera.position.set(21,29,24);camera.lookAt(cameraTarget);applyZoom(1);}
-function panCamera(dx,dy){if(!camera||!renderer)return;camera.updateMatrixWorld();const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.y=0;if(up.lengthSq()>0)up.normalize();const unitsPerPixel=32/(renderer.domElement.clientWidth*Math.max(.65,zoom));const shift=right.multiplyScalar(-dx*unitsPerPixel).add(up.multiplyScalar(-dy*unitsPerPixel));const nextTarget=cameraTarget.clone().add(shift);nextTarget.x=clamp(nextTarget.x,-11,11);nextTarget.z=clamp(nextTarget.z,-11,11);const appliedShift=nextTarget.clone().sub(cameraTarget);cameraTarget.copy(nextTarget);camera.position.add(appliedShift);camera.lookAt(cameraTarget);}
+function resetCameraView(){cameraTarget.set(0,0,0);camera.position.set(21,29,24);camera.lookAt(cameraTarget);applyZoom(.92);}
+function panCamera(dx,dy){if(!camera||!renderer)return;camera.updateMatrixWorld();const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.y=0;if(up.lengthSq()>0)up.normalize();const unitsPerPixel=36/(renderer.domElement.clientWidth*Math.max(.65,zoom));const shift=right.multiplyScalar(-dx*unitsPerPixel).add(up.multiplyScalar(-dy*unitsPerPixel));const nextTarget=cameraTarget.clone().add(shift);nextTarget.x=clamp(nextTarget.x,-11,11);nextTarget.z=clamp(nextTarget.z,-11,11);const appliedShift=nextTarget.clone().sub(cameraTarget);cameraTarget.copy(nextTarget);camera.position.add(appliedShift);camera.lookAt(cameraTarget);}
 function onPointerDown(e){if(e.pointerType==='mouse'&&e.button!==0)return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}if(activePointers.size===2){pinchGesture=true;dragging=false;dragMoved=true;pinchDistance=pointerDistance();pinchZoom=zoom;dragStart=null;return;}if(activePointers.size===1){dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}}
 function onPointerMove(e){if(!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){const distance=pointerDistance();if(pinchDistance>0&&distance>0)applyZoom(pinchZoom*(distance/pinchDistance));return;}if(!dragging||!dragStart)return;const dx=e.clientX-dragStart.px,dy=e.clientY-dragStart.py;if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>5)dragMoved=true;if(dragMoved)panCamera(dx,dy);/* Pan the fixed isometric view without rotating the world. */dragStart.px=e.clientX;dragStart.py=e.clientY;}
 function onPointerUp(e){const wasPinching=pinchGesture;activePointers.delete(e.pointerId);if(activePointers.size<2){pinchDistance=0;pinchZoom=zoom;}if(activePointers.size===1){const remaining=[...activePointers.values()][0];dragging=true;dragMoved=true;dragStart={x:remaining.x,y:remaining.y,px:remaining.x,py:remaining.y};}else{dragging=false;dragStart=null;}if(wasPinching){if(activePointers.size===0)pinchGesture=false;return;}if(dragMoved)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(regionMeshes.filter(Boolean),false);if(hits.length){const index=hits[0].object.userData.regionIndex;if(Number.isInteger(index))selectRegion(index);}}
@@ -388,7 +388,7 @@ function trainMilitaryUnit(id){
 }
 function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age:S.age;const trait=owner==='enemy'&&factionState(r).trait==='fortification'?1.12:1;return ((r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7)*trait;}
 function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region)power+=unitAttackBonus(region);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
-function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*5.05,1.28,(Math.floor(index/4)-1.5)*5.05);}
+function regionWorldPoint(index){return new THREE.Vector3(((index%4)-1.5)*6.4,1.48,(Math.floor(index/4)-1.5)*6.4);}
 function makeBattleSoldier(parent,x,z,colour,index=0){
  const unit=new THREE.Group(),metal=mat('soldierMetal'+colour,0xb5b9b4),leather=mat('soldierLeather'+colour,0x66503a);
  mesh(unit,new THREE.CylinderGeometry(.12,.16,.42,7),mat('soldierBody'+colour,colour),0,.25,0);
@@ -398,7 +398,7 @@ function makeBattleSoldier(parent,x,z,colour,index=0){
  const spear=mesh(unit,new THREE.CylinderGeometry(.018,.025,.68,5),leather,-.18,.48,-.02);spear.rotation.z=-.12;
  mesh(unit,new THREE.ConeGeometry(.055,.16,5),metal,-.18,.88,-.02);
  const legL=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,-.06,.09,0),legR=mesh(unit,new THREE.CylinderGeometry(.035,.045,.2,6),leather,.06,.09,0);
- unit.position.set(x,0,z);parent.add(unit);return {unit,legL,legR,phase:index*.9};
+ unit.position.set(x,0,z);unit.scale.setScalar(1.12);parent.add(unit);return {unit,legL,legR,phase:index*.9};
 }
 function animateBattle(source,target,attacker,complete){
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
@@ -406,17 +406,17 @@ function animateBattle(source,target,attacker,complete){
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x4f83bd:S.regions[target].faction==='gold'?0xd3a64e:0xb94e43):0x4d91bd;
  const attackGroup=new THREE.Group(),defendGroup=new THREE.Group();world.add(attackGroup,defendGroup);
  const attackers=[],defenders=[];
- for(let i=0;i<7;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-1)*.38;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i));}
- for(let i=0;i<6;i++){const x=(i%3-1)*.42,z=(Math.floor(i/3)-.5)*.4;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i));}
+ for(let i=0;i<7;i++){const x=(i%3-1)*.55,z=(Math.floor(i/3)-1)*.5;attackers.push(makeBattleSoldier(attackGroup,x,z,attackColour,i));}
+ for(let i=0;i<6;i++){const x=(i%3-1)*.55,z=(Math.floor(i/3)-.5)*.52;defenders.push(makeBattleSoldier(defendGroup,x,z,defendColour,i));}
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,attackers,defenders,from,to,elapsed:0,duration:3.1,complete});
+ battleVisuals.push({attackGroup,defendGroup,attackers,defenders,from,to,elapsed:0,duration:4.4,complete});
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
   const b=battleVisuals[i];b.elapsed+=dt;const t=clamp(b.elapsed/b.duration,0,1);
   const approach=Math.min(1,t*1.55);b.attackGroup.position.lerpVectors(b.from,b.to,approach);
-  b.attackGroup.position.y=1.28+Math.sin(t*22)*.07;
-  b.defendGroup.position.y=1.28+Math.sin(t*25+1)*.09;
+  b.attackGroup.position.y=1.48+Math.sin(t*22)*.07;
+  b.defendGroup.position.y=1.48+Math.sin(t*25+1)*.09;
   b.attackGroup.rotation.y=Math.sin(t*28)*.2;b.defendGroup.rotation.y=-Math.sin(t*25)*.2;for(const soldier of [...b.attackers,...b.defenders]){const stride=Math.sin(b.elapsed*8+soldier.phase);soldier.legL.rotation.x=stride*.45;soldier.legR.rotation.x=-stride*.45;soldier.unit.position.y=Math.abs(stride)*.035;}
   if(t>=1){world.remove(b.attackGroup);world.remove(b.defendGroup);battleVisuals.splice(i,1);b.complete();}
  }
