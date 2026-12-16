@@ -119,6 +119,7 @@ const playerColour=0xd65b63,enemyColour=0x6eaa78,neutralColour=0x77778d,goldColo
 const mats={};
 const battleVisuals=[];
 let workerAnimations=[];
+let fleetTransitAnimations=[];
 const flagAnimations=[];
 const waterWaves=[],weatherClouds=[],windmillAnimations=[],animalAnimations=[];
 let weatherParticles=null;
@@ -173,6 +174,29 @@ function createFleetVisual(index){
   ship.position.set((n-(count-1)/2)*.78,Math.sin(n*2)*.12,(n%2)*.52);ship.rotation.y=n*.25;fleet.add(ship);
  }
  fleetAnimations.push({region:index,group:fleet,phase:index*.9,baseY:2.1});
+}
+
+function launchTransitCraft(fromIndex,toIndex){
+ if(!world||!regionGroups[fromIndex]||!regionGroups[toIndex])return;
+ const start=regionGroups[fromIndex].position.clone(),end=regionGroups[toIndex].position.clone();start.y+=4.2;end.y+=4.2;
+ const craft=new THREE.Group(),hull=mat('transitHull',0x8dcfe5),wing=mat('transitWing',0x344b70),glow=mat('transitGlow',0x8af1ff,.2);
+ mesh(craft,new THREE.ConeGeometry(.32,1.25,7),hull,0,0,-.32).rotation.x=Math.PI/2;box(craft,0,0,.08,.4,.13,.86,hull);
+ for(const side of [-1,1]){const w=box(craft,side*.43,-.035,.1,.72,.06,.34,wing);w.rotation.y=side*.12;mesh(craft,new THREE.SphereGeometry(.09,8,6),glow,side*.45,-.02,.32);}
+ mesh(craft,new THREE.SphereGeometry(.1,8,6),glow,0,.03,-.92);craft.position.copy(start);
+ const direction=end.clone().sub(start);craft.rotation.y=Math.atan2(direction.x,direction.z);world.add(craft);fleetTransitAnimations.push({craft,start,end,elapsed:0,duration:2.6});
+}
+function dispatchFleet(sourceIndex,targetIndex){
+ const source=S.regions[sourceIndex],target=S.regions[targetIndex];
+ if(!source||!target||source.owner!=='player'||target.owner!=='player'||!findAdjacentOwner(sourceIndex,'player').includes(targetIndex)){toast('That sector is not a friendly adjacent destination.');return;}
+ if(!(source.buildings?.shipyard>0||target.buildings?.shipyard>0)){toast('Build an orbital shipyard at either end of this route first.');return;}
+ const amount=Math.max(0,source.garrison-1);if(amount<1){toast('At least two marines are needed to dispatch a fleet.');return;}
+ const original=copyUnitMix(source),remaining=removeUnitCount({...original},amount),moved=Object.fromEntries(militaryUnits.map(u=>[u.id,Math.max(0,(original[u.id]||0)-(remaining[u.id]||0))]));
+ setUnitMix(source,remaining);setUnitMix(target,addUnitMix(copyUnitMix(target),moved));
+ source.localJobs.marines=Math.max(0,(source.localJobs?.marines||0)-amount);source.localPopulation=Math.max(0,(source.localPopulation||0)-amount);
+ target.localJobs=target.localJobs||{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};target.localJobs.marines=(target.localJobs.marines||0)+amount;
+ target.localPopulation=(target.localPopulation||0)+amount;target.localHousing=Math.max(target.localHousing||0,target.localPopulation);
+ launchTransitCraft(sourceIndex,targetIndex);syncWorkforceTotals();syncRegionVisual(sourceIndex);syncRegionVisual(targetIndex);
+ logEvent('🚀 Fleet redeployed '+amount+' marines from '+source.name+' to '+target.name+'.','good');toast(amount+' marines dispatched to '+target.name+'.');renderAll();saveGame(false);
 }
 
 function addSciFiStructure(parent,x,z,kind,scale=1){
@@ -320,6 +344,7 @@ function createVillagers(index){
 function updateVillagers(dt){
  const clock=performance.now()*.001;
  fleetAnimations=fleetAnimations.filter(f=>f.group.parent);for(const f of fleetAnimations){f.group.position.y=f.baseY+Math.sin(clock*1.7+f.phase)*.12;f.group.rotation.y=Math.sin(clock*.45+f.phase)*.1;}
+ fleetTransitAnimations=fleetTransitAnimations.filter(f=>f.craft.parent);for(const f of fleetTransitAnimations){f.elapsed=Math.min(f.duration,f.elapsed+dt);const p=f.elapsed/f.duration;f.craft.position.lerpVectors(f.start,f.end,p);f.craft.position.y+=Math.sin(p*Math.PI)*4.5;f.craft.rotation.z=Math.sin(p*Math.PI*2)*.035;if(p>=1)world.remove(f.craft);}
  flagAnimations.splice(0,flagAnimations.length,...flagAnimations.filter(f=>f.flag.parent));
  windmillAnimations.splice(0,windmillAnimations.length,...windmillAnimations.filter(w=>w.sails.parent));
  animalAnimations.splice(0,animalAnimations.length,...animalAnimations.filter(a=>a.group.parent));
@@ -764,11 +789,15 @@ function renderSector(){
       '<p class="tiny">Forecasts compare current strength before battle. Random battle variation and casualties mean even a favourable attack is not guaranteed.</p>')+
       '<button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
   }
-  else action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div>'+(support?'<button class="secondary" id="sector-reinforce">Reinforce from '+S.regions[support.i].name+' · '+(support.g-1)+' marines</button>':'')+'<p class="tiny">Move spare marines from a neighbouring sector to strengthen this position or prepare an assault.</p><button class="secondary" id="sector-build">Open building menu</button>';
+  else {const destinations=adj.filter(i=>S.regions[i].owner==='player'),spare=Math.max(0,r.garrison-1),shipyard=!!(r.buildings?.shipyard>0||destinations.some(i=>S.regions[i].buildings?.shipyard>0));
+   const fleetControls=destinations.length?'<div class="section-label">Orbital fleet redeployment</div><p class="tiny">A shipyard at either end enables transfer of all spare marines, leaving one behind to hold this sector.</p>'+destinations.map(i=>'<button class="secondary fleet-dispatch" data-fleet-target="'+i+'" '+(!shipyard||spare<1?'disabled':'')+'>🚀 Dispatch '+spare+' to '+S.regions[i].name+'</button>').join(''):'<p class="tiny">No adjacent friendly sectors available for fleet redeployment.</p>';
+   action='<div class="divider"></div><div class="section-label">Sector garrison</div><div class="metric"><span>Defenders stationed</span><strong>'+r.garrison+'</strong></div><div class="metric"><span>Defence rating</span><strong>'+Math.ceil(getRegionDefence(r,'player'))+'</strong></div>'+(support?'<button class="secondary" id="sector-reinforce">Reinforce from '+S.regions[support.i].name+' · '+(support.g-1)+' marines</button>':'')+'<p class="tiny">Move spare marines from a neighbouring sector to strengthen this position or prepare an assault.</p><button class="secondary" id="sector-build">Open building menu</button>'+fleetControls;
+  }
   const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Farmstead',house:'Longhouse',tower:'Watchtower',barracks:'Barracks',sawmill:'Sawmill',quarry:'Quarry',mine:'Iron Mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
   $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🏳️':r.faction==='azure'?'🔷':r.faction==='gold'?'🟡':owner==='enemy'?'🚩':'🌿')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner,r)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Region details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Territory yield</span><strong>+'+(resource==='iron'?1:2)+' / cycle</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="section-label">Local stockpile</div>'+['food','wood','stone','iron','knowledge'].map(k=>'<div class="metric"><span>'+resourceIcons[k]+' '+resourceNames[k]+'</span><strong>'+fmt(r.localStock?.[k]||0)+'</strong></div>').join('')+'<p class="tiny">Stores belong to individual sectors. Empire totals combine your stockpiles; capturing a sector also means losing its stores.</p><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
   const claim=$('sector-claim');if(claim)claim.addEventListener('click',()=>{if(claimRegion(S.selected))saveGame(false);else toast('Cannot claim — check resources and neighbouring marines.');});
   const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=transferSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
+  document.querySelectorAll('[data-fleet-target]').forEach(button=>button.addEventListener('click',()=>dispatchFleet(S.selected,Number(button.dataset.fleetTarget))));
   const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
 }
 function setTab(tab){S.tab=tab;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderLeft();}
