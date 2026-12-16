@@ -768,6 +768,10 @@ function startCombat(source,target,attacker){
   if(isPlayer){from.localJobs=from.localJobs||{};const committedAway=win?troops:attackerLosses;from.localJobs.marines=Math.max(0,(from.localJobs.marines||0)-committedAway);from.localPopulation=Math.max(0,(from.localPopulation||0)-committedAway);if(defender==='enemy'){const f=factionState(to);f.army=Math.max(0,f.army-defenderLosses);to.localJobs=to.localJobs||{};to.localJobs.marines=Math.max(0,(to.localJobs.marines||0)-defenderLosses);to.localPopulation=Math.max(0,(to.localPopulation||0)-defenderLosses);}}
   else{const f=factionState(from);f.army=Math.max(0,f.army-attackerLosses);if(defender==='player'){to.localJobs=to.localJobs||{};to.localJobs.marines=Math.max(0,(to.localJobs.marines||0)-defenderLosses);to.localPopulation=Math.max(0,(to.localPopulation||0)-defenderLosses);}}
   if(win){
+   // Civilian residents transfer with the territory. Keep the rival's aggregate
+   // population ledger aligned so food upkeep reflects captured settlements.
+   if(defender==='player'&&!isPlayer){const f=factionState(from);f.population=clamp((Number(f.population)||0)+(to.localPopulation||0),0,9999);}
+   else if(defender==='enemy'&&isPlayer){const f=factionState(to);f.population=clamp((Number(f.population)||0)-(to.localPopulation||0),0,9999);}
    setUnitMix(from,reserveMix);
    setUnitMix(to,survivingAttackMix);
    to.owner=attacker;to.faction=isPlayer?'player':attackerFaction;to.defence=attacker==='player'?0:1;
