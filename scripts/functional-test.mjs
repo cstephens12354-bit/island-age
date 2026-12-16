@@ -35,6 +35,9 @@ try {
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.locator('#left-title').textContent()).trim(),'System overview');
   console.log('PASS  launch campaign and initialise command interface');
+  await page.locator('#pause-btn').click();
+  assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
+  console.log('PASS  pause control stops the simulation');
 
   for (const [tab,title] of [['build','Construction'],['research','Knowledge & discovery'],['army','Military command'],['diplomacy','Diplomacy & trade'],['overview','System overview']]) {
     await page.locator('.tab[data-tab="'+tab+'"]').click({force:true});
@@ -104,8 +107,6 @@ try {
   assert.notEqual(titleAfter,titleBefore);
   console.log('PASS  planetary grid sector buttons change the selected sector');
 
-  await page.locator('#pause-btn').click();
-  assert.match(await page.locator('#toast').innerText(),/paused/i);
   await page.locator('[data-speed="2"]').click();
   assert.equal(await page.locator('[data-speed="2"]').evaluate(e=>e.classList.contains('active')),true);
   console.log('PASS  pause and speed controls update game state');
