@@ -125,6 +125,12 @@ try {
   assert.equal(await page.locator('#left-panel').evaluate(e=>e.classList.contains('mobile-open')),false);
   console.log('PASS  mobile manage/sector navigation opens the correct panels');
 
+  // Restore desktop layout before exercising the wider command interface.
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('#menu-btn').click();
+  await page.locator('#menu-desktop').click({force:true});
+  await page.locator('#menu-resume').click({force:true});
+
   // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
