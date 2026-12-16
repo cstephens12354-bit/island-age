@@ -6,6 +6,12 @@ const html = readFileSync('index.html', 'utf8');
 
 const occurrences = (pattern) => [...game.matchAll(pattern)].length;
 const checks = [
+  ['planetary surface uses lunar craters and orbital infrastructure', game.includes('Meteor craters') && game.includes('orbital relay')],
+  ['controlled sectors display animated spacecraft', game.includes('function createFleetVisual(index)') && game.includes('fleetAnimations=fleetAnimations.filter')],
+  ['sector buildings render as science-fiction installations', game.includes("addSciFiStructure(group,x,z,'dome'") && game.includes("addSciFiStructure(group,x,z,'bastion'") && game.includes("addSciFiStructure(group,x,z,'foundry'")],
+  ['crew and battle units use astronaut and marine designs', game.includes('spaceHelmet') && game.includes('marineArmour')],
+  ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era')],
+  ['resource HUD uses space economy labels', html.includes('Rare metals') && html.includes('Research') && html.includes('Crew')],
   ['Dave in Space branding is used throughout the page', html.includes('DAVE IN SPACE') && html.includes('<title>Dave in Space — A Galactic Conquest</title>')],
   ['space setting includes a starfield and distant gas giant', game.includes('starPositions') && game.includes('new THREE.SphereGeometry(37,48,32)')],
   ['campaign storage keys are namespaced for Dave in Space', game.includes('dave-in-space-campaign-v1') && game.includes('dave-in-space-display-mode')],
