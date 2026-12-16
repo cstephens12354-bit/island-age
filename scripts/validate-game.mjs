@@ -39,6 +39,21 @@ const stockFixture = [
 const validSpendPlan = makeSpendPlan ? makeSpendPlan(stockFixture,{food:6,wood:7}) : null;
 const invalidSpendPlan = makeSpendPlan ? makeSpendPlan(stockFixture,{food:8,wood:7}) : 'missing';
 const spendPlanTotals = validSpendPlan ? Object.fromEntries(Object.entries(validSpendPlan).map(([key,allocations])=>[key,allocations.reduce((sum,item)=>sum+item.amount,0)])) : {};
+const rivalSettlementSource = game.match(/function settleRivalOutpost\(outpost,factionId\)\{[\s\S]*?\n\}/)?.[0];
+const rivalFixture={owner:'neutral',faction:'neutral',garrison:0,buildings:{farm:1},localPopulation:0,localHousing:0,localJobs:{},unitMix:{}};
+const rivalFaction={population:26};
+const settleRival = rivalSettlementSource
+  ? new Function('S','ensureUnitMix','clamp',rivalSettlementSource+'; return settleRivalOutpost;')(
+      {factions:{iron:rivalFaction}},
+      (sector)=>{const total=Object.values(sector.unitMix||{}).reduce((n,value)=>n+value,0);if(total<(sector.garrison||0))sector.unitMix.militia=(sector.unitMix.militia||0)+(sector.garrison-total);},
+      (value,min,max)=>Math.max(min,Math.min(max,value))
+    )
+  : null;
+const rivalSettlementWorks = !!settleRival && settleRival(rivalFixture,'iron')
+  && rivalFixture.owner==='enemy' && rivalFixture.faction==='iron'
+  && rivalFixture.localPopulation===2 && rivalFixture.localHousing>=2
+  && rivalFixture.localJobs.farmers===1 && rivalFixture.localJobs.marines===1
+  && rivalFixture.garrison===1 && rivalFaction.population===28;
 const attackSourceLine = game.split('\n').find(line=>line.startsWith('function attackSource('));
 const mockRegions = Array.from({length:16}, ()=>({owner:'neutral',garrison:0}));
 mockRegions[1]={owner:'player',garrison:2};
@@ -177,6 +192,10 @@ const checks = [
   ['rival trade settlement credits provisions to the trading faction while paying the player in minerals', game.includes("f.stone-=2;f.food=clamp(f.food+2,0,9999);adjustSectorStock('stone',2);f.tradeTurns--;")],
   ['a defeated player garrison cannot remain as phantom marines in an enemy-held sector', game.includes('if(win)to.localJobs.marines=0;')],
   ['captured civilian populations transfer into and out of rival population ledgers on territory changes', game.includes("if(defender==='player'&&!isPlayer){const f=factionState(from);f.population=clamp((Number(f.population)||0)+(to.localPopulation||0),0,9999);}") && game.includes("else if(defender==='enemy'&&isPlayer){const f=factionState(to);f.population=clamp((Number(f.population)||0)-(to.localPopulation||0),0,9999);}")],
+
+  ['new rival settlements add a viable garrison, worker, residents and matching faction population', rivalSettlementWorks && game.includes('settleRivalOutpost(outpost,id)')],
+  ['captured infrastructure and sector resource deposits continue contributing to the new owner economy', game.includes("sectors.filter(x=>x.r.resource==='food').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.farm||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='wood').length*3+sectors.reduce((n,x)=>n+(x.r.buildings?.sawmill||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='stone').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.quarry||0)*2,0)") && game.includes("sectors.filter(x=>x.r.resource==='iron').length*2+sectors.reduce((n,x)=>n+(x.r.buildings?.mine||0)*2,0)")],
+
 
 
 ];
