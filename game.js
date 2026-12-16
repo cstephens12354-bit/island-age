@@ -259,7 +259,7 @@ function updateVillagers(dt){
  for(const a of animalAnimations){a.group.rotation.y=Math.sin(clock*.8+a.phase)*.12;a.group.position.x+=Math.sin(clock*.5+a.phase)*.0007;}
  for(const w of waterWaves){w.mesh.scale.setScalar(1+Math.sin(clock*.55+w.phase)*.018);w.mesh.material.opacity=.12+((Math.sin(clock*.7+w.phase)+1)*.055);}
  for(const c of weatherClouds){c.cloud.position.x+=c.speed*.0015;if(c.cloud.position.x>25)c.cloud.position.x=-25;}
- if(weatherParticles){const p=weatherParticles.geometry.attributes.position.array,rain=(Math.sin(clock*.12)+.35)>0.82;weatherParticles.material.opacity=rain?.28:0;for(let i=0;i<p.length;i+=3){p[i+1]-=rain?.16:.015;if(p[i+1]<0){p[i+1]=72+Math.random()*20;p[i]=(Math.random()-.5)*144;p[i+2]=(Math.random()-.5)*144;}}weatherParticles.geometry.attributes.position.needsUpdate=true;}
+ if(weatherParticles){const p=weatherParticles.geometry.attributes.position.array,rain=(Math.sin(clock*.12)+.35)>0.82;weatherParticles.material.opacity=rain?.28:0;for(let i=0;i<p.length;i+=3){p[i+1]-=rain?.16:.015;if(p[i+1]<0){p[i+1]=18+Math.random()*5;p[i]=(Math.random()-.5)*144;p[i+2]=(Math.random()-.5)*144;}}weatherParticles.geometry.attributes.position.needsUpdate=true;}
  for(const w of workerAnimations){
   const t=clock*w.speed+w.phase,cycle=(t%1+1)%1,step=Math.sin(t*16);
   let x=w.homeX,z=w.homeZ,moving=false,heading=0;
@@ -289,29 +289,29 @@ function init3D(){
   scene.add(new THREE.HemisphereLight(0xd9eee7,0x58674e,2.05));const sun=new THREE.DirectionalLight(0xffe0ac,3.1);sun.position.set(-44,88,52);sun.castShadow=true;sun.shadow.mapSize.set(displayMode==='mobile'?1024:2048,displayMode==='mobile'?1024:2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
   world=new THREE.Group();scene.add(world);
   mesh(world,new THREE.CircleGeometry(128,80),mat('sea',0x285f6c),0,-2.2,0).rotation.x=-Math.PI/2;
-  mesh(world,new THREE.CylinderGeometry(64.8,67.2,5.8,64),mat('islandrock',0x8d836c),0,-.1,0);
-  mesh(world,new THREE.CylinderGeometry(64,64.4,1.68,64),mat('islandgrass',0x78915b),0,.72,0);
+  mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('islandrock',0x8d836c),0,-.1,0);
+  mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('islandgrass',0x78915b),0,.72,0);
   // Layered shoreline, worn paths and natural ground cover give the island a less board-game-like silhouette.
   const shore=mesh(world,new THREE.TorusGeometry(63.68,.52,7,112),mat('shoreline',0xc4b58a),0,.96,0);shore.rotation.x=Math.PI/2;
   for(let i=0;i<5;i++){const wave=mesh(world,new THREE.TorusGeometry(55.2+i*6,.1,4,96),new THREE.MeshStandardMaterial({color:0x8fc4c4,transparent:true,opacity:.15,roughness:.3}),0,-1.35+i*.015,0);wave.rotation.x=Math.PI/2;waterWaves.push({mesh:wave,phase:i*1.3});}
   const weather=new THREE.Group();weather.name='weather';scene.add(weather);
   for(let i=0;i<6;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=mesh(cloud,new THREE.SphereGeometry(1.05+(j%2)*.25,9,7),new THREE.MeshStandardMaterial({color:0xd6e1df,transparent:true,opacity:.14,roughness:1}),j*.75,.1+(j%2)*.2,0);puff.scale.set(1.2,.35,.65);}cloud.position.set(-88+i*36,52+(i%3)*5.6,-72+(i%4)*40);weather.add(cloud);weatherClouds.push({cloud,speed:.35+(i%3)*.08});}
   const dropCount=displayMode==='mobile'?90:180,dropPositions=new Float32Array(dropCount*3);
-  for(let i=0;i<dropCount;i++){dropPositions[i*3]=(Math.random()-.5)*144;dropPositions[i*3+1]=Math.random()*72+8;dropPositions[i*3+2]=(Math.random()-.5)*36;}
+  for(let i=0;i<dropCount;i++){dropPositions[i*3]=(Math.random()-.5)*144;dropPositions[i*3+1]=Math.random()*18+2;dropPositions[i*3+2]=(Math.random()-.5)*36;}
   const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
   weatherParticles=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9d4dc,size:.045,transparent:true,opacity:0,depthWrite:false}));weather.add(weatherParticles);
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4-Math.PI/2,mid=4.35;
-   const path=box(world,Math.cos(a)*mid*4,4.02,Math.sin(a)*mid*4,1.68,.22,9.4,mat('dirtpath',0xb29a6d));
+   const path=box(world,Math.cos(a)*mid*4,1.005,Math.sin(a)*mid*4,1.68,.055,9.4,mat('dirtpath',0xb29a6d));
    path.rotation.y=Math.PI/2-a;
   }
   for(let i=0;i<42;i++){
    const a=i*2.399,r=(3.2+(i%7)*1.22)*4,x=Math.cos(a)*r,z=Math.sin(a)*r;
    if(r<5.0)addGrassTuft(world,x,z,(.65+(i%3)*.12)*2.2);
-   else if(i%3===0)addRock(world,x,3.84,z,(.7+(i%4)*.12)*2.2,0x8b8b7a);
+   else if(i%3===0)addRock(world,x,.96,z,(.7+(i%4)*.12)*2.2,0x8b8b7a);
   }
   // Low central ridge gives the island a recognisable silhouette.
-  const hill=mesh(world,new THREE.ConeGeometry(14.4,11.2,9),mat('hill',0x71815a),0,8.48,-.8);hill.scale.set(1.12,1,.9);
+  const hill=mesh(world,new THREE.ConeGeometry(14.4,2.8,9),mat('hill',0x71815a),0,2.12,-.8);hill.scale.set(1.12,1,.9);
   for(let i=0;i<34;i++){const a=i*2.399,r=(3.3+(i%5)*1.18)*4;const t=addTree(world,Math.cos(a)*r,Math.sin(a)*r,(.72+(i%3)*.12)*2.2);trees.push(t);}
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
   S.regions.forEach((r,i)=>createRegionVisual(i));
@@ -326,15 +326,15 @@ function init3D(){
 function createRegionVisual(i){
   const r=S.regions[i],x=((i%4)-1.5)*25.6,z=(Math.floor(i/4)-1.5)*25.6;
   const group=new THREE.Group();group.position.set(x,.96,z);group.scale.setScalar(1.25);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
-  const base=mesh(group,new THREE.BoxGeometry(19.68,1.68,19.68),mat('sectorbase',0x776b55),0,0,0);base.userData.regionIndex=i;
-  const pad=mesh(group,new THREE.BoxGeometry(19.12,.64,19.12),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
+  const base=mesh(group,new THREE.BoxGeometry(19.68,.42,19.68),mat('sectorbase',0x776b55),0,0,0);base.userData.regionIndex=i;
+  const pad=mesh(group,new THREE.BoxGeometry(19.12,.16,19.12),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
   // Flat selection outline: four narrow ground-level edges, never a vertical wall.
   const rim=new THREE.Group();rim.name='sector-selection';rim.userData.regionIndex=i;
   const edgeMat=mat('rim'+i,0xe3c98d);
-  box(rim,0,1.48,-9.52,19.28,.28,.28,edgeMat);
-  box(rim,0,1.48,9.52,19.28,.28,.28,edgeMat);
-  box(rim,-9.52,1.48,0,.28,.28,19.28,edgeMat);
-  box(rim,9.52,1.48,0,.28,.28,19.28,edgeMat);
+  box(rim,0,.37,-9.52,19.28,.07,.07,edgeMat);
+  box(rim,0,.37,9.52,19.28,.07,.07,edgeMat);
+  box(rim,-9.52,.37,0,.07,.07,19.28,edgeMat);
+  box(rim,9.52,.37,0,.07,.07,19.28,edgeMat);
   group.add(rim);rim.visible=i===S.selected;
   const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=6.2;
   addFlag(group,7,-7,factionColour(r));
