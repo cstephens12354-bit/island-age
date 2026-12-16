@@ -42,7 +42,7 @@ try {
   for (const [tab,title] of [['overview','System overview'],['build','Construction'],['research','Knowledge & discovery'],['army','Military command'],['diplomacy','Diplomacy & trade']]) {
     const control=page.locator('.tab[data-tab="'+tab+'"]');
     assert.equal(await control.count(),1,'expected exactly one '+tab+' tab');
-    await control.evaluate(el=>el.click());
+    await control.click({force:true});
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
   }
   console.log('PASS  all five command tabs switch to the correct panel');
