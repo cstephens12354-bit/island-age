@@ -174,6 +174,7 @@ const checks = [
   ['game time and cycle controls pause while battle animations resolve', game.includes('if(S.campaignEnded||S.pendingPlanetSelection||battleInProgress)return;') && game.includes('if(S.paused||S.campaignEnded||battleInProgress)return;') && game.includes('b.disabled=!!S.pendingPlanetSelection||battleInProgress')],
   ['battle start immediately refreshes disabled simulation controls', game.includes('battleInProgress=true;renderAllTop();')],
   ['battle lock disables economy, sector, fleet, menu and save actions until resolution', game.includes("#left-content button,#sector-content button,#sector-map-grid button,#context-action,#save-btn,#menu-btn,#menu-save,#export-save,#import-save,#menu-new") && game.includes("if(battleInProgress){if(show)toast('Finish the battle before saving.');return false;}")],
+  ['rival trade settlement credits provisions to the trading faction while paying the player in minerals', game.includes("f.stone-=2;f.food=clamp(f.food+2,0,9999);adjustSectorStock('stone',2);f.tradeTurns--;")],
 
 
 ];
