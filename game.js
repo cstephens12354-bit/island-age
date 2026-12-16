@@ -834,7 +834,7 @@ function reinforceRegion(index){
 }
 function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span>'+(S.orbitalFleet?.sector===i?'<span class="map-fleet" title="Independent orbital fleet">✦</span>':'')+'</button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;resetCameraView();renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
-function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
+function renderAllTop(){renderSectorMap();syncOrbitalFleetVisual();const subtitle=document.querySelector('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.speed)===S.speed);b.disabled=!!S.pendingPlanetSelection;});$('next-year').disabled=!!S.pendingPlanetSelection;}
 function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
@@ -1139,7 +1139,7 @@ function runEnemyTurn(){
  const iron=S.factions.iron;if(iron)S.enemy={...S.enemy,name:iron.name,age:iron.age,army:iron.army,yearAction:iron.yearAction,mood:'Expanding'};
 }
 function advanceYear(manual=true){
- if(S.campaignEnded)return;
+ if(S.campaignEnded||S.pendingPlanetSelection)return;
  S.year++;annualProduction();runEnemyTurn();processOrbitalFleetOrders();S.events.unshift({message:'☀️ Year '+S.year+' begins. Your planetary system has gathered its resources.','kind':'info',year:S.year});S.events=S.events.slice(0,5);
  if(S.year%5===0)logEvent('📅 Five years have passed. Review your economy and borders.','info');
  renderAll();saveGame(false);
@@ -1272,7 +1272,7 @@ function renderCampaignMap(){
  const host=$('campaign-worlds');if(!host)return;
  const cleared=S.worldsCleared||[],unlocked=S.unlockedWorlds||[S.islandIndex];
  host.innerHTML=Array.from({length:TOTAL_ISLANDS},(_,i)=>{
-  const completed=cleared.includes(i),current=i===S.islandIndex&&!S.pendingPlanetSelection&&!S.campaignComplete,available=!completed&&unlocked.includes(i),locked=!completed&&!current&&!available,epoch=Math.min(9,Math.floor(i/3)+1);
+  const completed=cleared.includes(i),current=i===S.islandIndex&&!S.pendingPlanetSelection&&!S.campaignComplete,available=!!S.pendingPlanetSelection&&!completed&&unlocked.includes(i),locked=!completed&&!current&&!available,epoch=Math.min(9,Math.floor(i/3)+1);
   const status=completed?'✓ CONQUERED':current?'● CURRENT':available?'◉ AVAILABLE':'LOCKED';
   return '<button type="button" class="campaign-world '+(completed?'completed':current?'current':available?'available':'locked')+'" data-world="'+i+'" '+(locked?'disabled':'')+'><span class="world-index">WORLD '+String(i+1).padStart(2,'0')+'</span><b>'+islandName(i)+'</b><small>EPOCH '+epoch+' · '+epochNames[epoch-1]+'</small><span class="world-status">'+status+'</span></button>';
  }).join('');
@@ -1380,10 +1380,10 @@ function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
 }
 function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
-function setPaused(paused){S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
+function setPaused(paused){if(S.pendingPlanetSelection&&!paused){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
- document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
+ document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{if(S.pendingPlanetSelection){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
  $('choose-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
  $('choose-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
  $('menu-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
@@ -1392,7 +1392,7 @@ function wireUI(){
  $('pause-btn').addEventListener('click',()=>setPaused(!S.paused));$('save-btn').addEventListener('click',()=>saveGame(true));$('menu-btn').addEventListener('click',()=>$('menu-screen').classList.remove('hidden'));
  $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('open-campaign-map').addEventListener('click',openCampaignMap);$('campaign-map-close').addEventListener('click',()=>$('campaign-map-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
  $('menu-new').addEventListener('click',()=>{if(confirm('Start a new campaign? Export your current save first if you want to keep it.'))newCampaign();});
- $('next-year').addEventListener('click',()=>{if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
+ $('next-year').addEventListener('click',()=>{if(S.pendingPlanetSelection){openCampaignMap();toast('Choose your next planet first.');}else if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
  $('mobile-manage').addEventListener('click',()=>{const p=$('left-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('right-panel').classList.remove('mobile-open');});
  $('mobile-sector').addEventListener('click',()=>{const p=$('right-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('left-panel').classList.remove('mobile-open');});
  $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
