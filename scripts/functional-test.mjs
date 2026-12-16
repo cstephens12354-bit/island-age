@@ -56,7 +56,24 @@ try {
   console.log('PASS  pause control stops the simulation');
 
   await page.waitForSelector('.tabs .tab',{state:'attached'});
-  assert.equal(await page.locator('.tabs .tab').count(),5,'all five command tabs should be present');
+  assert.equal(await page.locator('.tabs .tab').count(),6,'all six command tabs should be present');
+  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Ground forces','Orbital fleet','Diplomacy & trade'].entries()) {
+    await page.locator('.tabs .tab').nth(index).click({force:true});
+    assert.equal((await page.locator('#left-title').textContent()).trim(),title);
+  }
+  console.log('PASS  six command categories are independently accessible');
+  await page.locator('.tabs .tab').nth(1).click({force:true});
+  assert.equal(await page.locator('[data-build-filter]').count(),3,'construction should expose three category filters');
+  await page.locator('[data-build-filter="economy"]').click({force:true});
+  assert.equal(await page.locator('#left-content [data-build]').count(),5,'economy filter should show five installations');
+  await page.locator('[data-build-filter="military"]').click({force:true});
+  assert.equal(await page.locator('#left-content [data-build]').count(),5,'defence filter should show five installations');
+  await page.locator('.tabs .tab').nth(2).click({force:true});
+  assert.equal(await page.locator('[data-research-filter]').count(),2,'research should expose current epoch and full tree filters');
+  await page.locator('[data-research-filter="all"]').click({force:true});
+  assert.equal(await page.locator('#left-content [data-tech]').count(),12,'full technology tree should show every discovery');
+  console.log('PASS  construction and research options are grouped and filterable');
+  await page.locator('.tabs .tab').first().click({force:true});
   assert.equal(await page.locator('#sector-map-grid .map-resource').count(),16,'every sector should show its resource signature');
   assert.equal(await page.locator('html').getAttribute('data-map-detail'),'overview','initial camera should show strategic sector labels');
   await page.locator('#world canvas').evaluate(canvas=>{for(let i=0;i<4;i++)canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,bubbles:true,cancelable:true}));});
@@ -65,11 +82,11 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-map-detail'),'overview','zooming back out should restore strategic labels');
   console.log('PASS  resource map indicators and overview/detail zoom levels switch correctly');
 
-  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Military command','Diplomacy & trade'].entries()) {
+  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Ground forces','Orbital fleet','Diplomacy & trade'].entries()) {
     await page.locator('.tabs .tab').nth(index).click({force:true});
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
   }
-  console.log('PASS  all five command tabs switch to the correct panel');
+  console.log('PASS  all six command tabs switch to the correct panel');
 
   await page.locator('.tabs .tab').first().click({force:true});
   assert.equal(await page.locator('#left-content').evaluate(e=>e.scrollTop),0,'switching tabs must reset the command panel scroll');
