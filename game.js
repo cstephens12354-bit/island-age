@@ -503,6 +503,7 @@ function findAdjacentOwner(index,owner){const row=Math.floor(index/4),col=index%
 function findAdjacentFaction(index,faction){return findAdjacentOwner(index,'enemy').filter(i=>S.regions[i].faction===faction);}
 function factionState(regionOrId){const id=typeof regionOrId==='string'?regionOrId:regionOrId?.faction;return S.factions?.[id]||S.enemy;}
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
+function attackSource(index,owner='player'){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>=3).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
 function syncEmpireResources(){for(const key of Object.keys(S.resources)){S.resources[key]=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+(r.localStock?.[key]||0),0);}}
 function syncWorkforceTotals(){
@@ -766,28 +767,29 @@ function reinforceRegion(index){
 function renderSectorMap(){const grid=$('sector-map-grid');if(!grid||!S?.regions)return;grid.innerHTML=S.regions.map((r,i)=>'<button type="button" class="map-sector '+(r.owner==='player'?'player':r.owner==='neutral'?'neutral':(r.faction||'iron'))+(i===S.selected?' selected':'')+'" data-sector="'+i+'" aria-label="'+(i+1)+': '+r.name+'; '+sectorOwnerName(r.owner,r)+'; '+(r.garrison||0)+' marines"><span class="map-number">'+(i+1)+'</span><span class="map-troops">'+((r.garrison||0)>0?'🚀 ':'')+(r.garrison||0)+'</span></button>').join('');grid.querySelectorAll('[data-sector]').forEach(b=>b.addEventListener('click',()=>selectRegion(Number(b.dataset.sector))));const count=$('map-sector-count');if(count)count.textContent=S.regions.length+' SECTORS';}
 function selectRegion(i){if(!Number.isInteger(i)||i<0||i>=16)return;S.selected=i;resetCameraView();renderSectorMap();if(window.matchMedia('(max-width:700px)').matches){$('right-panel').classList.add('mobile-open');$('left-panel').classList.remove('mobile-open');}S.regions.forEach((r,j)=>{const g=regionGroups[j];if(g){const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=j===i;}});renderSector();renderBottom();renderAllTop();}
 function renderAllTop(){renderSectorMap();const subtitle=$('.brand-sub');if(subtitle)subtitle.textContent='EPOCH '+S.epoch+' · '+(epochNames[S.epoch-1]||epochNames[0]).toUpperCase()+' · PLANET '+(S.islandIndex+1)+' / '+TOTAL_ISLANDS;Object.entries(S.resources).forEach(([k,v])=>{const el=$('res-'+k);if(el)el.textContent=fmt(v);});$('res-people').textContent=fmt(S.population);$('res-army').textContent=fmt(S.jobs.marines);$('pause-btn').textContent=S.paused?'▶':'Ⅱ';document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===S.speed));}
-function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
+function renderBottom(){const r=S.regions[S.selected];const el=$('context-action');if(!el)return;if(r.owner==='neutral'){el.textContent='Claim sector';el.disabled=transferSource(S.selected,'player')<0||!canAfford({food:22,wood:8});}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');el.textContent='Attack with '+(src<0?0:S.regions[src].garrison-1)+' marines';el.disabled=src<0;}else{el.textContent='Develop this sector';el.disabled=false;}}
 function renderSector(){
   const r=S.regions[S.selected];if(!r)return;$('sector-title').textContent=r.name;
   const owner=r.owner,adj=findAdjacentOwner(S.selected,'player'),src=transferSource(S.selected,'player'),resource=r.resource;const support=adj.map(i=>({i,g:S.regions[i].garrison})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0];
   let action='';
   if(owner==='neutral')action='<div class="divider"></div><div class="section-label">Expansion</div><p class="tiny">Claiming requires a neighbouring friendly sector with at least two marines on garrison duty.</p><button class="primary" id="sector-claim" '+(src<0||!canAfford({food:22,wood:8})?'disabled':'')+'>Claim territory · 🌾 22 · 🪵 8</button>';
   else if(owner==='enemy'){
-    const marines=src<0?0:Math.max(0,S.regions[src].garrison-1);
-    const attackRating=src<0?0:Math.round(attackPower(marines,'player',S.regions[src]));
+    const attackSrc=attackSource(S.selected,'player');
+    const marines=attackSrc<0?0:Math.max(0,S.regions[attackSrc].garrison-1);
+    const attackRating=attackSrc<0?0:Math.round(attackPower(marines,'player',S.regions[attackSrc]));
     const defenceRating=Math.ceil(getRegionDefence(r,'enemy'));
     const margin=attackRating-defenceRating;
-    const outlook=src<0?'Out of reach':margin>=8?'Favourable':margin>=-8?'Even fight':'Unfavourable';
+    const outlook=attackSrc<0?'Out of reach':margin>=8?'Favourable':margin>=-8?'Even fight':'Unfavourable';
     const outlookClass=margin>=8?'good':margin>=-8?'':'enemy';
     action='<div class="divider"></div><div class="section-label">Battle forecast</div>'+
-      (src<0?'<p class="tiny">No neighbouring friendly garrison can reach this sector. Capture or reinforce a neighbouring region first.</p>':
+      (attackSrc<0?'<p class="tiny">You need at least three marines in a neighbouring friendly sector to launch an assault. Capture or reinforce a neighbouring region first.</p>':
       '<div class="metric"><span>Launching from</span><strong>'+S.regions[src].name+'</strong></div>'+
       '<div class="metric"><span>Marines committed</span><strong>🛡️ '+marines+'</strong></div>'+
       '<div class="metric"><span>Estimated attack strength</span><strong>'+attackRating+'</strong></div>'+
       '<div class="metric"><span>Estimated enemy defence</span><strong>'+defenceRating+'</strong></div>'+
       '<div class="metric"><span>Assessment</span><strong class="'+outlookClass+'">'+outlook+'</strong></div>'+
       '<p class="tiny">Forecasts compare current strength before battle. Random battle variation and casualties mean even a favourable attack is not guaranteed.</p>')+
-      '<button class="primary" id="sector-attack" '+(src<0?'disabled':'')+'>⚔️ Attack this sector</button>';
+      '<button class="primary" id="sector-attack" '+(attackSrc<0?'disabled':'')+'>⚔️ Attack this sector</button>';
   }
   else {const destinations=adj.filter(i=>S.regions[i].owner==='player'),spare=Math.max(0,r.garrison-1),shipyard=!!(r.buildings?.shipyard>0||destinations.some(i=>S.regions[i].buildings?.shipyard>0));
    const fleetControls=destinations.length?'<div class="section-label">Orbital fleet redeployment</div><p class="tiny">'+(!shipyard?'Build an orbital shipyard here or in a neighbouring friendly sector to launch transport craft.':spare<1?'This garrison must retain at least one marine; recruit more before redeploying.':'Select a neighbouring friendly sector. All spare marines will transfer, leaving one behind.')+'</p>'+destinations.map(i=>'<button class="secondary fleet-dispatch" data-fleet-target="'+i+'" '+(!shipyard||spare<1?'disabled':'')+'>'+(shipyard&&spare>0?'🚀 Dispatch '+spare:'🔒 '+(!shipyard?'Shipyard required':'No spare marines'))+' · '+S.regions[i].name+'</button>').join(''):'<p class="tiny">No adjacent friendly sectors available for fleet redeployment.</p>';
@@ -796,7 +798,7 @@ function renderSector(){
   const b=r.buildings||{};const buildingsText=Object.entries(b).filter(x=>x[1]>0).map(([k,v])=>({farm:'Hydroponics dome',house:'Habitat module',tower:'Defence platform',barracks:'Marine barracks',shipyard:'Orbital shipyard',armoury:'Armoury & fabrication',fortress:'Orbital command bastion',sawmill:'Alloy foundry',quarry:'Mineral extractor',mine:'Rare-metal mine'}[k]+' ×'+v)).join(', ')||'No structures yet';
   $('sector-content').innerHTML='<div class="sector-crest">'+(owner==='player'?'🔴':r.faction==='azure'?'🔵':r.faction==='gold'?'🟡':owner==='enemy'?'🟢':'⚪')+'</div><span class="tag '+(owner==='player'?'good':owner==='enemy'?'enemy':'')+'">'+sectorOwnerName(owner,r)+'</span><p class="tiny" style="margin:12px 0">'+r.desc+'</p><div class="section-label">Sector details</div><div class="metric"><span>Terrain</span><strong>'+r.type+'</strong></div><div class="metric"><span>Local resource</span><strong>'+resourceIcons[resource]+' '+resourceNames[resource]+'</strong></div><div class="metric"><span>Territory yield</span><strong>+'+(resource==='iron'?1:2)+' / cycle</strong></div><div class="metric"><span>Garrison</span><strong>'+r.garrison+'</strong></div><div class="section-label">Local stockpile</div>'+['food','wood','stone','iron','knowledge'].map(k=>'<div class="metric"><span>'+resourceIcons[k]+' '+resourceNames[k]+'</span><strong>'+fmt(r.localStock?.[k]||0)+'</strong></div>').join('')+'<p class="tiny">Stores belong to individual sectors. Empire totals combine your stockpiles; capturing a sector also means losing its stores.</p><div class="metric"><span>Structures</span><strong style="max-width:135px;text-align:right">'+buildingsText+'</strong></div>'+action;
   const claim=$('sector-claim');if(claim)claim.addEventListener('click',()=>{if(claimRegion(S.selected))saveGame(false);else toast('Cannot claim — check resources and neighbouring marines.');});
-  const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=transferSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
+  const attack=$('sector-attack');if(attack)attack.addEventListener('click',()=>{const source=attackSource(S.selected,'player');if(source>=0)startCombat(source,S.selected,'player');});
   document.querySelectorAll('[data-fleet-target]').forEach(button=>button.addEventListener('click',()=>dispatchFleet(S.selected,Number(button.dataset.fleetTarget))));
   const reinforce=$('sector-reinforce');if(reinforce)reinforce.addEventListener('click',()=>reinforceRegion(S.selected));const build=$('sector-build');if(build)build.addEventListener('click',()=>setTab('build'));
 }
@@ -1051,13 +1053,34 @@ function tickGame(dt){
  if(tickAccumulator>=secondsPerYear){tickAccumulator=0;advanceYear(false);}
  autoSaveTimer+=dt;if(autoSaveTimer>30){autoSaveTimer=0;saveGame(false);}
 }
+function createPlanetRegions(planetIndex){
+ const state=((planetIndex+1)*2654435761)>>>0;
+ let randomState=state;
+ const random=()=>{randomState=(randomState*1664525+1013904223)>>>0;return randomState/4294967296;};
+ const pool=regionSeed.slice(1).map(r=>({...r,buildings:{...r.buildings},unitMix:{militia:Math.max(0,r.garrison||0),spearmen:0,archers:0,knights:0},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0}}));
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ const frontier=pool.findIndex(r=>r.owner==='enemy');
+ if(frontier>0)[pool[0],pool[frontier]]=[pool[frontier],pool[0]];
+ const home={...regionSeed[0],buildings:{...regionSeed[0].buildings},unitMix:{militia:Math.max(0,regionSeed[0].garrison||0),spearmen:0,archers:0,knights:0},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0}};
+ const regions=[home,...pool],prefix=islandName(planetIndex).split(' ')[0];
+ const suffixes=['Landing','Dust Flats','Crystal Reach','Orbital Shelf','Basalt Ridge','Shatterfield','Solar Basin','Command Spire','Silver Crater','Moss Basin','Kingsfall','Redreach','Amber Wastes','Azure Watch','Vega Station','Frontier Gate'];
+ const difficulty=Math.floor(planetIndex/3);
+ regions.forEach((r,i)=>{
+  r.name=prefix+' '+suffixes[i];
+  r.desc=islandName(planetIndex)+' · '+r.desc;
+  if(i===0){r.owner='player';r.faction='player';}
+  else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}
+  if(r.owner==='enemy'){r.garrison+=Math.min(5,difficulty);r.defence+=Math.floor(difficulty/2);}
+ });
+ return regions;
+}
 function advanceIsland(){
  const survivors=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+Math.max(0,Number(r.localPopulation)||0),0);
  const carry={};for(const key of ['food','wood','stone','iron','knowledge'])carry[key]=Math.floor((S.resources[key]||0)*.35);
  S.islandIndex++;S.epoch=Math.min(9,Math.floor(S.islandIndex/3)+1);S.islandName=islandName(S.islandIndex);
  if(S.islandIndex>=TOTAL_ISLANDS){S.campaignEnded=true;S.campaignComplete=true;S.won=true;showChronicle('Mother of Battles conquered','You have united the final system. Your faction has completed the campaign across all nine epochs.');logEvent('🏆 The Mother of Battles is yours. The campaign is complete.','good');saveGame(false);return;}
- const next=regionSeed.map(r=>({...r,buildings:{...r.buildings},unitMix:{militia:Math.max(0,r.garrison||0),spearmen:0,archers:0,knights:0},localStock:{food:0,wood:0,stone:0,iron:0,knowledge:0},localPopulation:0,localHousing:0,localJobs:{farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0}}));
- next.forEach((r,i)=>{r.name=(regionSeed[i].name);r.owner=i===0?'player':r.owner;r.faction=i===0?'player':r.faction;r.garrison=i===0?Math.min(8,Math.max(2,Math.floor(survivors*.2))):r.garrison;});
+ const next=createPlanetRegions(S.islandIndex);
+ next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
  const people=Math.max(1,survivors);next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
  next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
@@ -1121,7 +1144,7 @@ function wireUI(){
  $('next-year').addEventListener('click',()=>{if(!S.paused)advanceYear(true);else toast('Unpause the game to advance time.');});
  $('mobile-manage').addEventListener('click',()=>{const p=$('left-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('right-panel').classList.remove('mobile-open');});
  $('mobile-sector').addEventListener('click',()=>{const p=$('right-panel');const opening=!p.classList.contains('mobile-open');p.classList.toggle('mobile-open',opening);$('left-panel').classList.remove('mobile-open');});
- $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=transferSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
+ $('context-action').addEventListener('click',()=>{const r=S.regions[S.selected];if(r.owner==='neutral'){if(!claimRegion(S.selected))toast('Cannot claim this region yet.');}else if(r.owner==='enemy'){const src=attackSource(S.selected,'player');if(src>=0)startCombat(src,S.selected,'player');}else setTab('build');});
  $('help-btn').addEventListener('click',()=>$('help-screen').classList.remove('hidden'));$('help-close').addEventListener('click',()=>$('help-screen').classList.add('hidden'));
  $('message-ok').addEventListener('click',hideChronicle);
  document.addEventListener('keydown',e=>{if(e.target&&['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!S.paused);}if(e.key.toLowerCase()==='n'&&!S.paused)advanceYear(true);if(e.key==='Escape'){['menu-screen','help-screen'].forEach(id=>$(id).classList.add('hidden'));}});
