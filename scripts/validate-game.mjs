@@ -9,7 +9,44 @@ const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => mat
 const dynamicallyCreatedIds = new Set(['sector-claim','sector-attack','sector-reinforce','sector-build','recruit-btn','settle-sector']);
 const missingDomIds = [...new Set([...game.matchAll(/\$\('([^']+)'\)/g)].map((match) => match[1]))]
   .filter((id) => !htmlIds.has(id) && !dynamicallyCreatedIds.has(id));
+
+const generatorSource = game.match(/function createPlanetRegions\\(planetIndex\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const fixtureRegions = Array.from({length:16}, (_,i) => ({
+  name:'Fixture '+i, type:'Lunar plain', resource:['food','wood','stone','iron'][i%4],
+  owner:i===0?'player':[3,7,11].includes(i)?'enemy':'neutral',
+  faction:i===0?'player':i===3?'iron':i===7?'azure':i===11?'gold':'neutral',
+  garrison:[3,7,11].includes(i)?3:i===0?4:0, defence:0, desc:'Fixture sector',
+  buildings:{}
+}));
+const generatePlanet = generatorSource
+  ? new Function('regionSeed','islandName', generatorSource+'; return createPlanetRegions;')(fixtureRegions, (i)=>'Planet '+i)
+  : null;
+const worldA = generatePlanet ? generatePlanet(4) : [];
+const worldB = generatePlanet ? generatePlanet(5) : [];
+const deterministicWorlds = !!generatePlanet && JSON.stringify(worldA)===JSON.stringify(generatePlanet(4));
+const variedWorldLayouts = worldA.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',')
+  !== worldB.slice(1).map(r=>r.owner+'|'+r.faction+'|'+r.resource).join(',');
+const attackSourceLine = game.split('\\n').find(line=>line.startsWith('function attackSource('));
+const mockRegions = Array.from({length:16}, ()=>({owner:'neutral',garrison:0}));
+mockRegions[1]={owner:'player',garrison:2};
+mockRegions[4]={owner:'player',garrison:3};
+mockRegions[6]={owner:'player',garrison:5};
+const mockState={regions:mockRegions};
+const mockAdjacent=(index,owner)=>{
+  const row=Math.floor(index/4),col=index%4,around=[];
+  if(row>0)around.push(index-4);if(row<3)around.push(index+4);if(col>0)around.push(index-1);if(col<3)around.push(index+1);
+  return around.filter(i=>mockState.regions[i].owner===owner);
+};
+const selectAttackSource=attackSourceLine
+  ? new Function('S','findAdjacentOwner',attackSourceLine+'; return attackSource;')(mockState,mockAdjacent)
+  : null;
+const strongestAttackSelected=!!selectAttackSource && selectAttackSource(5,'player')===6;
+mockRegions[6].garrison=2;
+const weakAttackRejected=!!selectAttackSource && selectAttackSource(5,'player')===-1;
 const checks = [
+  ['planet generator runs deterministically, produces 16 sectors and places an enemy next to the landing sector', deterministicWorlds && worldA.length===16 && worldA[0].owner==='player' && worldA[1].owner==='enemy'],
+  ['campaign planet layouts vary between different world indices', variedWorldLayouts],
+  ['assault-source logic selects the strongest viable force and rejects under-strength garrisons', strongestAttackSelected && weakAttackRejected],
   ['all static game DOM references resolve to HTML elements', missingDomIds.length===0],
   ['planet and epoch HUD uses a CSS class selector for the brand subtitle', game.includes("document.querySelector('.brand-sub')") && !game.includes("$('.brand-sub')")],
   ['planetary surface uses lunar craters and orbital infrastructure', game.includes('Meteor craters') && game.includes('orbital relay')],
