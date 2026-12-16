@@ -14,6 +14,7 @@ https://cstephens12354-bit.github.io/island-age/
 - Procedurally modelled habitat modules, hydroponics domes, alloy foundries, mineral extractors, defence platforms, marine barracks, armouries and orbital command bastions.
 - Small hovering spacecraft appear above controlled sectors, with animated movement.
 - Orbital shipyards can be constructed as dedicated installations.
+- Friendly adjacent sectors can exchange spare marines by shipyard-enabled fleet redeployment, with an animated shuttle travelling between them.
 - Sector battle animations now include spacecraft formations, armoured marines and pulse-gun energy bolts.
 - Planetary crew wear space suits and visors; battle units use original marine and powered-armour models.
 - Rival faction AI, sector claims, reinforcements and battles.
@@ -25,7 +26,7 @@ https://cstephens12354-bit.github.io/island-age/
 
 The game is intended to feel like a classic early-1990s isometric strategy title: readable miniature units, a plan-view sector map, one detailed sector at a time, and contextual command controls. The long-term campaign is about taking control of planets and orbital territory, not building a medieval civilisation.
 
-The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, direct fleet movement between planetary sectors, strategic orbital battles, multiple planet maps, epoch-specific technology trees and a proper planet selection flow remain future development work. Patrol craft and battle formations are currently visual representations tied to the existing sector garrisons; they are not yet independently controllable fleets.
+The current simulation still carries some inherited economic and combat rules under the new space presentation. Dedicated spacecraft classes, independent fleet movement between planetary systems, strategic orbital battles, multiple planet maps, epoch-specific technology trees and a proper planet selection flow remain future development work. Patrol craft and battle formations are currently visual representations tied to the existing sector garrisons; they are not yet independently controllable fleets.
 
 ## Controls
 
