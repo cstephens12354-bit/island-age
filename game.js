@@ -1325,7 +1325,7 @@ function selectCampaignWorld(index){
  if(!Number.isInteger(index)||index<0||index>=TOTAL_ISLANDS)return false;
  if((S.worldsCleared||[]).includes(index)){toast(islandName(index)+' has already been conquered.');return false;}
  if(!S.pendingPlanetSelection||!(S.unlockedWorlds||[]).includes(index)){toast('That planetary theatre is not currently available.');return false;}
- const survivors=Math.max(1,Number(S.pendingSurvivors)||1),carry={...(S.pendingCarry||{})};
+ const survivors=Math.max(2,Number(S.pendingSurvivors)||2),carry={...(S.pendingCarry||{})};
  const next=createPlanetRegions(index);
  next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
  const people=survivors;next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);
