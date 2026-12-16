@@ -27,22 +27,22 @@ const roles = [
 const resourceNames = {food:'Provisions',wood:'Alloys',stone:'Minerals',iron:'Rare metals',knowledge:'Research data'};
 const resourceIcons = {food:'🧪',wood:'⚙️',stone:'💎',iron:'🔩',knowledge:'🧬'};
 const regionSeed = [
-  {name:'First Landing',type:'Homeland',resource:'food',owner:'player',faction:'player',garrison:4,buildings:{farm:1,house:1,barracks:0,tower:1},defence:0,desc:'Your first planetary outpost. Secure the landing zone and establish a foothold.'},
-  {name:'Dust Flats',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A broad dust plain with room for expansion.'},
-  {name:'Crystal Expanse',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A crystal field rich in materials for fabrication.'},
-  {name:'Azure Orbital',type:'Coastal',resource:'stone',owner:'enemy',faction:'azure',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'An Azure Dominion orbital outpost guarding the northern approach.'},
-  {name:'Basalt Ridge',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A high basalt ridge offering a commanding defensive position.'},
+  {name:'First Landing',type:'Landing Zone',resource:'food',owner:'player',faction:'player',garrison:4,buildings:{farm:1,house:1,barracks:0,tower:1},defence:0,desc:'Your first planetary outpost. Secure the landing zone and establish a foothold.'},
+  {name:'Dust Flats',type:'Dust Plain',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A broad dust plain with room for expansion.'},
+  {name:'Crystal Expanse',type:'Crystal Field',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A crystal field rich in materials for fabrication.'},
+  {name:'Azure Orbital',type:'Orbital Shelf',resource:'stone',owner:'enemy',faction:'azure',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'An Azure Dominion orbital outpost guarding the northern approach.'},
+  {name:'Basalt Ridge',type:'Basalt Ridge',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A high basalt ridge offering a commanding defensive position.'},
   {name:'Shatterfield',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A field of ancient mineral spires.'},
-  {name:'Solar Plain',type:'Farmland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A sunlit valley suitable for a hydroponics dome.'},
-  {name:'Iron Citadel',type:'Citadel',resource:'iron',owner:'enemy',faction:'iron',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Citadel command bastion. Capture it to dominate the system.'},
+  {name:'Solar Plain',type:'Hydroponic Basin',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A sunlit valley suitable for a hydroponics dome.'},
+  {name:'Iron Citadel',type:'Command Bastion',resource:'iron',owner:'enemy',faction:'iron',garrison:9,buildings:{farm:1,barracks:1,tower:2},defence:5,desc:'The Iron Citadel command bastion. Capture it to dominate the system.'},
   {name:'Silver Crater',type:'Coast',resource:'iron',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A rugged coast with veins of useful metal.'},
-  {name:'Moss Basin',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'Open country with room for a growing settlement.'},
+  {name:'Moss Basin',type:'Grassland',resource:'food',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'Open planetary terrain with room for another habitat cluster.'},
   {name:'Kingsfall Station',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A defensible rocky plateau.'},
-  {name:'Redreach Outpost',type:'War Camp',resource:'food',owner:'enemy',faction:'iron',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'An Iron Crown frontier camp guarding the southern road.'},
-  {name:'Amber Wastes',type:'Farmland',resource:'food',owner:'enemy',faction:'gold',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'The Golden Clans hold these productive fields.'},
+  {name:'Redreach Outpost',type:'Forward Base',resource:'food',owner:'enemy',faction:'iron',garrison:5,buildings:{farm:1,barracks:0,tower:1},defence:1,desc:'An Iron Citadel forward base guarding the southern approach.'},
+  {name:'Amber Wastes',type:'Farmland',resource:'food',owner:'enemy',faction:'gold',garrison:5,buildings:{farm:1,tower:1},defence:2,desc:'The Solar Combine controls these valuable hydroponic basins.'},
   {name:'Stonehaven Base',type:'Highland',resource:'stone',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:1,desc:'A rugged sector with plentiful building stone.'},
   {name:'Pinewatch Station',type:'Forest',resource:'wood',owner:'neutral',faction:'neutral',garrison:0,buildings:{},defence:0,desc:'A dense stand of pines.'},
-  {name:'Golden Citadel',type:'Stronghold',resource:'iron',owner:'enemy',faction:'gold',garrison:7,buildings:{farm:1,barracks:1,tower:1},defence:3,desc:'A fortified Golden Clans settlement.'}
+  {name:'Golden Citadel',type:'Stronghold',resource:'iron',owner:'enemy',faction:'gold',garrison:7,buildings:{farm:1,barracks:1,tower:1},defence:3,desc:'A fortified Solar Combine settlement.'}
 ];
 const techs = [
   {id:'agriculture',name:'Closed-loop hydroponics',icon:'🪴',age:1,cost:18,requires:[],desc:'Efficient bio-domes produce 25% more provisions.'},
@@ -101,7 +101,7 @@ function freshState(){
   jobs:{farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,soldiers:4},
   tech:[],regions,
   enemy:{name:'Iron Citadel',age:1,army:14,yearAction:0,mood:'Expanding'},
-  factions:{iron:{name:'Iron Citadel',age:1,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:1,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Golden Clans',age:1,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}},
+  factions:{iron:{name:'Iron Citadel',age:1,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:1,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:1,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}},
   campaignEnded:false,won:false,events:[],lastSave:0
  };
 }
@@ -277,7 +277,7 @@ function addFarmAnimal(parent,x,z,scale=1,kind='sheep'){
 }
 function ownerColour(owner){return owner==='player'?playerColour:owner==='enemy'?enemyColour:neutralColour;}
 function factionColour(region){return region.faction==='azure'?0x4f83bd:region.faction==='gold'?0xd3a64e:region.faction==='iron'?enemyColour:ownerColour(region.owner);}
-function factionName(region){return ({player:'Your faction',iron:'Iron Crown',azure:'Azure Dominion',gold:'Golden Clans',neutral:'Unclaimed'})[region.faction||region.owner]||'Unclaimed';}
+function factionName(region){return ({player:'Your faction',iron:'Iron Citadel',azure:'Azure Dominion',gold:'Solar Combine',neutral:'Unclaimed'})[region.faction||region.owner]||'Unclaimed';}
 function sectorOwnerName(owner,region){return owner==='player'?'Your faction':owner==='neutral'?'Unclaimed':factionName(region||{owner,faction:owner==='enemy'?'iron':'neutral'});}
 function factionCounts(){return {iron:ownedCount('enemy','iron'),azure:ownedCount('enemy','azure'),gold:ownedCount('enemy','gold')};}
 function createVillagers(index){
@@ -389,7 +389,7 @@ function init3D(){
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
   S.regions.forEach((r,i)=>createRegionVisual(i));resetCameraView();renderSectorMap();
   const canvas=renderer.domElement;
-  const zoomControls=document.createElement('div');zoomControls.id='zoom-controls';zoomControls.setAttribute('aria-label','Map zoom controls');zoomControls.innerHTML='<button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Zoom out" title="Zoom out">−</button><button type="button" aria-label="Reset island view" title="Reset island view">⌖</button>';document.body.appendChild(zoomControls);
+  const zoomControls=document.createElement('div');zoomControls.id='zoom-controls';zoomControls.setAttribute('aria-label','Map zoom controls');zoomControls.innerHTML='<button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Zoom out" title="Zoom out">−</button><button type="button" aria-label="Reset planetary view" title="Reset island view">⌖</button>';document.body.appendChild(zoomControls);
   const zoomButtons=zoomControls.querySelectorAll('button');zoomButtons[0].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom*1.25);});zoomButtons[1].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom/1.25);});zoomButtons[2].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();resetCameraView();});
   canvas.style.touchAction='none';canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointermove',onPointerMove);canvas.addEventListener('pointerup',onPointerUp);canvas.addEventListener('pointercancel',()=>{dragging=false;dragStart=null;activePointers.clear();pinchGesture=false;pinchDistance=0;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();applyZoom(zoom*(e.deltaY>0?.9:1.1));},{passive:false});
@@ -541,7 +541,7 @@ function trainMilitaryUnit(id){
  if(!(r.buildings?.barracks>0)){toast('Build a barracks in this sector first.');return;}
  const mix=ensureUnitMix(r);if(mix.militia<1){toast('You need an available planetary marine to train.');return;}
  if(!spend(unit.cost)){toast('Not enough resources to train '+unit.name+'.');return;}
- mix.militia--;mix[id]++;syncRegionVisual(S.selected);logEvent(unit.icon+' A soldier in '+r.name+' has trained as '+unit.name+'.','good');toast(unit.name+' trained.');renderAll();saveGame(false);
+ mix.militia--;mix[id]++;syncRegionVisual(S.selected);logEvent(unit.icon+' A marine in '+r.name+' has trained as '+unit.name+'.','good');toast(unit.name+' trained.');renderAll();saveGame(false);
 }
 function getRegionDefence(r,owner){const age=owner==='enemy'?factionState(r).age:S.age;const trait=owner==='enemy'&&factionState(r).trait==='fortification'?1.12:1;return ((r.garrison||0)*(age+1.25)+(r.defence||0)+(r.buildings?.tower||0)*3+(r.buildings?.barracks||0)*1.5+(r.buildings?.fortress||0)*7)*trait;}
 function attackPower(troops,owner,region){const age=owner==='enemy'?factionState(region).age:S.age;let power=troops*(1.35+age*.82);if(region)power+=unitAttackBonus(region);if(region?.buildings?.barracks)power+=region.buildings.barracks*3;if(region?.buildings?.armoury)power+=region.buildings.armoury*5;if(owner==='player'&&S.tech.includes('tactics'))power*=1.16;if(owner==='enemy'){const trait=factionState(region).trait;if(trait==='industry')power*=1.12;else power*=1.04;}return power;}
@@ -723,7 +723,7 @@ function claimRegion(index,owner='player'){
   r.owner=owner;r.faction=owner==='player'?'player':(r.faction||'iron');r.defence=0;r.buildings=r.buildings||{};
   syncEmpireResources();syncWorkforceTotals();
   if(owner==='player'){logEvent('🏳️ You established an outpost in '+r.name+'.','good');toast(r.name+' is now yours.');}
-  else{logEvent('🚩 Iron Crown occupied '+r.name+'.','enemy');}
+  else{logEvent('🚩 Iron Citadel occupied '+r.name+'.','enemy');}
   syncRegionVisual(source);syncRegionVisual(index);renderAll();saveGame(false);return true;
 }
 function reinforceRegion(index){
@@ -798,14 +798,14 @@ function diplomacyAction(id,action){
  }else if(action==='trade'){
   if(f.relation<10){toast('Relations must reach +10 before a trade agreement.');return;}
   if(f.tradeTurns>0){toast('A trade agreement is already active.');return;}
-  if(!spend({wood:10})){toast('A trade mission costs 10 timber.');return;}
+  if(!spend({wood:10})){toast('A trade mission costs 10 alloys.');return;}
   f.tradeTurns=5;
   logEvent('🤝 A five-year food-for-stone trade agreement has begun with '+f.name+'.','good');
   toast('Trade agreement signed with '+f.name+'.');
  }else if(action==='pact'){
   if(f.relation<25){toast('Relations must reach +25 before a non-aggression pact.');return;}
   if(f.pactTurns>0){toast('A non-aggression pact is already active.');return;}
-  if(!spend({wood:15,stone:10})){toast('A non-aggression pact costs 15 timber and 10 stone.');return;}
+  if(!spend({wood:15,stone:10})){toast('A non-aggression pact costs 15 alloys and 10 minerals.');return;}
   f.pactTurns=5;
   logEvent('🕊️ A five-year non-aggression pact has been signed with '+f.name+'.','good');
   toast('Non-aggression pact signed with '+f.name+'.');
@@ -932,11 +932,11 @@ function runEnemyTurn(){
   f.wood=clamp(f.wood+woodYield,0,9999);f.stone=clamp(f.stone+stoneYield,0,9999);f.iron=clamp(f.iron+ironYield,0,9999);
   f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
   if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
-  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;ensureUnitMix(capital.r);}
+  if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Citadel'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;ensureUnitMix(capital.r);}
   // Rival settlements develop useful local industries instead of becoming tower farms.
   // Each faction completes at most one economic/military project every three years.
   if(S.year%3===0){
-   const capital=sectors.find(x=>['Iron Crown','Azure Watch','Golden Citadel'].includes(x.r.name))||sectors[0];
+   const capital=sectors.find(x=>['Iron Citadel','Azure Watch','Golden Citadel'].includes(x.r.name))||sectors[0];
    let project=null;
    if(f.age>=2&&capital&&Object.values(capital.r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0)<16&&!(capital.r.buildings?.barracks)&&f.wood>=24&&f.stone>=18&&f.iron>=4){
     project={sector:capital,type:'barracks',cost:{wood:24,stone:18,iron:4}};
@@ -1034,7 +1034,7 @@ function advanceIsland(){
  next[0].garrison=soldiers;next[0].unitMix={militia:soldiers,spearmen:0,archers:0,knights:0};
  next[0].localStock={food:Math.max(45,carry.food),wood:Math.max(25,carry.wood),stone:Math.max(20,carry.stone),iron:carry.iron,knowledge:carry.knowledge};
  S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};S.tech=[];S.age=Math.min(4,S.epoch);S.year=1;S.selected=0;S.won=false;S.campaignEnded=false;
- S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Golden Clans',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
+ S.factions={iron:{name:'Iron Citadel',age:S.age,food:70,wood:45,stone:35,iron:12,lore:0,population:26,army:14,yearAction:0,trait:'fortification',pactTurns:0},azure:{name:'Azure Dominion',age:S.age,food:65,wood:48,stone:38,iron:10,lore:0,population:22,army:10,yearAction:0,trait:'industry',pactTurns:0},gold:{name:'Solar Combine',age:S.age,food:85,wood:42,stone:28,iron:8,lore:0,population:24,army:12,yearAction:0,trait:'agriculture',pactTurns:0}};
  S.enemy={name:'Iron Citadel',age:S.age,army:14,yearAction:0,mood:'Expanding'};
  S.regions.forEach((r,i)=>{if(i!==0)r.faction=r.owner==='enemy'?(r.faction||'iron'):'neutral';});
  syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();showChronicle('A new island awaits','You have reached '+S.islandName+', island '+(S.islandIndex+1)+' of '+TOTAL_ISLANDS+'. '+survivors+' survivors have carried their experience into the next struggle.');saveGame(false);
