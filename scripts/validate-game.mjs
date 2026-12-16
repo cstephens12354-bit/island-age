@@ -21,7 +21,7 @@ const checks = [
   ['planetary sector descriptions use alien terrain types', game.includes("type:'Crystal Scrub'") && game.includes("type:'Basalt Uplands'") && game.includes("type:'Orbital Fortress'")],
   ['sector buildings render as science-fiction installations', game.includes("addSciFiStructure(group,x,z,'dome'") && game.includes("addSciFiStructure(group,x,z,'bastion'") && game.includes("addSciFiStructure(group,x,z,'foundry'")],
   ['crew and battle units use astronaut and marine designs', game.includes('spaceHelmet') && game.includes('marineArmour')],
-  ['Dave in Space interface uses planetary crew terminology and exports correctly branded saves', game.includes("Current planet</span><strong>'+S.islandName") && game.includes("a.download='dave-in-space-save.json'") && !game.includes('Hearthland') && !game.includes('A new villager has joined') && !game.includes('pooled Lore')],
+  ['Dave in Space interface uses planetary crew terminology and exports correctly branded saves', game.includes("Current planet</span><strong>'+S.islandName") && game.includes("a.download='dave-in-space-save.json'") && !game.includes('Hearthland') && !game.includes('A new villager has joined') && !game.includes('pooled Lore') && !game.includes('warriors')],
   ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era') && game.includes('A new planet awaits') && game.includes('The planet has fallen')],
   ['resource HUD uses space economy labels', html.includes('Rare metals') && html.includes('Research') && html.includes('Crew')],
   ['Dave in Space branding is used throughout the page', html.includes('DAVE IN SPACE') && html.includes('<title>Dave in Space — A Galactic Conquest</title>')],
