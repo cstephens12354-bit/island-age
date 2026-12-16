@@ -106,7 +106,7 @@ function freshState(){
 }
 let S = freshState();
 let scene,camera,renderer,world,raycaster,mouse;
-let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[];
+let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[],fleetAnimations=[];
 let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
 const activePointers=new Map();
 let pinchDistance=0,pinchZoom=1,pinchGesture=false;
@@ -152,6 +152,26 @@ function addHouse(parent,x,z,scale=1,roof=0x985a47){
  for(const wx of [-.23,.23]){box(g,wx,.57*scale,.374*scale,.12*scale,.13*scale,.025*scale,mat('windowglow',0xd5c18a));}
  const chimney=box(g,.23*scale,1.12*scale,-.12*scale,.12*scale,.42*scale,.13*scale,mat('chimney',0x756457));
  g.position.set(x,.34,z);parent.add(g);return g;
+}
+
+
+function createFleetVisual(index){
+ const sector=S.regions[index],region=regionGroups[index];if(!region)return;
+ const old=region.getObjectByName('orbital-fleet');if(old)region.remove(old);
+ fleetAnimations=fleetAnimations.filter(f=>f.region!==index);
+ if(!sector.garrison||sector.owner==='neutral')return;
+ const fleet=new THREE.Group();fleet.name='orbital-fleet';fleet.position.set(0,2.1,-5.8);region.add(fleet);
+ const count=Math.min(3,Math.max(1,Math.ceil(sector.garrison/4)));
+ const faction=sector.faction||sector.owner,paint=mat('shipHull'+faction,sector.owner==='player'?0x5bbbd9:faction==='azure'?0x5689c9:0xd06b8d),dark=mat('shipWing'+faction,0x28334e),engine=mat('shipEngine'+faction,0x74e6ff,.28);
+ for(let n=0;n<count;n++){
+  const ship=new THREE.Group();
+  mesh(ship,new THREE.ConeGeometry(.22,.95,7),paint,0,0,-.25).rotation.x=Math.PI/2;
+  box(ship,0,0,.08,.32,.12,.62,paint);
+  for(const side of [-1,1]){const wing=mesh(ship,new THREE.BoxGeometry(.62,.055,.28),dark,side*.32,-.025,.08);wing.rotation.y=side*.12;mesh(ship,new THREE.SphereGeometry(.075,8,6),engine,side*.42,-.02,.25);}
+  mesh(ship,new THREE.SphereGeometry(.09,9,7),engine,0,.035,-.62);
+  ship.position.set((n-(count-1)/2)*.78,Math.sin(n*2)*.12,(n%2)*.52);ship.rotation.y=n*.25;fleet.add(ship);
+ }
+ fleetAnimations.push({region:index,group:fleet,phase:index*.9,baseY:2.1});
 }
 
 function addSciFiStructure(parent,x,z,kind,scale=1){
@@ -294,6 +314,7 @@ function createVillagers(index){
 }
 function updateVillagers(dt){
  const clock=performance.now()*.001;
+ fleetAnimations=fleetAnimations.filter(f=>f.group.parent);for(const f of fleetAnimations){f.group.position.y=f.baseY+Math.sin(clock*1.7+f.phase)*.12;f.group.rotation.y=Math.sin(clock*.45+f.phase)*.1;}
  flagAnimations.splice(0,flagAnimations.length,...flagAnimations.filter(f=>f.flag.parent));
  windmillAnimations.splice(0,windmillAnimations.length,...windmillAnimations.filter(w=>w.sails.parent));
  animalAnimations.splice(0,animalAnimations.length,...animalAnimations.filter(a=>a.group.parent));
@@ -387,7 +408,7 @@ function createRegionVisual(i){
   group.add(rim);rim.visible=i===S.selected;
   const label=mesh(group,new THREE.CylinderGeometry(.17,.17,.06,12),mat('label'+i,0x293b36),0,.42,0);label.position.z=6.2;
   addFlag(group,7,-7,factionColour(r));
-  decorGroups[i]=new THREE.Group();decorGroups[i].scale.setScalar(2);group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);
+  decorGroups[i]=new THREE.Group();decorGroups[i].scale.setScalar(2);group.add(decorGroups[i]);rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
 // Construction is confined to the usable footprint inside each sector's visible border.
 const SECTOR_DECOR_HALF=4.78;
@@ -437,7 +458,7 @@ function rebuildRegionDecor(i){
 }
 function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
-  rebuildRegionDecor(i);createVillagers(i);
+  rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
 function resize3D(){if(!renderer||!camera)return;const aspect=Math.max(.35,window.innerWidth/Math.max(1,window.innerHeight));cameraViewHeight=Math.max(MAP_SCREEN_HEIGHT,MAP_SCREEN_WIDTH/aspect);cameraViewWidth=cameraViewHeight*aspect;camera.left=-cameraViewWidth/2;camera.right=cameraViewWidth/2;camera.top=cameraViewHeight/2;camera.bottom=-cameraViewHeight/2;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);}
 function applyZoom(next){zoom=clamp(next,.65,4.8);camera.zoom=zoom;camera.updateProjectionMatrix();}
