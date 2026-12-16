@@ -19,7 +19,7 @@ const checks = [
   ['planetary sector descriptions use alien terrain types', game.includes("type:'Crystal Scrub'") && game.includes("type:'Basalt Uplands'") && game.includes("type:'Orbital Fortress'")],
   ['sector buildings render as science-fiction installations', game.includes("addSciFiStructure(group,x,z,'dome'") && game.includes("addSciFiStructure(group,x,z,'bastion'") && game.includes("addSciFiStructure(group,x,z,'foundry'")],
   ['crew and battle units use astronaut and marine designs', game.includes('spaceHelmet') && game.includes('marineArmour')],
-  ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era')],
+  ['campaign worlds and epochs use space setting names', game.includes('Kepler Outpost') && game.includes('Survival Era') && game.includes('A new planet awaits') && game.includes('The planet has fallen')],
   ['resource HUD uses space economy labels', html.includes('Rare metals') && html.includes('Research') && html.includes('Crew')],
   ['Dave in Space branding is used throughout the page', html.includes('DAVE IN SPACE') && html.includes('<title>Dave in Space — A Galactic Conquest</title>')],
   ['space setting includes a starfield and distant gas giant', game.includes('starPositions') && game.includes('new THREE.SphereGeometry(37,48,32)')],
