@@ -196,6 +196,141 @@ try {
   assert.doesNotMatch(await page.locator('#left-content').innerText(),/Bombardment en route/);
   console.log('PASS  orbital fleet transfer and bombardment orders complete on the next cycle');
 
+
+  // Deterministic final-sector battle: verify battle locks, victory, and campaign transition.
+  await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#start-screen:not(.hidden)');
+  await page.evaluate(() => {
+    const key='dave-in-space-campaign-v1',save=JSON.parse(localStorage.getItem(key));
+    save.year=1;save.age=1;save.epoch=1;save.islandIndex=0;save.islandName='Kepler Outpost';
+    save.worldsCleared=[];save.unlockedWorlds=[0];save.pendingPlanetSelection=false;save.pendingSurvivors=0;save.pendingCarry={};
+    save.campaignComplete=false;save.campaignEnded=false;save.won=false;save.paused=true;save.selected=3;
+    save.regions.forEach((r,i)=>{
+      r.owner='neutral';r.faction='neutral';r.garrison=0;r.defence=0;r.buildings={};
+      r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};
+      r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0};r.unitMix={militia:0,spearmen:0,archers:0,knights:0};
+    });
+    const force=save.regions[2];force.owner='player';force.faction='player';force.garrison=60;force.localPopulation=60;force.localHousing=60;
+    force.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:60};
+    force.unitMix={militia:60,spearmen:0,archers:0,knights:0};force.localStock={food:500,wood:500,stone:500,iron:100,knowledge:100};
+    const target=save.regions[3];target.owner='enemy';target.faction='iron';target.garrison=1;target.localPopulation=1;target.localHousing=6;
+    target.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};target.unitMix={militia:1,spearmen:0,archers:0,knights:0};
+    save.factions.iron={...save.factions.iron,age:1,army:1,population:1,food:100,wood:50,stone:50,iron:20,relation:100,pactTurns:5};
+    save.factions.azure={...save.factions.azure,relation:100,pactTurns:5};
+    save.factions.gold={...save.factions.gold,relation:100,pactTurns:5};
+    save.jobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:60};
+    save.population=60;save.housing=60;save.resources={food:500,wood:500,stone:500,iron:100,knowledge:100};
+    save.orbitalFleet={sector:2,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await page.locator('#choose-desktop').click();
+  await page.locator('#continue-game').click();
+  await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
+  await page.locator('#pause-btn').click({force:true});
+  assert.match(await page.locator('#context-action').innerText(),/Attack with 59 marines/);
+  await page.locator('#context-action').click({force:true});
+  assert.equal(await page.locator('#next-year').isDisabled(),true,'cycle advance must lock during battle');
+  assert.equal(await page.locator('#save-btn').isDisabled(),true,'saving must lock during battle');
+  assert.equal(await page.locator('#menu-btn').isDisabled(),true,'menu actions must lock during battle');
+  await page.waitForFunction(()=>document.querySelector('#message-screen')&&!document.querySelector('#message-screen').classList.contains('hidden'),{timeout:20000});
+  assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
+  const battleSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(battleSave.regions[3].owner,'player','winning battle must transfer sector ownership');
+  assert.ok(battleSave.regions[3].garrison>0,'surviving attackers must garrison the captured sector');
+  assert.equal(battleSave.pendingPlanetSelection,true,'clearing the last rival sector must trigger campaign destination selection');
+  console.log('PASS  combat victory captures territory and locks controls during battle');
+  await page.locator('#message-ok').click();
+  assert.equal(await page.locator('#campaign-map-screen').evaluate(e=>!e.classList.contains('hidden')),true);
+  assert.equal(await page.locator('#campaign-worlds [data-world="1"]').isDisabled(),false);
+  await page.locator('#campaign-worlds [data-world="1"]').click({force:true});
+  const transitionSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(transitionSave.islandIndex,1);
+  assert.deepEqual(transitionSave.worldsCleared,[0]);
+  assert.equal(transitionSave.pendingPlanetSelection,false);
+  assert.ok(transitionSave.regions[0].localPopulation>=2,'new world must receive a viable landing party');
+  console.log('PASS  campaign victory unlocks the next planet and carries survivors forward');
+
+  // Exercise local save/load and the portable JSON export/import path.
+  await page.locator('#menu-btn').click({force:true});
+  await page.locator('#menu-save').click({force:true});
+  assert.match(await page.locator('#toast').innerText(),/saved/i);
+  const [saveDownload]=await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#export-save').click({force:true})
+  ]);
+  assert.equal(saveDownload.suggestedFilename(),'dave-in-space-save.json');
+  const exportedSave=JSON.parse(await readFile(await saveDownload.path(),'utf8'));
+  assert.equal(exportedSave.version,8);
+  await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#start-screen:not(.hidden)');
+  await page.locator('#choose-desktop').click();
+  await page.locator('#continue-game').click();
+  await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
+  assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')).islandIndex)),1);
+  console.log('PASS  saved campaign reload restores the current planetary destination');
+  await page.locator('#menu-btn').click({force:true});
+  await page.locator('#import-save').click({force:true});
+  const importFixture={...exportedSave,year:77};
+  await page.locator('#import-file').setInputFiles({name:'round-trip-save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(importFixture))});
+  await page.waitForFunction(()=>document.querySelector('#toast').innerText.includes('Save imported.'));
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')).year),77);
+  console.log('PASS  JSON save export and import round-trip restores campaign data');
+
+  // A guaranteed rival expansion and attack checks new settlements and population transfer.
+  await page.evaluate(() => {
+    const key='dave-in-space-campaign-v1',save=JSON.parse(localStorage.getItem(key));
+    save.year=1;save.age=1;save.epoch=1;save.islandIndex=0;save.islandName='Kepler Outpost';
+    save.worldsCleared=[];save.unlockedWorlds=[0];save.pendingPlanetSelection=false;save.campaignComplete=false;save.campaignEnded=false;save.won=false;save.selected=0;
+    save.regions.forEach((r,i)=>{
+      r.owner='neutral';r.faction='neutral';r.garrison=0;r.defence=0;r.buildings={};
+      r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};
+      r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0};r.unitMix={militia:0,spearmen:0,archers:0,knights:0};
+    });
+    for(const index of [0,4]){
+      const r=save.regions[index];r.owner='player';r.faction='player';r.garrison=1;r.localPopulation=index===0?10:1;r.localHousing=12;
+      r.localJobs={farmers:index===0?3:0,woodcutters:index===0?2:0,miners:0,researchers:0,builders:0,marines:1};
+      r.unitMix={militia:1,spearmen:0,archers:0,knights:0};r.localStock={food:500,wood:100,stone:100,iron:20,knowledge:0};
+    }
+    const rival=save.regions[1];rival.name='Iron Citadel';rival.owner='enemy';rival.faction='iron';rival.garrison=10;rival.localPopulation=10;rival.localHousing=12;
+    rival.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:10};
+    rival.unitMix={militia:10,spearmen:0,archers:0,knights:0};
+    save.factions.iron={...save.factions.iron,age:1,army:20,population:20,food:500,wood:100,stone:100,iron:50,lore:0,relation:-100,pactTurns:0,trait:'fortification'};
+    save.factions.azure={...save.factions.azure,pactTurns:5};
+    save.factions.gold={...save.factions.gold,pactTurns:5};
+    save.jobs={farmers:3,woodcutters:2,miners:0,researchers:0,builders:0,marines:2};
+    save.population=11;save.housing=24;save.resources={food:1000,wood:200,stone:200,iron:40,knowledge:0};
+    save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#start-screen:not(.hidden)');
+  await page.locator('#choose-desktop').click();
+  await page.locator('#continue-game').click();
+  await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
+  await page.locator('#pause-btn').click({force:true});
+  await page.evaluate(()=>{window.__originalRandom=Math.random;Math.random=()=>0;});
+  await page.locator('[data-speed="1"]').click({force:true});
+  await page.locator('#next-year').click({force:true});
+  await page.waitForFunction(()=>document.querySelector('#message-screen')&&!document.querySelector('#message-screen').classList.contains('hidden'),{timeout:20000});
+  await page.evaluate(()=>{if(window.__originalRandom)Math.random=window.__originalRandom;});
+  assert.equal((await page.locator('#message-title').innerText()).trim(),'Battle report');
+  const rivalSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(rivalSave.regions[0].owner,'enemy','hostile rival should capture the exposed player border');
+  assert.equal(rivalSave.regions[0].localJobs.marines,0,'captured player sector must not retain phantom marines');
+  assert.equal(rivalSave.regions[0].localPopulation,9,'captured civilians should remain in the sector');
+  assert.equal(rivalSave.factions.iron.population,31,'rival population ledger should include settlers and captured civilians');
+  assert.ok(rivalSave.regions.some((r,i)=>i!==1&&r.owner==='enemy'&&r.faction==='iron'&&r.localPopulation===2&&r.localJobs.farmers===1&&r.localJobs.marines===1),'rival expansion should create a staffed outpost');
+  console.log('PASS  rival AI settles a viable outpost and captures player territory with population accounting');
+  await page.locator('#message-ok').click({force:true});
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#menu-btn').click({force:true});
+  await page.locator('#menu-new').click({force:true});
+  const resetSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(resetSave.islandIndex,0);
+  assert.equal(resetSave.year,1);
+  assert.deepEqual(resetSave.worldsCleared,[]);
+  console.log('PASS  confirmed new campaign resets campaign progression cleanly');
+
   assert.deepEqual(failures,[],'browser JavaScript errors: '+failures.join(' | '));
   console.log('PASS  no uncaught browser JavaScript or console errors');
 } finally {
