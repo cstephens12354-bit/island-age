@@ -601,13 +601,12 @@ function animateBattle(source,target,attacker,complete,attackerLosses=0,defender
  const markCasualties=(units,count)=>units.slice(Math.max(0,units.length-count)).forEach((u)=>{u.casualty=true;});
  markCasualties(attackers,Math.min(attackers.length,attackerLosses));
  markCasualties(defenders,Math.min(defenders.length,defenderLosses));
- // Both sides' archers can volley from behind their infantry.
+ // Pulse gunners exchange visible energy bolts from behind their marine lines.
  for(const [side,units] of [['attack',attackers],['defend',defenders]]){
-  const archers=units.filter(u=>u.type==='archers');
-  archers.forEach((u,n)=>{for(let shot=0;shot<2;shot++){
-   const arrow=new THREE.Group(),shaft=mesh(arrow,new THREE.CylinderGeometry(.018,.018,.48,5),mat('arrowShaft',0x8e7048),0,0,0);
-   shaft.rotation.z=Math.PI/2;const tip=mesh(arrow,new THREE.ConeGeometry(.055,.14,5),mat('arrowTip',0xc4c9c4),.28,0,0);tip.rotation.z=-Math.PI/2;
-   world.add(arrow);projectiles.push({mesh:arrow,index:projectiles.length,side,phase:(n%3)*.09+shot*.12});
+  const gunners=units.filter(u=>u.type==='archers');
+  gunners.forEach((u,n)=>{for(let shot=0;shot<2;shot++){
+   const bolt=new THREE.Group(),core=mesh(bolt,new THREE.CylinderGeometry(.035,.035,.42,6),mat('pulseCore',0x79eaff),0,0,0),flare=mesh(bolt,new THREE.SphereGeometry(.085,8,6),mat('pulseFlare',0x9ff6ff),0,.22,0);core.rotation.x=Math.PI/2;flare.scale.set(.8,1.5,.8);
+   world.add(bolt);projectiles.push({mesh:bolt,index:projectiles.length,side,phase:(n%3)*.09+shot*.12});
   }});
  }
  const attackShips=addCombatShips(attackGroup,attackColour,Math.min(3,Math.max(1,Math.ceil(attackerTroops/4)))),defendShips=addCombatShips(defendGroup,defendColour,Math.min(3,Math.max(1,Math.ceil((S.regions[target].garrison||1)/4))));
@@ -647,8 +646,8 @@ function updateBattleVisuals(dt){
    if(p.mesh.visible){
     const startGroup=p.side==='attack'?b.attackGroup:b.defendGroup;
     const endGroup=p.side==='attack'?b.defendGroup:b.attackGroup;
-    const start=startGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.25,2.25,-.65));
-    const finish=endGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.2,1.15,.25));
+    const start=startGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.25,3.1,-.65));
+    const finish=endGroup.position.clone().add(new THREE.Vector3((p.index%4-1.5)*.2,2.35,.25));
     p.mesh.position.lerpVectors(start,finish,flight);p.mesh.position.y+=Math.sin(flight*Math.PI)*.65;
     p.mesh.rotation.z=-Math.atan2(finish.y-start.y,Math.hypot(finish.x-start.x,finish.z-start.z));
    }
