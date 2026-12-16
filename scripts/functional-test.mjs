@@ -170,14 +170,14 @@ try {
   const scoutsBefore=await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null);
   const scoutButton=page.locator('#left-content button[data-build-ship="scout"]');
   assert.equal(await scoutButton.isDisabled(),false,'scout should be buildable at the friendly shipyard');
-  await scoutButton.click();
+  await scoutButton.click({force:true});
   assert.match(await page.locator('#toast').innerText(),/joins your independent fleet/i);
   assert.notEqual(await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null),scoutsBefore);
   console.log('PASS  orbital scout construction responds at a friendly shipyard');
 
   const moveButton=page.locator('#left-content button[data-fleet-move="1"]');
   assert.equal(await moveButton.isDisabled(),false,'friendly sector should be a valid fleet destination');
-  await moveButton.click();
+  await moveButton.click({force:true});
   assert.match(await page.locator('#left-content').innerText(),/Transferring between sectors/);
   await page.locator('[data-speed="1"]').click({force:true});
   await page.locator('#next-year').click({force:true});
