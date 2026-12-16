@@ -1131,6 +1131,6 @@ setDisplayMode(displayMode,false);
 // Wire the interface before creating WebGL. If a mobile browser cannot initialise
 // its graphics context, the start/menu controls must still remain responsive.
 wireUI();
-try{init3D();}catch(error){console.error('Island Age 3D initialisation failed:',error);toast('3D graphics could not start. Try refreshing or using another browser.');}
+try{init3D();}catch(error){console.error('Dave in Space 3D initialisation failed:',error);toast('3D graphics could not start. Try refreshing or using another browser.');}
 renderAll();renderEvents();
 if(safeStorageGet(SAVE_KEY))$('continue-game').textContent='Continue saved game';
