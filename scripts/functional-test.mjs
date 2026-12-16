@@ -39,10 +39,10 @@ try {
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
 
-  for (const [index,title] of ['System overview','Construction','Knowledge & discovery','Military command','Diplomacy & trade'].entries()) {
-    const tab=page.locator('.tabs .tab').nth(index);
-    await tab.waitFor({state:'attached'});
-    await tab.click({force:true});
+  for (const [tab,title] of [['overview','System overview'],['build','Construction'],['research','Knowledge & discovery'],['army','Military command'],['diplomacy','Diplomacy & trade']]) {
+    const control=page.locator('.tab[data-tab="'+tab+'"]');
+    assert.equal(await control.count(),1,'expected exactly one '+tab+' tab');
+    await control.evaluate(el=>el.click());
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
   }
   console.log('PASS  all five command tabs switch to the correct panel');
@@ -287,7 +287,7 @@ try {
       r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0};r.unitMix={militia:0,spearmen:0,archers:0,knights:0};
     });
     for(const index of [0,4]){
-      const r=save.regions[index];r.owner='player';r.faction='player';r.garrison=1;r.localPopulation=index===0?10:1;r.localHousing=12;
+      const r=save.regions[index];r.owner='player';r.faction='player';r.garrison=1;r.localPopulation=index===0?10:1;r.localHousing=index===0?10:1;
       r.localJobs={farmers:index===0?3:0,woodcutters:index===0?2:0,miners:0,researchers:0,builders:0,marines:1};
       r.unitMix={militia:1,spearmen:0,archers:0,knights:0};r.localStock={food:500,wood:100,stone:100,iron:20,knowledge:0};
     }
