@@ -759,6 +759,34 @@ function runEnemyTurn(){
   f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
   if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
   if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;}
+  // Rival settlements develop useful local industries instead of becoming tower farms.
+  // Each faction completes at most one economic/military project every three years.
+  if(S.year%3===0){
+   const capital=sectors.find(x=>['Iron Crown','Azure Watch','Golden Citadel'].includes(x.r.name))||sectors[0];
+   let project=null;
+   if(f.age>=2&&capital&&!(capital.r.buildings?.barracks)&&f.wood>=24&&f.stone>=18&&f.iron>=4){
+    project={sector:capital,type:'barracks',cost:{wood:24,stone:18,iron:4}};
+   }else{
+    const options=[
+     {type:'farm',resource:'food',cost:{wood:15,stone:5},score:f.food<45?5:2},
+     {type:'sawmill',resource:'wood',cost:{wood:22,stone:8},score:f.wood<35?5:2},
+     {type:'quarry',resource:'stone',cost:{wood:16,stone:12},score:f.stone<30?5:2},
+     {type:'mine',resource:'iron',cost:{wood:24,stone:18},score:f.age>=3&&f.iron<24?6:0}
+    ].filter(o=>o.score>0&&f.wood>=o.cost.wood&&f.stone>=o.cost.stone&&(o.cost.iron||0)<=f.iron);
+    options.sort((a,b)=>b.score-a.score);
+    for(const option of options){
+     const target=sectors.filter(x=>x.r.resource===option.resource&&!(x.r.buildings?.[option.type]))
+      .sort((a,b)=>(a.r.garrison||0)-(b.r.garrison||0))[0];
+     if(target){project={sector:target,type:option.type,cost:option.cost};break;}
+    }
+   }
+   if(project){
+    f.wood-=project.cost.wood;f.stone-=project.cost.stone;f.iron-=project.cost.iron||0;
+    const r=project.sector.r;r.buildings=r.buildings||{};
+    r.buildings[project.type]=(r.buildings[project.type]||0)+1;
+    syncRegionVisual(project.sector.i);
+   }
+  }
   // Rivals fortify selectively. A frontier sector gets at most one watchtower;
   // factions must develop their economy rather than endlessly stacking towers.
   if(S.year%6===0){
