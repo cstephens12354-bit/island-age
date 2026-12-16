@@ -1422,6 +1422,8 @@ function wireUI(){
  $('choose-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
  $('menu-desktop').addEventListener('click',()=>setDisplayMode('desktop'));
  $('menu-mobile').addEventListener('click',()=>setDisplayMode('mobile'));
+ $('intro-enter').addEventListener('click',()=>{$('intro-screen').classList.add('hidden');$('start-screen').classList.remove('hidden');});
+ $('back-to-intro').addEventListener('click',()=>{$('start-screen').classList.add('hidden');$('intro-screen').classList.remove('hidden');});
  $('new-game').addEventListener('click',newCampaign);$('continue-game').addEventListener('click',continueSaved);
  $('pause-btn').addEventListener('click',()=>setPaused(!S.paused));$('save-btn').addEventListener('click',()=>saveGame(true));$('menu-btn').addEventListener('click',()=>$('menu-screen').classList.remove('hidden'));
  $('menu-resume').addEventListener('click',()=>$('menu-screen').classList.add('hidden'));$('open-campaign-map').addEventListener('click',openCampaignMap);$('campaign-map-close').addEventListener('click',()=>$('campaign-map-screen').classList.add('hidden'));$('menu-save').addEventListener('click',()=>saveGame(true));$('export-save').addEventListener('click',exportSave);$('import-save').addEventListener('click',()=>$('import-file').click());$('import-file').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';});
