@@ -60,12 +60,24 @@ const weakAttackRejected=!!selectAttackSource && selectAttackSource(5,'player')=
 const nextCampaignWorldsSource = game.match(/function nextCampaignWorlds\(current,cleared\)\{[\s\S]*?\n\}/)?.[0];
 const getNextCampaignWorlds = nextCampaignWorldsSource ? new Function('const TOTAL_ISLANDS=28;'+nextCampaignWorldsSource+'; return nextCampaignWorlds;')() : null;
 const branchingProgressionWorks = !!getNextCampaignWorlds && JSON.stringify(getNextCampaignWorlds(0,[0]))==='[1,2]' && JSON.stringify(getNextCampaignWorlds(2,[0,1,2]))==='[3,4,5]' && JSON.stringify(getNextCampaignWorlds(26,[24,25,26]))==='[27]';
+const productionSource = game.match(/function annualProduction\\(\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const productionFixture = () => ({year:1,tech:[],regions:[{owner:'player',resource:'food',localPopulation:18,localHousing:24,localJobs:{farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:4},buildings:{farm:1},localStock:{food:120,wood:65,stone:45,iron:15,knowledge:0}}]});
+const runProduction = (state) => productionSource ? new Function('S','syncWorkforceTotals','syncEmpireResources','removePopulation','logEvent',productionSource+'; return annualProduction;')(state,()=>{},()=>{},()=>{},()=>{}) : null;
+const starterEconomy = productionFixture(), starterProduction = runProduction(starterEconomy);
+if(starterProduction)starterProduction();
+const advancedEconomy = productionFixture();advancedEconomy.tech=['agriculture','quantum_logistics'];
+const advancedProduction = runProduction(advancedEconomy);if(advancedProduction)advancedProduction();
+const starterEconomyWorks = !!starterProduction && JSON.stringify(starterEconomy.regions[0].localStock)===JSON.stringify({food:119,wood:71,stone:49,iron:16,knowledge:4});
+const advancedEconomyWorks = !!advancedProduction && advancedEconomy.regions[0].localStock.food===129;
+
 const checks = [
   ['resource purchases plan every stock deduction before spending and reject insufficient costs without partial debit', !!makeSpendPlan && JSON.stringify(spendPlanTotals)===JSON.stringify({food:6,wood:7}) && invalidSpendPlan===null],
 
   ['planet generator runs deterministically, produces 16 sectors and places an enemy next to the landing sector', deterministicWorlds && worldA.length===16 && worldA[0].owner==='player' && worldA[1].owner==='enemy'],
   ['28-stage campaign has distinct planet names and a single final Mother of Battles', allPlanetNames.length===28 && new Set(allPlanetNames).size===28 && allPlanetNames[27]==='Mother of Battles' && allPlanetNames.filter(name=>name==='Mother of Battles').length===1],
   ['campaign planet layouts vary between different world indices', variedWorldLayouts],
+  ['starting planetary economy produces the expected resources without immediate starvation', starterEconomyWorks],
+  ['agriculture and quantum logistics research correctly improve provisions output', advancedEconomyWorks],
   ['assault-source logic selects the strongest viable force and rejects under-strength garrisons', strongestAttackSelected && weakAttackRejected],
   ['all static game DOM references resolve to HTML elements', missingDomIds.length===0],
   ['planet and epoch HUD uses a CSS class selector for the brand subtitle', game.includes("document.querySelector('.brand-sub')") && !game.includes("$('.brand-sub')")],
