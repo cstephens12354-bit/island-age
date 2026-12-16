@@ -1272,7 +1272,7 @@ function renderCampaignMap(){
  const host=$('campaign-worlds');if(!host)return;
  const cleared=S.worldsCleared||[],unlocked=S.unlockedWorlds||[S.islandIndex];
  host.innerHTML=Array.from({length:TOTAL_ISLANDS},(_,i)=>{
-  const completed=cleared.includes(i),current=i===S.islandIndex&&!S.pendingPlanetSelection&&!S.campaignComplete,available=!completed&&unlocked.includes(i),locked=!completed&&!current&&!available,epoch=Math.floor(i/3)+1;
+  const completed=cleared.includes(i),current=i===S.islandIndex&&!S.pendingPlanetSelection&&!S.campaignComplete,available=!completed&&unlocked.includes(i),locked=!completed&&!current&&!available,epoch=Math.min(9,Math.floor(i/3)+1);
   const status=completed?'✓ CONQUERED':current?'● CURRENT':available?'◉ AVAILABLE':'LOCKED';
   return '<button type="button" class="campaign-world '+(completed?'completed':current?'current':available?'available':'locked')+'" data-world="'+i+'" '+(locked?'disabled':'')+'><span class="world-index">WORLD '+String(i+1).padStart(2,'0')+'</span><b>'+islandName(i)+'</b><small>EPOCH '+epoch+' · '+epochNames[epoch-1]+'</small><span class="world-status">'+status+'</span></button>';
  }).join('');
