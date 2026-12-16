@@ -30,6 +30,7 @@ try {
   page.on('console',message=>{if(message.type()==='error')failures.push('console: '+message.text());});
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'commit',timeout:30000});
   await page.waitForSelector('#intro-screen:not(.hidden)',{timeout:20000});
+  await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   const introImage=await page.locator('.intro-art').evaluate(img=>({complete:img.complete,width:img.naturalWidth}));
   assert.ok(introImage.complete&&introImage.width>0,'hosted intro artwork should load');
   console.log('PASS  hosted cinematic intro artwork loads');
