@@ -531,7 +531,34 @@ function panCamera(dx,dy){if(!camera||!renderer)return;camera.updateMatrixWorld(
 function onPointerDown(e){if(e.pointerType==='mouse'&&e.button!==0)return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}if(activePointers.size===2){pinchGesture=true;dragging=false;dragMoved=true;pinchDistance=pointerDistance();pinchZoom=zoom;dragStart=null;return;}if(activePointers.size===1){dragging=true;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};}}
 function onPointerMove(e){if(!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){const distance=pointerDistance();if(pinchDistance>0&&distance>0)applyZoom(pinchZoom*(distance/pinchDistance));return;}if(!dragging||!dragStart)return;const dx=e.clientX-dragStart.px,dy=e.clientY-dragStart.py;if(Math.abs(e.clientX-dragStart.x)+Math.abs(e.clientY-dragStart.y)>5)dragMoved=true;if(dragMoved)panCamera(dx,dy);/* Pan the fixed isometric view without rotating the world. */dragStart.px=e.clientX;dragStart.py=e.clientY;}
 function onPointerUp(e){const wasPinching=pinchGesture;activePointers.delete(e.pointerId);if(activePointers.size<2){pinchDistance=0;pinchZoom=zoom;}if(activePointers.size===1){const remaining=[...activePointers.values()][0];dragging=true;dragMoved=true;dragStart={x:remaining.x,y:remaining.y,px:remaining.x,py:remaining.y};}else{dragging=false;dragStart=null;}if(wasPinching){if(activePointers.size===0)pinchGesture=false;return;}if(dragMoved)return;const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(regionMeshes.filter(Boolean),false);if(hits.length){const index=hits[0].object.userData.regionIndex;if(Number.isInteger(index))selectRegion(index);}}
-function toast(message,duration=2300){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),duration);}
+function toast(message,duration=2300,action=null){
+ const el=$('toast');el.replaceChildren();const copy=document.createElement('div');copy.className='toast-copy';copy.textContent=message;el.appendChild(copy);
+ if(action){const button=document.createElement('button');button.type='button';button.className='toast-action';button.textContent=action.label;button.addEventListener('click',()=>{clearTimeout(toastTimer);el.classList.remove('show');action.run();});el.appendChild(button);}
+ el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),duration);
+}
+function guideTo(tab,selector){
+ setTab(tab);if(!selector)return;
+ const target=document.querySelector(selector);if(!target)return;
+ target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('guidance-target');void target.offsetWidth;target.classList.add('guidance-target');
+ setTimeout(()=>target.classList.remove('guidance-target'),4200);
+}
+function actionGuidance(button){
+ if(button.dataset.build){
+  const r=S.regions[S.selected],b=buildings.find(x=>x.id===button.dataset.build);
+  if(r.owner==='player'&&(r.localJobs?.builders||0)<1)return {label:'Open workforce',run:()=>guideTo('overview','[data-job="builders"][data-delta="1"]')};
+  if(b&&S.age<b.age)return {label:'Open research',run:()=>guideTo('research')};
+ }
+ if(button.dataset.tech){
+  const t=techs.find(x=>x.id===button.dataset.tech);const missing=t?.requires.find(id=>!S.tech.includes(id));
+  if(missing)return {label:'View prerequisite',run:()=>guideTo('research','[data-tech="'+missing+'"]')};
+  if(t&&S.resources.knowledge<t.cost)return {label:'Open scientists',run:()=>guideTo('overview','[data-job="researchers"][data-delta="1"]')};
+ }
+ if(button.dataset.fleetTarget!==undefined)return {label:'Find shipyard',run:()=>guideTo('build','[data-build="shipyard"]')};
+ if(button.dataset.job)return {label:'View workforce',run:()=>guideTo('overview','[data-job="'+button.dataset.job+'"]')};
+ if(button.id==='context-action'||button.id==='sector-claim'||button.id==='sector-attack')return {label:'Open military command',run:()=>guideTo('army')};
+ if(button.id==='next-year'&&S.paused)return {label:'Resume campaign',run:()=>setPaused(false)};
+ return null;
+}
 function actionHint(button){
  const id=button.id||'',text=button.textContent||'',r=S.regions[S.selected];
  if(button.dataset.build){
@@ -1460,7 +1487,7 @@ function setPaused(paused){if(S.pendingPlanetSelection&&!paused){openCampaignMap
 function wireUI(){
  const disabledObserver=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){record.addedNodes.forEach(node=>{if(node.nodeType===1){if(node.matches?.('button[disabled]'))syncDisabledActionFeedback(node.parentElement||document);syncDisabledActionFeedback(node);}});}else if(record.type==='attributes'&&record.target.matches('button')){const b=record.target;if(b.disabled){b.dataset.actionFeedbackManaged='true';b.setAttribute('aria-disabled','true');b.disabled=false;}else if(b.dataset.actionFeedbackManaged==='true')b.removeAttribute('aria-disabled');}}});
  disabledObserver.observe(document.body,{subtree:true,childList:true});
- document.addEventListener('click',event=>{const button=event.target.closest?.('button[aria-disabled="true"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();toast(actionHint(button),6200);},true);
+ document.addEventListener('click',event=>{const button=event.target.closest?.('button[aria-disabled="true"]');if(!button)return;event.preventDefault();event.stopImmediatePropagation();toast(actionHint(button),9000,actionGuidance(button));},true);
  syncDisabledActionFeedback();
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
  document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',()=>{if(S.pendingPlanetSelection){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.speed=Number(b.dataset.speed);S.paused=false;renderAllTop();}));
