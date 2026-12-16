@@ -748,6 +748,8 @@ function changeJob(job,delta){
 }
 function buildStructure(id){
  const b=buildings.find(x=>x.id===id),r=S.regions[S.selected];if(!b||r.owner!=='player')return;
+ const structureCount=Object.values(r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0);
+ if(structureCount>=16){toast('This sector has reached its 16-building layout limit.');return;}
  if((r.localJobs?.builders||0)<1){toast('Assign at least one builder in this sector first.');return;}
  if(S.age<b.age){toast('You need '+ageNames[b.age-1]+' technology.');return;}
  if(!spend(b.cost)){toast('Not enough resources.');return;}
