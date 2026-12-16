@@ -289,6 +289,22 @@ try {
       r.localPopulation=0;r.localHousing=0;r.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:0};
       r.localStock={food:0,wood:0,stone:0,iron:0,knowledge:0};r.unitMix={militia:0,spearmen:0,archers:0,knights:0};
     });
+    for(const index of [0,4]){
+      const r=save.regions[index];r.owner='player';r.faction='player';r.garrison=1;r.localPopulation=index===0?10:1;r.localHousing=index===0?10:1;
+      r.localJobs={farmers:index===0?3:0,woodcutters:index===0?2:0,miners:0,researchers:0,builders:0,marines:1};
+      r.unitMix={militia:1,spearmen:0,archers:0,knights:0};r.localStock={food:500,wood:100,stone:100,iron:20,knowledge:0};
+    }
+    const rival=save.regions[1];rival.name='Iron Citadel';rival.owner='enemy';rival.faction='iron';rival.garrison=100;rival.localPopulation=100;rival.localHousing=100;
+    rival.localJobs={farmers:0,woodcutters:0,miners:0,researchers:0,builders:0,marines:100};
+    rival.unitMix={militia:100,spearmen:0,archers:0,knights:0};
+    save.factions.iron={...save.factions.iron,age:1,army:200,population:20,food:500,wood:100,stone:100,iron:50,lore:0,relation:-100,pactTurns:0,trait:'fortification'};
+    save.factions.azure={...save.factions.azure,pactTurns:5};
+    save.factions.gold={...save.factions.gold,pactTurns:5};
+    save.jobs={farmers:3,woodcutters:2,miners:0,researchers:0,builders:0,marines:2};
+    save.population=11;save.housing=11;save.resources={food:1000,wood:200,stone:200,iron:40,knowledge:0};
+    save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+    localStorage.setItem(key,JSON.stringify(save));
+  });
   await page.locator('#choose-desktop').click();
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
