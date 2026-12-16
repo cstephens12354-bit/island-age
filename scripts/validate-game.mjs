@@ -129,6 +129,10 @@ const checks = [
   ['orbital bombardment strength is checked against the target and empty fleets can be towed home', game.includes('orbitalFleetStrength(fleet)<orbitalDefenceRating(sector)*.75') && game.includes('empty fleet can still be towed') && game.includes("order==='move'&&sector.owner!=='player'")],
   ['orbital bombardment buttons are disabled when the fleet is below target strength', game.includes('shipStrength<orbitalDefenceRating(r)*.75')],
   ['final campaign state remains on the final world rather than a nonexistent planet', game.includes('S.islandIndex=TOTAL_ISLANDS-1;S.islandName=islandName(S.islandIndex);S.epoch=9;')],
+  ['nine epoch-specific planetary themes define distinct surface and orbital palettes', (game.match(/name:'(?:Lunar Frontier|Cinder Wastes|Verdant Reach|Ashen Crucible|Prismatic Expanse|Toxic Bloom|Pelagic Moon|Warforge|Ascendant Prime)'/g)||[]).length===9 && game.includes('function planetTheme(') && game.includes('function applyPlanetTheme()')],
+  ['planetary terrain features vary across volcanic, verdant, toxic, oceanic, crystal and ruined worlds', ['volcanic','verdant','toxic','ocean','crystal','ruined'].every(feature=>game.includes("theme.feature==='"+feature+"'"))],
+  ['new planetary themes are applied when the expedition advances', game.includes('S.regions=next;S.resources={food:0,wood:0,stone:0,iron:0,knowledge:0};applyPlanetTheme();')],
+  ['orbital bombardment launches animated bolts and impact effects', game.includes('function launchOrbitalStrikeVisual(') && game.includes('function updateOrbitalStrikeVisuals(dt)') && game.includes('launchOrbitalStrikeVisual(source,target)')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
 
