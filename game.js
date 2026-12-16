@@ -324,7 +324,7 @@ function init3D(){
   const hill=mesh(world,new THREE.ConeGeometry(14.4,2.8,9),mat('hill',0x71815a),0,2.12,-.8);hill.scale.set(1.12,1,.9);
   for(let i=0;i<34;i++){const a=i*2.399,r=(3.3+(i%5)*1.18)*4;const t=addTree(world,Math.cos(a)*r,Math.sin(a)*r,(.72+(i%3)*.12)*2.2);trees.push(t);}
   raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();
-  S.regions.forEach((r,i)=>createRegionVisual(i));
+  S.regions.forEach((r,i)=>createRegionVisual(i));resetCameraView();renderSectorMap();
   const canvas=renderer.domElement;
   const zoomControls=document.createElement('div');zoomControls.id='zoom-controls';zoomControls.setAttribute('aria-label','Map zoom controls');zoomControls.innerHTML='<button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Zoom out" title="Zoom out">−</button><button type="button" aria-label="Reset island view" title="Reset island view">⌖</button>';document.body.appendChild(zoomControls);
   const zoomButtons=zoomControls.querySelectorAll('button');zoomButtons[0].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom*1.25);});zoomButtons[1].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applyZoom(zoom/1.25);});zoomButtons[2].addEventListener('click',e=>{e.preventDefault();e.stopPropagation();resetCameraView();});
