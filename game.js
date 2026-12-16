@@ -676,7 +676,8 @@ function diplomacyAction(id,action){
  f.tradeTurns=Math.max(0,Number(f.tradeTurns)||0);
  if(action==='gift'){
   if(!spend({food:15,wood:5})){toast('A diplomatic gift costs 15 food and 5 timber.');return;}
-  f.relation=clamp(f.relation+15,-100,100);
+  const giftBonus=f.trait==='agriculture'?18:f.trait==='industry'?12:15;
+  f.relation=clamp(f.relation+giftBonus,-100,100);
   logEvent('🎁 Your gift has improved relations with '+f.name+'.','good');
   toast('Gift sent to '+f.name+'.');
  }else if(action==='trade'){
@@ -694,10 +695,14 @@ function renderDiplomacy(){
  ['iron','azure','gold'].map(id=>{
   const f=S.factions[id],relation=clamp(Number(f.relation)||0,-100,100),trade=Math.max(0,Number(f.tradeTurns)||0);
   const standing=relation>=60?'Friendly':relation>=25?'Warm':relation>=10?'Open to trade':relation<=-40?'Hostile':'Wary';
+  const personality=f.trait==='fortification'?'Militaristic · values strong borders':f.trait==='industry'?'Industrial · values resources and trade':'Agrarian · values food and stability';
+  const diplomaticEffect=relation>=60?'Will avoid attacking your borders':relation<=-40?'More likely to launch border attacks':'May challenge your frontier';
   return '<div class="tech-item"><div class="tech-head"><b>'+f.name+'</b><span class="tag">'+standing+'</span></div>'+
    '<div class="metric"><span>Relations</span><strong>'+ (relation>0?'+':'')+relation+' / 100</strong></div>'+
    '<div class="meter"><i style="width:'+((relation+100)/2)+'%"></i></div>'+
    '<div class="metric"><span>Trade status</span><strong>'+(trade>0?trade+' years remaining':'No agreement')+'</strong></div>'+
+   '<div class="metric"><span>Personality</span><strong>'+personality+'</strong></div>'+
+   '<p class="tiny">'+diplomaticEffect+'</p>'+
    '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' warriors</strong></div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
    '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🌾 15 · 🪵 5</button>'+
@@ -857,7 +862,17 @@ function runEnemyTurn(){
   const donor=sectors.filter(x=>x.r.garrison>3&&(!thin||Math.abs(x.i-thin.i)>1)).sort((a,b)=>b.r.garrison-a.r.garrison)[0];
   if(thin&&donor){const moved=Math.min(2,donor.r.garrison-1);donor.r.garrison-=moved;thin.r.garrison+=moved;}
   const targets=[];sectors.forEach(x=>findAdjacentOwner(x.i,'player').forEach(target=>{if(x.r.garrison>4)targets.push({source:x.i,target});}));
-  if(targets.length&&Math.random()<(id==='iron'?.24:.13)){targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'));const t=targets[0];startCombat(t.source,t.target,'enemy');}
+  // Diplomatic standing now changes military behaviour: friendly factions avoid
+  // provoking the player, while hostile factions are more likely to attack.
+  const relation=clamp(Number(f.relation)||0,-100,100);
+  const baseAggression=id==='iron'?.24:.13;
+  const aggression=clamp(baseAggression-(relation/100)*.16,.02,.42);
+  if(targets.length&&Math.random()<aggression){
+   targets.sort((a,b)=>getRegionDefence(S.regions[a.target],'player')-getRegionDefence(S.regions[b.target],'player'));
+   const t=targets[0];f.relation=clamp(relation-8,-100,100);
+   startCombat(t.source,t.target,'enemy');
+   logEvent('⚔️ '+f.name+' has broken the peace and attacked your border. Relations have worsened.','enemy');
+  }
  }
  const iron=S.factions.iron;if(iron)S.enemy={...S.enemy,name:iron.name,age:iron.age,army:iron.army,yearAction:iron.yearAction,mood:'Expanding'};
 }
