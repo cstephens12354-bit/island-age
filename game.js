@@ -857,7 +857,7 @@ function renderDiplomacy(){
    '<div class="metric"><span>Peace treaty</span><strong>'+(pact>0?pact+' years remaining':'No pact')+'</strong></div>'+ 
    '<div class="metric"><span>Personality</span><strong>'+personality+'</strong></div>'+
    '<p class="tiny">'+diplomaticEffect+'</p>'+
-   '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' warriors</strong></div>'+
+   '<div class="metric"><span>Faction strength</span><strong>'+ageNames[f.age-1]+' · '+f.army+' marines</strong></div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
    '<button class="secondary" data-diplomacy="gift" data-faction="'+id+'">Send gift · 🌾 15 · 🪵 5</button>'+
    '<button class="secondary" data-diplomacy="trade" data-faction="'+id+'" '+(relation<10||trade>0?'disabled':'')+'>Offer trade · 🪵 10</button>'+
