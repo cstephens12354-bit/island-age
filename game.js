@@ -555,7 +555,12 @@ function actionGuidance(button){
  }
  if(button.dataset.fleetTarget!==undefined)return {label:'Find shipyard',run:()=>guideTo('build','[data-build="shipyard"]')};
  if(button.dataset.trainUnit)return {label:'Open construction',run:()=>guideTo('build','[data-build="barracks"]')};
- if(button.dataset.buildShip)return {label:'Open research',run:()=>guideTo('research')};
+ if(button.dataset.buildShip){
+  const ship=orbitalShips.find(x=>x.id===button.dataset.buildShip);
+  if(ship&&(S.regions[S.selected].buildings?.shipyard||0)<1)return {label:'Find shipyard',run:()=>guideTo('build','[data-build="shipyard"]')};
+  if(ship){const missing=ship.requires.find(id=>!S.tech.includes(id));if(missing)return {label:'View prerequisite',run:()=>guideTo('research','[data-tech="'+missing+'"]')};}
+  return {label:'Open fleet command',run:()=>guideTo('army')};
+ }
  if(button.dataset.fleetMove!==undefined||button.dataset.fleetBombard!==undefined)return {label:'Open fleet status',run:()=>guideTo('army')};
  if(button.dataset.diplomacy)return {label:'Open diplomacy',run:()=>guideTo('diplomacy')};
  if(button.id==='recruit-btn')return {label:'Open workforce',run:()=>guideTo('overview','[data-job="marines"][data-delta="1"]')};
@@ -566,6 +571,7 @@ function actionGuidance(button){
 }
 function actionHint(button){
  const id=button.id||'',text=button.textContent||'',r=S.regions[S.selected];
+ if(battleInProgress)return 'A battle is currently resolving. Commands are temporarily locked until the battle report appears.';
  if(button.dataset.build){
   const b=buildings.find(x=>x.id===button.dataset.build);if(!b)return 'This construction is currently unavailable. Check the sector requirements.';
   if(r.owner!=='player')return 'You can only build in a sector you control. Capture this sector first.';
@@ -583,7 +589,6 @@ function actionHint(button){
   if(S.resources.knowledge<t.cost)return 'Not enough research data — need '+t.cost+', have '+fmt(S.resources.knowledge)+'. Assign scientists and allow research production to build up.';
   return 'Research is temporarily unavailable.';
  }
- if(battleInProgress)return 'A battle is currently resolving. Commands are temporarily locked until the battle report appears.';
  if(button.dataset.trainUnit){
   const u=militaryUnits.find(x=>x.id===button.dataset.trainUnit);if(!u)return 'This unit type is unavailable.';
   if(r.owner!=='player')return 'You can only train units in a sector you control. Select one of your sectors.';
