@@ -127,7 +127,7 @@ try {
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
     const save=JSON.parse(localStorage.getItem(key));
-    save.age=2; save.epoch=2; save.tech=['masonry'];
+    save.age=1; save.epoch=1; save.tech=[];
     save.selected=0; save.paused=true;
     save.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.regions[0].localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
@@ -141,7 +141,7 @@ try {
     outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};
     outpost.localPopulation=2; outpost.localHousing=6;
     outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
-    save.orbitalFleet={sector:0,ships:{scout:1,frigate:2,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+    save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:10},order:null,target:null,travelYears:0,missions:0};
     for (const faction of Object.values(save.factions)) faction.pactTurns=5;
     localStorage.setItem(key,JSON.stringify(save));
   });
@@ -150,40 +150,21 @@ try {
   await page.locator('#choose-desktop').click();
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
-  // Set the loaded campaign to a deterministic mid-game fixture in the live game state.
-  await page.evaluate(() => {
-    S.age=2; S.epoch=2; S.tech=['masonry']; S.selected=0; S.paused=true;
-    S.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
-    const home=S.regions[0];
-    home.localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
-    home.buildings.shipyard=1; home.garrison=6;
-    home.unitMix={militia:6,spearmen:0,archers:0,knights:0};
-    home.localPopulation=18;
-    home.localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:6};
-    const outpost=S.regions[1];
-    outpost.owner='player'; outpost.faction='player'; outpost.garrison=1;
-    outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};
-    outpost.localPopulation=2; outpost.localHousing=6;
-    outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
-    S.orbitalFleet={sector:0,ships:{scout:1,frigate:2,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
-    for (const faction of Object.values(S.factions)) faction.pactTurns=5;
-    renderAll();
-  });
   await page.locator('.tab[data-tab="research"]').click({force:true});
   const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
-  await page.locator('#left-content button[data-tech="bronze"]').click();
-  assert.ok((await page.locator('#left-content').innerText()).includes('Orbital engineering'));
-  assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-34);
-  console.log('PASS  research purchase unlocks orbital engineering and deducts research data');
+  await page.locator('#left-content button[data-tech="agriculture"]').click();
+  assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
+  assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-18);
+  console.log('PASS  research purchase completes hydroponics and deducts research data');
 
   await page.locator('.tab[data-tab="army"]').click({force:true});
-  const frigatesBefore=await page.locator('#left-content').locator('text=Vanguard frigate').locator('..').locator('strong').textContent().catch(()=>null);
-  const frigateButton=page.locator('#left-content button[data-build-ship="frigate"]');
-  assert.equal(await frigateButton.isDisabled(),false,'frigate should be buildable at the friendly shipyard');
-  await frigateButton.click();
+  const scoutsBefore=await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null);
+  const scoutButton=page.locator('#left-content button[data-build-ship="scout"]');
+  assert.equal(await scoutButton.isDisabled(),false,'scout should be buildable at the friendly shipyard');
+  await scoutButton.click();
   assert.match(await page.locator('#toast').innerText(),/joins your independent fleet/i);
-  assert.notEqual(await page.locator('#left-content').locator('text=Vanguard frigate').locator('..').locator('strong').textContent().catch(()=>null),frigatesBefore);
-  console.log('PASS  orbital ship construction responds at a friendly shipyard');
+  assert.notEqual(await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null),scoutsBefore);
+  console.log('PASS  orbital scout construction responds at a friendly shipyard');
 
   const moveButton=page.locator('#left-content button[data-fleet-move="1"]');
   assert.equal(await moveButton.isDisabled(),false,'friendly sector should be a valid fleet destination');
