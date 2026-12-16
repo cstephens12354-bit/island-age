@@ -23,7 +23,7 @@ https://cstephens12354-bit.github.io/island-age/
 - Local browser saves, manual save, export and import.
 - Strategic campaign map showing all 28 worlds, current objectives, conquered systems and locked future theatres.
 - Independent orbital fleet with scout, frigate, carrier and destroyer classes; vessels are constructed at shipyards and require their corresponding research.
-- Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation.
+- Fleet movement between friendly sectors and orbital bombardment missions against rival-held sectors. Orbital victories weaken garrisons and defences but do not replace marine occupation. Strike orders are strength-checked against the target, and a destroyed fleet can be towed back to a friendly shipyard for rebuilding.
 - Orbital fleets persist between planetary campaigns and relocate with the expeditionary force.
 - Nine epoch-specific technology tiers now unlock in campaign order; research persists between worlds. Late-game doctrines improve production, fleet strike strength and ship survivability.
 - The independent fleet is represented in the 3D sector view and can be ordered to transfer or bombard on a one-cycle travel order.
