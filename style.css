@@ -207,3 +207,6 @@ body.mode-desktop #zoom-controls{display:none}
 /* Camera navigation: make the draggable island surface obvious. */
 #world canvas{cursor:grab;touch-action:none}
 #world canvas:active{cursor:grabbing}
+
+/* Battle report keeps its unit-by-unit breakdown readable. */
+#message-body{white-space:pre-line;line-height:1.55;max-height:55vh;overflow-y:auto;text-align:left}
