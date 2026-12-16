@@ -346,3 +346,13 @@ button:disabled{cursor:not-allowed}
 @keyframes button-pulse{50%{box-shadow:0 0 42px #e4c27a88}}
 @media(max-width:600px){.intro-planet{width:92vw;top:44%}.intro-orbit{top:44%}.intro-copy{margin-bottom:8vh}.intro-corner{font-size:8px}.intro-top{left:14px;top:14px}.intro-bottom{left:14px;bottom:12px}.instruction-grid{grid-template-columns:1fr}.instruction-controls{display:block}.instruction-controls b{display:block;margin-bottom:5px}}
 @media(prefers-reduced-motion:reduce){.intro-stars,.intro-scan,.intro-planet,.intro-ship,.intro-impact i,.intro-enter{animation:none!important}}
+
+/* Hosted cinematic key art for the opening screen. */
+.intro-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;opacity:.88;animation:intro-art-reveal 1.2s ease-out both}
+.intro-overlay:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,18,.28),transparent 55%),linear-gradient(0deg,rgba(3,8,18,.82),transparent 55%,rgba(3,8,18,.24))}
+.intro-stars,.intro-scan,.intro-copy,.intro-corner{z-index:2}
+.intro-planet,.intro-orbit,.intro-ship,.intro-impact{display:none}
+.intro-copy{margin-top:auto}
+@keyframes intro-art-reveal{from{opacity:.25;transform:scale(1.055)}to{opacity:.88;transform:scale(1)}}
+@media(max-width:600px){.intro-art{object-position:57% center;opacity:.82}.intro-overlay:after{background:linear-gradient(0deg,rgba(3,8,18,.9),transparent 72%)}}
+@media(prefers-reduced-motion:reduce){.intro-art{animation:none}}
