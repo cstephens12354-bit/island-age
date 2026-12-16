@@ -252,3 +252,11 @@ body.mode-desktop #zoom-controls{display:none}
  #topbar .brand-sub{display:none}
  .map-legend{flex-wrap:wrap}
 }
+
+/* Dave in Space: orbital palette and command-console finish. */
+:root{--bg:#030611;--panel:rgba(8,13,30,.96);--panel2:rgba(17,25,48,.96);--line:rgba(125,165,220,.28);--gold:#9dd8ff;--gold2:#5d91c9;--ink:#e7f0ff;--muted:#899bbd;--green:#79d7bc;--red:#e17b9a;--blue:#79bde8}
+#world{background:radial-gradient(ellipse at 78% 22%,#25214b 0%,#10142d 30%,#050918 66%,#02040b 100%)}
+#topbar,#left-panel,#right-panel,#bottom-bar,#island-map{border-color:#536a9c;box-shadow:0 0 0 1px #192747,0 8px 28px #000b}
+.brand-mark{border-color:#8dcfff;color:#bce8ff;background:linear-gradient(145deg,#273d70,#10172d);border-radius:4px}
+.map-sector.player{background:#286d91}.map-sector.enemy{background:#963e65}.map-sector.neutral{background:#595a79}
+.map-sector.selected{outline-color:#a7e5ff}
