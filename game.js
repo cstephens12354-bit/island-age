@@ -684,6 +684,8 @@ function addCombatShips(group,colour,count=2){
  return ships;
 }
 function animateBattle(source,target,attacker,complete,attackerLosses=0,defenderLosses=0,attackerTroops=12){
+ // Gameplay must still resolve if a browser cannot provide a WebGL scene.
+ if(!world){complete();return;}
  const from=regionWorldPoint(source),to=regionWorldPoint(target);
  const attackColour=attacker==='player'?0xd65b63:(S.regions[source].faction==='azure'?0x538dd4:S.regions[source].faction==='gold'?0xe2bd54:0x6eaa78);
  const defendColour=attacker==='player'?(S.regions[target].faction==='azure'?0x538dd4:S.regions[target].faction==='gold'?0xe2bd54:0x6eaa78):0xd65b63;
@@ -705,7 +707,18 @@ function animateBattle(source,target,attacker,complete,attackerLosses=0,defender
  }
  const attackShips=addCombatShips(attackGroup,attackColour,Math.min(3,Math.max(1,Math.ceil(attackerTroops/4)))),defendShips=addCombatShips(defendGroup,defendColour,Math.min(3,Math.max(1,Math.ceil((S.regions[target].garrison||1)/4))));
  attackGroup.position.copy(from);defendGroup.position.copy(to);
- battleVisuals.push({attackGroup,defendGroup,attackers,defenders,attackShips,defendShips,projectiles,from,to,elapsed:0,duration:6.4,complete});
+ const battle={attackGroup,defendGroup,attackers,defenders,attackShips,defendShips,projectiles,from,to,elapsed:0,duration:6.4,complete,finished:false};
+ battleVisuals.push(battle);
+ // Keep battle resolution independent of requestAnimationFrame. A suspended or
+ // lost graphics context must never leave the campaign permanently battle-locked.
+ setTimeout(()=>completeBattleVisual(battle),7000);
+}
+function completeBattleVisual(battle){
+ if(!battle||battle.finished)return;
+ battle.finished=true;
+ if(world){world.remove(battle.attackGroup);world.remove(battle.defendGroup);for(const p of battle.projectiles)world.remove(p.mesh);}
+ const index=battleVisuals.indexOf(battle);if(index>=0)battleVisuals.splice(index,1);
+ battle.complete();
 }
 function updateBattleVisuals(dt){
  for(let i=battleVisuals.length-1;i>=0;i--){
@@ -746,7 +759,7 @@ function updateBattleVisuals(dt){
     p.mesh.rotation.z=-Math.atan2(finish.y-start.y,Math.hypot(finish.x-start.x,finish.z-start.z));
    }
   }
-  if(t>=1){world.remove(b.attackGroup);world.remove(b.defendGroup);for(const p of b.projectiles)world.remove(p.mesh);battleVisuals.splice(i,1);b.complete();}
+  if(t>=1)completeBattleVisual(b);
  }
 }
 function startCombat(source,target,attacker){
