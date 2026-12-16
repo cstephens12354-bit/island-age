@@ -724,10 +724,19 @@ function runEnemyTurn(){
   f.lore=clamp(f.lore+Math.max(1,owned),0,9999);
   if(f.age<4&&f.lore>=([0,0,18,42,75][f.age+1]||75)){f.lore-=([0,0,18,42,75][f.age+1]||75);f.age++;logEvent('📜 '+f.name+' has entered the '+ageNames[f.age-1]+'.','enemy');}
   if(S.year%2===0){f.army+=f.trait==='industry'?2:1;const capital=sectors.find(x=>x.r.faction===id&&(x.r.name==='Iron Crown'||x.r.name==='Azure Watch'||x.r.name==='Golden Citadel'))||sectors[0];capital.r.garrison++;}
-  // Frontier development is local to this faction, not shared with the other rivals.
-  if(S.year%3===0){
-   const frontier=sectors.filter(x=>findAdjacentOwner(x.i,'player').length||findAdjacentOwner(x.i,'neutral').length).sort((a,b)=>findAdjacentOwner(b.i,'player').length-findAdjacentOwner(a.i,'player').length)[0];
-   if(frontier&&f.stone>=8&&f.wood>=5){f.stone-=8;f.wood-=5;frontier.r.buildings=frontier.r.buildings||{};frontier.r.buildings.tower=(frontier.r.buildings.tower||0)+1;frontier.r.defence=(frontier.r.defence||0)+1;syncRegionVisual(frontier.i);}
+  // Rivals fortify selectively. A frontier sector gets at most one watchtower;
+  // factions must develop their economy rather than endlessly stacking towers.
+  if(S.year%6===0){
+   const frontier=sectors
+    .filter(x=>(x.r.buildings?.tower||0)<1&&(findAdjacentOwner(x.i,'player').length||findAdjacentOwner(x.i,'neutral').length))
+    .sort((a,b)=>findAdjacentOwner(b.i,'player').length-findAdjacentOwner(a.i,'player').length)[0];
+   if(frontier&&f.stone>=20&&f.wood>=15){
+    f.stone-=20;f.wood-=15;
+    frontier.r.buildings=frontier.r.buildings||{};
+    frontier.r.buildings.tower=1;
+    frontier.r.defence=(frontier.r.defence||0)+1;
+    syncRegionVisual(frontier.i);
+   }
   }
   // Expand into a neighbouring neutral sector when the faction has spare troops.
   if((S.year%2===0||Math.random()<.25)&&f.food>=10){
