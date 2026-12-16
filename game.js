@@ -554,6 +554,11 @@ function actionGuidance(button){
   if(t&&S.resources.knowledge<t.cost)return {label:'Open scientists',run:()=>guideTo('overview','[data-job="researchers"][data-delta="1"]')};
  }
  if(button.dataset.fleetTarget!==undefined)return {label:'Find shipyard',run:()=>guideTo('build','[data-build="shipyard"]')};
+ if(button.dataset.trainUnit)return {label:'Open construction',run:()=>guideTo('build','[data-build="barracks"]')};
+ if(button.dataset.buildShip)return {label:'Open research',run:()=>guideTo('research')};
+ if(button.dataset.fleetMove!==undefined||button.dataset.fleetBombard!==undefined)return {label:'Open fleet status',run:()=>guideTo('army')};
+ if(button.dataset.diplomacy)return {label:'Open diplomacy',run:()=>guideTo('diplomacy')};
+ if(button.id==='recruit-btn')return {label:'Open workforce',run:()=>guideTo('overview','[data-job="marines"][data-delta="1"]')};
  if(button.dataset.job)return {label:'View workforce',run:()=>guideTo('overview','[data-job="'+button.dataset.job+'"]')};
  if(button.id==='context-action'||button.id==='sector-claim'||button.id==='sector-attack')return {label:'Open military command',run:()=>guideTo('army')};
  if(button.id==='next-year'&&S.paused)return {label:'Resume campaign',run:()=>setPaused(false)};
@@ -577,6 +582,42 @@ function actionHint(button){
   const missing=t.requires.filter(id=>!S.tech.includes(id));if(missing.length)return 'Research prerequisite technology first: '+missing.map(id=>techs.find(x=>x.id===id)?.name||id).join(', ')+'.';
   if(S.resources.knowledge<t.cost)return 'Not enough research data — need '+t.cost+', have '+fmt(S.resources.knowledge)+'. Assign scientists and allow research production to build up.';
   return 'Research is temporarily unavailable.';
+ }
+ if(battleInProgress)return 'A battle is currently resolving. Commands are temporarily locked until the battle report appears.';
+ if(button.dataset.trainUnit){
+  const u=militaryUnits.find(x=>x.id===button.dataset.trainUnit);if(!u)return 'This unit type is unavailable.';
+  if(r.owner!=='player')return 'You can only train units in a sector you control. Select one of your sectors.';
+  if(S.age<u.age)return 'This unit requires the '+ageNames[u.age-1]+'. Advance your era first.';
+  if(!(r.buildings?.barracks>0))return 'Build a Marine Barracks in this sector before training advanced units.';
+  const mix=ensureUnitMix(r);if(mix.militia<1)return 'You need at least one basic marine in this sector to train an advanced unit. Recruit a marine first.';
+  const missing=Object.entries(u.cost).filter(([k,v])=>(S.resources[k]||0)<v).map(([k,v])=>(resourceNames[k]||k)+': need '+v+', have '+fmt(S.resources[k]||0));
+  return missing.length?'Insufficient resources — '+missing.join('; ')+'. Gather more resources before training.':'Unit training is temporarily unavailable.';
+ }
+ if(button.dataset.buildShip){
+  const ship=orbitalShips.find(x=>x.id===button.dataset.buildShip);if(!ship)return 'This ship design is unavailable.';
+  if(r.owner!=='player'||(r.buildings?.shipyard||0)<1||S.orbitalFleet?.sector!==S.selected)return 'Your independent fleet must be docked at a friendly sector with an Orbital Shipyard.';
+  const missing=ship.requires.filter(id=>!S.tech.includes(id));if(missing.length)return 'Research '+missing.map(id=>techs.find(t=>t.id===id)?.name||id).join(', ')+' before constructing this ship.';
+  const costs=Object.entries(ship.cost).filter(([k,v])=>(S.resources[k]||0)<v).map(([k,v])=>(resourceNames[k]||k)+': need '+v+', have '+fmt(S.resources[k]||0));
+  return costs.length?'Insufficient resources — '+costs.join('; ')+'.':'Ship construction is temporarily unavailable.';
+ }
+ if(button.dataset.fleetMove!==undefined||button.dataset.fleetBombard!==undefined){
+  const fleet=S.orbitalFleet||{},target=Number(button.dataset.fleetMove??button.dataset.fleetBombard);
+  if(fleet.order)return 'Your orbital fleet is already on a mission. Wait for it to arrive and resolve its current order.';
+  if(button.dataset.fleetBombard!==undefined){const sector=S.regions[target],strength=orbitalFleetStrength(fleet),defence=orbitalDefenceRating(sector);return strength<defence*.75?'Your fleet is too weak to bombard '+sector.name+'. Build more ships at an Orbital Shipyard and research fleet upgrades.':'Bombardment is unavailable for this target.';}
+  return 'This fleet movement is currently unavailable. Select a different friendly destination.';
+ }
+ if(button.dataset.diplomacy){
+  const faction=S.factions[button.dataset.faction];if(!faction)return 'This diplomatic contact is unavailable.';
+  const relation=Number(faction.relation)||0;
+  if(button.dataset.diplomacy==='trade')return faction.tradeTurns>0?'A trade agreement with '+faction.name+' is already active.':relation<10?'Relations with '+faction.name+' must reach +10 before trade. Send gifts to improve relations.':'A trade agreement costs 10 alloys.';
+  if(button.dataset.diplomacy==='pact')return faction.pactTurns>0?'A non-aggression pact with '+faction.name+' is already active.':relation<25?'Relations with '+faction.name+' must reach +25 before a pact. Send gifts to improve relations.':'A non-aggression pact costs 15 alloys and 10 minerals.';
+ }
+ if(id==='recruit-btn'){
+  if(r.owner!=='player')return 'Recruitment is only available in a sector you control.';
+  if((r.localPopulation||0)<=totalAssigned(r.localJobs||{}))return 'There is no unassigned crew in this sector. Free a worker or move settlers here first.';
+  const cost=S.age>=2?{food:14,wood:3,iron:1}:{food:12,wood:3};
+  const missing=Object.entries(cost).filter(([k,v])=>(S.resources[k]||0)<v).map(([k,v])=>(resourceNames[k]||k)+': need '+v+', have '+fmt(S.resources[k]||0));
+  return missing.length?'Recruitment needs '+missing.join('; ')+'.':'Recruitment is temporarily unavailable.';
  }
  if(button.dataset.job){
   const role=roles.find(x=>x.id===button.dataset.job);
