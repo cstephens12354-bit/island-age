@@ -24,9 +24,11 @@ const failures=[];
 try {
   browser = await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
   const page = await browser.newPage({viewport:{width:1440,height:1000}});
+  page.setDefaultTimeout(10000);
+  page.setDefaultNavigationTimeout(30000);
   page.on('pageerror',error=>failures.push(error.message));
   page.on('console',message=>{if(message.type()==='error')failures.push('console: '+message.text());});
-  await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:4173/',{waitUntil:'commit',timeout:30000});
   await page.waitForSelector('#start-screen:not(.hidden)',{timeout:20000});
   await page.locator('#choose-desktop').click();
   await page.locator('#new-game').click();
