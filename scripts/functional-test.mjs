@@ -123,6 +123,70 @@ try {
   assert.equal(await page.locator('#left-panel').evaluate(e=>e.classList.contains('mobile-open')),false);
   console.log('PASS  mobile manage/sector navigation opens the correct panels');
 
+  // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
+  await page.evaluate(() => {
+    const key='dave-in-space-campaign-v1';
+    const save=JSON.parse(localStorage.getItem(key));
+    save.age=2; save.epoch=2; save.tech=['masonry','bronze'];
+    save.selected=0; save.paused=true;
+    save.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
+    save.regions[0].localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
+    save.regions[0].buildings.shipyard=1;
+    save.regions[0].garrison=6;
+    save.regions[0].unitMix={militia:6,spearmen:0,archers:0,knights:0};
+    save.regions[0].localPopulation=18;
+    save.regions[0].localJobs={farmers:4,woodcutters:2,miners:2,researchers:2,builders:2,marines:6};
+    const outpost=save.regions[1];
+    outpost.owner='player'; outpost.faction='player'; outpost.garrison=1;
+    outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};
+    outpost.localPopulation=2; outpost.localHousing=6;
+    outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
+    save.orbitalFleet={sector:0,ships:{scout:1,frigate:2,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
+    for (const faction of Object.values(save.factions)) faction.pactTurns=5;
+    localStorage.setItem(key,JSON.stringify(save));
+  });
+  await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#start-screen:not(.hidden)');
+  await page.locator('#choose-desktop').click();
+  await page.locator('#continue-game').click();
+  await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
+  await page.locator('.tab[data-tab="research"]').click({force:true});
+  const knowledgeBefore=Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,''));
+  await page.locator('#left-content button[data-tech="tactics"]').click();
+  assert.ok((await page.locator('#left-content').innerText()).includes('Squad coordination'));
+  assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-30);
+  console.log('PASS  research purchase enforces prerequisites and deducts research data');
+
+  await page.locator('.tab[data-tab="army"]').click({force:true});
+  const frigatesBefore=await page.locator('#left-content').locator('text=Vanguard frigate').locator('..').locator('strong').textContent().catch(()=>null);
+  const frigateButton=page.locator('#left-content button[data-build-ship="frigate"]');
+  assert.equal(await frigateButton.isDisabled(),false,'frigate should be buildable at the friendly shipyard');
+  await frigateButton.click();
+  assert.match(await page.locator('#toast').innerText(),/joins your independent fleet/i);
+  assert.notEqual(await page.locator('#left-content').locator('text=Vanguard frigate').locator('..').locator('strong').textContent().catch(()=>null),frigatesBefore);
+  console.log('PASS  orbital ship construction responds at a friendly shipyard');
+
+  const moveButton=page.locator('#left-content button[data-fleet-move="1"]');
+  assert.equal(await moveButton.isDisabled(),false,'friendly sector should be a valid fleet destination');
+  await moveButton.click();
+  assert.match(await page.locator('#left-content').innerText(),/Transferring between sectors/);
+  await page.locator('[data-speed="1"]').click();
+  await page.locator('#next-year').click();
+  await page.locator('#pause-btn').click();
+  await page.locator('.tab[data-tab="army"]').click({force:true});
+  assert.match(await page.locator('#left-content').innerText(),/Dust Flats/);
+  assert.equal(await page.locator('#left-content button[data-fleet-bombard="3"]').isDisabled(),false,'fleet should be strong enough to bombard the selected rival sector');
+  const missionTextBefore=await page.locator('#left-content').innerText();
+  await page.locator('#left-content button[data-fleet-bombard="3"]').click();
+  assert.match(await page.locator('#left-content').innerText(),/Bombardment en route/);
+  await page.locator('[data-speed="1"]').click();
+  await page.locator('#next-year').click();
+  await page.locator('#pause-btn').click();
+  await page.locator('.tab[data-tab="army"]').click({force:true});
+  assert.match(await page.locator('#left-content').innerText(),/On station/);
+  assert.doesNotMatch(await page.locator('#left-content').innerText(),/Bombardment en route/);
+  console.log('PASS  orbital fleet transfer and bombardment orders complete on the next cycle');
+
   assert.deepEqual(failures,[],'browser JavaScript errors: '+failures.join(' | '));
   console.log('PASS  no uncaught browser JavaScript or console errors');
 } finally {
