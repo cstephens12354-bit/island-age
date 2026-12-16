@@ -492,11 +492,22 @@ function init3D(){
   window.addEventListener('resize',resize3D);resize3D();
   let previous=0;function renderFrame(now){requestAnimationFrame(renderFrame);const dt=Math.min(.05,(now-previous)/1000||0);previous=now;world.rotation.y=orbit;for(let i=0;i<regionGroups.length;i++){if(regionGroups[i])regionGroups[i].rotation.y=Math.sin(now*.0006+i)*.012;}updateBattleVisuals(dt);updateOrbitalStrikeVisuals(dt);updateVillagers(dt);if(strategicFleetVisual)strategicFleetVisual.rotation.y=Math.sin(now*.0007)*.12;renderer.render(scene,camera);tickGame(dt);}requestAnimationFrame(renderFrame);
 }
+function factionBorderMaterial(region){
+ const colour=factionColour(region);
+ return new THREE.MeshStandardMaterial({color:colour,emissive:colour,emissiveIntensity:region.owner==='neutral'?.04:.22,roughness:.72,transparent:true,opacity:region.owner==='neutral'?.28:.88});
+}
 function createRegionVisual(i){
   const r=S.regions[i],x=((i%4)-1.5)*25.6,z=(Math.floor(i/4)-1.5)*25.6;
   const group=new THREE.Group();group.position.set(x,.96,z);group.scale.setScalar(1.25);group.userData.regionIndex=i;world.add(group);regionGroups[i]=group;
   const base=mesh(group,new THREE.BoxGeometry(19.68,.42,19.68),mat('sectorbase',0x55536b),0,0,0);base.userData.regionIndex=i;
   const pad=mesh(group,new THREE.BoxGeometry(19.12,.16,19.12),mat('sector'+i,factionColour(r)),0,.25,0);pad.userData.regionIndex=i;regionMeshes[i]=pad;
+  const ownershipBorder=new THREE.Group();ownershipBorder.name='sector-ownership-border';ownershipBorder.userData.regionIndex=i;
+  const borderMat=factionBorderMaterial(r);
+  box(ownershipBorder,0,.36,-9.54,19.28,.15,.15,borderMat);
+  box(ownershipBorder,0,.36,9.54,19.28,.15,.15,borderMat);
+  box(ownershipBorder,-9.54,.36,0,.15,.15,19.28,borderMat);
+  box(ownershipBorder,9.54,.36,0,.15,.15,19.28,borderMat);
+  group.add(ownershipBorder);
   // Flat selection outline: four narrow ground-level edges, never a vertical wall.
   const rim=new THREE.Group();rim.name='sector-selection';rim.userData.regionIndex=i;
   const edgeMat=mat('rim'+i,0xe3c98d);
@@ -568,7 +579,7 @@ function rebuildRegionDecor(i){
  }
 }
 function syncRegionVisual(i){
-  const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
+  const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ownership=g.children.find(c=>c.name==='sector-ownership-border');if(ownership){const old=ownership.children[0]?.material;const next=factionBorderMaterial(r);ownership.children.forEach(edge=>{edge.material=next;});if(old&&old!==next)old.dispose();}const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
   rebuildRegionDecor(i);createVillagers(i);createFleetVisual(i);
 }
 function resize3D(){if(!renderer||!camera)return;const aspect=Math.max(.35,window.innerWidth/Math.max(1,window.innerHeight));cameraViewHeight=Math.max(MAP_SCREEN_HEIGHT,MAP_SCREEN_WIDTH/aspect);cameraViewWidth=cameraViewHeight*aspect;camera.left=-cameraViewWidth/2;camera.right=cameraViewWidth/2;camera.top=cameraViewHeight/2;camera.bottom=-cameraViewHeight/2;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,displayMode==='mobile'?1.15:1.75));renderer.setSize(window.innerWidth,window.innerHeight);}
