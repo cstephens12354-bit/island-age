@@ -39,13 +39,15 @@ try {
   assert.equal((await page.locator('#pause-btn').innerText()).trim(),'▶');
   console.log('PASS  pause control stops the simulation');
 
-  for (const [tab,title] of [['build','Construction'],['research','Knowledge & discovery'],['army','Military command'],['diplomacy','Diplomacy & trade'],['overview','System overview']]) {
-    await page.locator('.tab[data-tab="'+tab+'"]').click({force:true});
+  for (const [index,title] of ['Construction','Knowledge & discovery','Military command','Diplomacy & trade','System overview'].entries()) {
+    const tab=page.locator('.tabs .tab').nth(index);
+    await tab.waitFor({state:'attached'});
+    await tab.click({force:true});
     assert.equal((await page.locator('#left-title').textContent()).trim(),title);
   }
   console.log('PASS  all five command tabs switch to the correct panel');
 
-  await page.locator('.tab[data-tab="overview"]').click({force:true});
+  await page.locator('.tabs .tab').first().click({force:true});
   assert.equal(await page.locator('#left-content').evaluate(e=>e.scrollTop),0,'switching tabs must reset the command panel scroll');
   const crewMetric=page.locator('#left-content .metric').filter({hasText:'Hydroponics crew'});
   const crewBefore=Number((await crewMetric.locator('strong').textContent()).trim());
