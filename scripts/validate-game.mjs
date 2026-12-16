@@ -57,7 +57,7 @@ const strongestAttackSelected=!!selectAttackSource && selectAttackSource(5,'play
 mockRegions[4].garrison=2;
 mockRegions[6].garrison=2;
 const weakAttackRejected=!!selectAttackSource && selectAttackSource(5,'player')===-1;
-const nextCampaignWorldsSource = game.match(/function nextCampaignWorlds\\(current,cleared\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const nextCampaignWorldsSource = game.match(/function nextCampaignWorlds\(current,cleared\)\{[\s\S]*?\n\}/)?.[0];
 const getNextCampaignWorlds = nextCampaignWorldsSource ? new Function(nextCampaignWorldsSource+'; return nextCampaignWorlds;')() : null;
 const branchingProgressionWorks = !!getNextCampaignWorlds && JSON.stringify(getNextCampaignWorlds(0,[0]))==='[1,2]' && JSON.stringify(getNextCampaignWorlds(2,[0,1,2]))==='[3,4,5]' && JSON.stringify(getNextCampaignWorlds(26,[24,25,26]))==='[27]';
 const checks = [
