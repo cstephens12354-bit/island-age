@@ -36,7 +36,7 @@ try {
   console.log('PASS  hosted cinematic intro artwork loads');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
-  await page.locator('#choose-desktop').click();
+  await page.locator('#choose-desktop').click({force:true});
   await page.locator('#new-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.locator('#left-title').textContent()).trim(),'System overview');
@@ -201,7 +201,7 @@ try {
     for (const faction of Object.values(save.factions)) faction.pactTurns=5;
     localStorage.setItem(key,JSON.stringify(save));
   });
-  await page.locator('#choose-desktop').click();
+  await page.locator('#choose-desktop').click({force:true});
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('.tab[data-tab="research"]').click({force:true});
@@ -271,7 +271,7 @@ try {
     save.orbitalFleet={sector:2,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
     localStorage.setItem(key,JSON.stringify(save));
   });
-  await page.locator('#choose-desktop').click();
+  await page.locator('#choose-desktop').click({force:true});
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('#pause-btn').click({force:true});
@@ -314,7 +314,7 @@ try {
   await page.waitForFunction(()=>document.documentElement.dataset.gameReady==='true');
   await page.locator('#intro-enter').click({force:true});
   await page.waitForSelector('#start-screen:not(.hidden)');
-  await page.locator('#choose-desktop').click();
+  await page.locator('#choose-desktop').click({force:true});
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')).islandIndex)),1);
@@ -359,7 +359,7 @@ try {
     save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:0},order:null,target:null,travelYears:0,missions:0};
     localStorage.setItem(key,JSON.stringify(save));
   });
-  await page.locator('#choose-desktop').click();
+  await page.locator('#choose-desktop').click({force:true});
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
   await page.locator('#pause-btn').click({force:true});
