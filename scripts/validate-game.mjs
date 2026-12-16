@@ -18,6 +18,8 @@ const checks = [
   ['construction checks local builders', /function renderBuild\(\)[\s\S]*?localJobs\?\.builders/.test(game)],
   ['claims save the campaign and transfer the troop mix', /function claimRegion[\s\S]*?setUnitMix\(sourceRegion,remaining\)[\s\S]*?saveGame\(false\)/.test(game)],
   ['reinforcement preserves troop composition and workforce', /function reinforceRegion[\s\S]*?setUnitMix\(from,remaining\)[\s\S]*?target\.localJobs\.soldiers/.test(game)],
+  ['food-shortage losses update military composition', /function removePopulation[\s\S]*?removeUnitCount\(remaining,1\)[\s\S]*?setUnitMix\(r,remaining\)/.test(game)],
+  ['rival garrison changes re-normalise unit mixes', game.includes('capital.r.garrison++;ensureUnitMix(capital.r);') && game.includes('ensureUnitMix(donor.r);ensureUnitMix(thin.r);')],
   ['the game script and stylesheet are referenced', html.includes('style.css?v=') && /game\.js\?v=\d+/.test(html)],
 ];
 
