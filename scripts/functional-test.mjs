@@ -63,11 +63,14 @@ try {
   }
   console.log('PASS  six command categories are independently accessible');
   await page.locator('.tabs .tab').nth(1).click({force:true});
-  assert.equal(await page.locator('[data-build-filter]').count(),3,'construction should expose three category filters');
+  assert.equal(await page.locator('[data-build-filter]').count(),4,'construction should expose four category filters');
   await page.locator('[data-build-filter="economy"]').click({force:true});
   assert.equal(await page.locator('#left-content [data-build]').count(),5,'economy filter should show five installations');
   await page.locator('[data-build-filter="military"]').click({force:true});
-  assert.equal(await page.locator('#left-content [data-build]').count(),5,'defence filter should show five installations');
+  assert.equal(await page.locator('#left-content [data-build]').count(),4,'defence filter should show four installations');
+  await page.locator('[data-build-filter="orbital"]').click({force:true});
+  assert.equal(await page.locator('#left-content [data-build]').count(),1,'orbital filter should show the Orbital Shipyard');
+  await page.locator('[data-build-filter="all"]').click({force:true});
   await page.locator('.tabs .tab').nth(2).click({force:true});
   assert.equal(await page.locator('[data-research-filter]').count(),2,'research should expose current epoch and full tree filters');
   await page.locator('[data-research-filter="all"]').click({force:true});
@@ -107,6 +110,21 @@ try {
   assert.equal(woodAfter,woodBefore-15);
   console.log('PASS  construction button spends the correct alloys and executes');
 
+  await page.locator('#sector-map-grid [data-sector="1"]').click({force:true});
+  await page.locator('#sector-content #sector-claim').click({force:true});
+  const outpostState=await page.evaluate(()=>JSON.parse(localStorage.getItem('dave-in-space-campaign-v1')));
+  assert.equal(outpostState.regions[1].owner,'player','adjacent neutral sector should be claimable');
+  assert.equal(outpostState.regions[1].localJobs.builders||0,0,'newly claimed outpost starts without a local engineer');
+  assert.ok(outpostState.regions[0].localJobs.builders>0,'home sector retains the empire engineering corps');
+  await page.locator('.tab[data-tab="build"]').click({force:true});
+  await page.locator('[data-build-filter="all"]').click({force:true});
+  const outpostFarm=page.locator('#left-content button[data-build="farm"]');
+  assert.equal(await outpostFarm.isDisabled(),false,'a friendly outpost can use engineers stationed elsewhere in the empire');
+  await outpostFarm.click({force:true});
+  assert.match(await page.locator('#sector-content').innerText(),/Hydroponics dome ×1/);
+  console.log('PASS  empire-wide engineers can build in a newly claimed sector');
+
+  await page.locator('#sector-map-grid [data-sector="0"]').click({force:true});
   await page.locator('.tab[data-tab="diplomacy"]').click({force:true});
   const foodBefore=Number((await page.locator('#res-food').textContent()).replace(/,/g,''));
   await page.locator('#left-content button[data-diplomacy="gift"][data-faction="iron"]').click();
@@ -182,11 +200,11 @@ try {
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
     const save=JSON.parse(localStorage.getItem(key));
-    save.age=1; save.epoch=1; save.tech=[];
+    save.age=2; save.epoch=2; save.tech=[];
     save.selected=0; save.paused=true;
     save.resources={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.regions[0].localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
-    save.regions[0].buildings.shipyard=1;
+    save.regions[0].buildings.shipyard=0;
     save.regions[0].garrison=6;
     save.regions[0].unitMix={militia:6,spearmen:0,archers:0,knights:0};
     save.regions[0].localPopulation=18;
@@ -194,8 +212,9 @@ try {
     const outpost=save.regions[1];
     outpost.owner='player'; outpost.faction='player'; outpost.garrison=1;
     outpost.unitMix={militia:1,spearmen:0,archers:0,knights:0};
-    outpost.localPopulation=2; outpost.localHousing=6;
-    outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:0,marines:1};
+    outpost.localPopulation=3; outpost.localHousing=6;
+    outpost.localJobs={farmers:1,woodcutters:0,miners:0,researchers:0,builders:1,marines:1};
+    save.regions[0].localJobs.builders=0;
     for (const region of save.regions) if(region.owner==='player') region.localStock={food:500,wood:500,stone:500,iron:200,knowledge:100};
     save.orbitalFleet={sector:0,ships:{scout:1,frigate:0,carrier:0,destroyer:10},order:null,target:null,travelYears:0,missions:0};
     for (const faction of Object.values(save.factions)) faction.pactTurns=5;
@@ -210,6 +229,14 @@ try {
   assert.ok((await page.locator('#left-content').innerText()).includes('Closed-loop hydroponics'));
   assert.equal(Number((await page.locator('#res-knowledge').textContent()).replace(/,/g,'')),knowledgeBefore-18);
   console.log('PASS  research purchase completes hydroponics and deducts research data');
+
+  await page.locator('.tab[data-tab="build"]').click({force:true});
+  await page.locator('[data-build-filter="orbital"]').click({force:true});
+  const shipyardButton=page.locator('#left-content button[data-build="shipyard"]');
+  assert.equal(await shipyardButton.isDisabled(),false,'age-two orbital shipyard should be buildable with engineers elsewhere in the empire');
+  await shipyardButton.click({force:true});
+  assert.match(await page.locator('#sector-content').innerText(),/Orbital shipyard ×1/);
+  console.log('PASS  orbital shipyard can be constructed using pooled engineering');
 
   await page.locator('.tab[data-tab="orbital"]').click({force:true});
   const scoutsBefore=await page.locator('#left-content').locator('text=Pathfinder scout').locator('..').locator('strong').textContent().catch(()=>null);

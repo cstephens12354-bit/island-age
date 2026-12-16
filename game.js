@@ -685,8 +685,11 @@ function guideTo(tab,selector){
 }
 function actionGuidance(button){
  if(button.dataset.build){
-  const r=S.regions[S.selected],b=buildings.find(x=>x.id===button.dataset.build);
-  if(r.owner==='player'&&(r.localJobs?.builders||0)<1)return {label:'Open workforce',run:()=>guideTo('overview','[data-job="builders"][data-delta="1"]')};
+  const b=buildings.find(x=>x.id===button.dataset.build);
+  if(empireBuilderCount()<1){
+   const crewSector=S.regions.findIndex(r=>r.owner==='player'&&(r.localPopulation||0)>totalAssigned(r.localJobs||{}));
+   return {label:'Assign an engineer',run:()=>{if(crewSector>=0)selectRegion(crewSector);guideTo('overview','[data-job="builders"][data-delta="1"]');}};
+  }
   if(b&&S.age<b.age)return {label:'Open research',run:()=>guideTo('research')};
  }
  if(button.dataset.tech){
@@ -714,13 +717,8 @@ function actionHint(button){
  const id=button.id||'',text=button.textContent||'',r=S.regions[S.selected];
  if(battleInProgress)return 'A battle is currently resolving. Commands are temporarily locked until the battle report appears.';
  if(button.dataset.build){
-  const b=buildings.find(x=>x.id===button.dataset.build);if(!b)return 'This construction is currently unavailable. Check the sector requirements.';
-  if(r.owner!=='player')return 'You can only build in a sector you control. Capture this sector first.';
-  if(S.age<b.age)return 'This structure requires the '+ageNames[b.age-1]+'. Advance your technology before building it.';
-  if((r.localJobs?.builders||0)<1)return 'You need at least one engineer assigned to construction in this sector. Open Overview and assign an engineer.';
-  if(Object.values(r.buildings||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0)>=16)return 'This sector has reached its 16-structure limit. Choose another sector.';
-  const missing=Object.entries(b.cost).filter(([k,v])=>(S.resources[k]||0)<v).map(([k,v])=>(resourceNames[k]||k)+': need '+v+', have '+fmt(S.resources[k]||0));
-  return missing.length?'Insufficient resources — '+missing.join('; ')+'. Gather more resources or wait for production.':'Construction is temporarily unavailable. Check that this sector is still under your control.';
+  const b=buildings.find(x=>x.id===button.dataset.build);
+  return constructionBlockReason(b,r)||'Construction is temporarily unavailable. Check that this sector is still under your control.';
  }
  if(button.dataset.tech){
   const t=techs.find(x=>x.id===button.dataset.tech);if(!t)return 'This research is unavailable.';
@@ -796,7 +794,13 @@ function findAdjacentFaction(index,faction){return findAdjacentOwner(index,'enem
 function factionState(regionOrId){const id=typeof regionOrId==='string'?regionOrId:regionOrId?.faction;return S.factions?.[id]||S.enemy;}
 function transferSource(index,owner){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>1).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
 function attackSource(index,owner='player'){return findAdjacentOwner(index,owner).map(i=>({i,g:S.regions[i].garrison||0})).filter(x=>x.g>=3).sort((a,b)=>b.g-a.g)[0]?.i??-1;}
-function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.resources[k]>=v);}
+function empireResourceAmount(resource){
+ return S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>sum+Math.max(0,Number(r.localStock?.[resource])||0),0);
+}
+function empireBuilderCount(){
+ return S.regions.filter(r=>r.owner==='player').reduce((sum,r)=>sum+Math.max(0,Math.floor(Number(r.localJobs?.builders)||0)),0);
+}
+function canAfford(cost){return Object.entries(cost).every(([k,v])=>empireResourceAmount(k)>=v);}
 function syncEmpireResources(){for(const key of Object.keys(S.resources)){S.resources[key]=S.regions.filter(r=>r.owner==='player').reduce((n,r)=>n+(r.localStock?.[key]||0),0);}}
 function syncWorkforceTotals(){
  const owned=S.regions.filter(r=>r.owner==='player');
@@ -836,8 +840,18 @@ function buildResourceSpendPlan(regions,cost){
  }
  return plan;
 }
+function constructionBlockReason(building,region=S.regions[S.selected]){
+ if(!building)return 'This installation is unavailable.';
+ if(!region||region.owner!=='player')return 'You can only build in a sector you control. Capture this sector first.';
+ if(S.age<building.age)return 'Requires the '+ageNames[building.age-1]+'. Advance your campaign era first.';
+ const slots=Object.values(region.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0);
+ if(slots>=16)return 'This sector has reached its 16-building limit. Choose another friendly sector.';
+ if(empireBuilderCount()<1)return 'You need at least one Engineer assigned anywhere in your empire. Open Overview in a friendly sector and assign an Engineer.';
+ const missing=Object.entries(building.cost).filter(([key,amount])=>empireResourceAmount(key)<amount)
+  .map(([key,amount])=>(resourceNames[key]||key)+': need '+amount+', have '+fmt(empireResourceAmount(key)));
+ return missing.length?'Insufficient empire resources — '+missing.join('; ')+'. Gather more resources or wait for production.':'';
+}
 function spend(cost){
- if(!canAfford(cost))return false;
  const plan=buildResourceSpendPlan(S.regions,cost);
  if(!plan)return false;
  for(const [resource,allocations] of Object.entries(plan)){
@@ -1164,13 +1178,20 @@ function renderOverview(){
 function renderBuild(){
  const selected=S.regions[S.selected],owned=selected.owner==='player';
  const economy=buildings.filter(b=>['house','farm','sawmill','quarry','mine'].includes(b.id));
- const military=buildings.filter(b=>!['house','farm','sawmill','quarry','mine'].includes(b.id));
- const groups={all:buildings,economy,military};
+ const orbital=buildings.filter(b=>b.id==='shipyard');
+ const military=buildings.filter(b=>!['house','farm','sawmill','quarry','mine','shipyard'].includes(b.id));
+ const groups={all:buildings,economy,military,orbital};
  const visible=groups[buildFilter]||buildings;
- const categoryTabs=[['all','All installations',buildings.length],['economy','Economy',economy.length],['military','Defence & military',military.length]];
- const filters='<div class="command-subtabs" role="group" aria-label="Filter construction options">'+categoryTabs.map(([id,label,count])=>'<button type="button" class="command-subtab '+(buildFilter===id?'active':'')+'" data-build-filter="'+id+'">'+label+' <span>'+count+'</span></button>').join('')+'</div>';
+ const categories=[['all','All',buildings.length],['economy','Economy',economy.length],['military','Defence',military.length],['orbital','Orbital',orbital.length]];
+ const filters='<div class="command-subtabs build-filters" role="group" aria-label="Filter construction options">'+categories.map(([id,label,count])=>'<button type="button" class="command-subtab '+(buildFilter===id?'active':'')+'" data-build-filter="'+id+'">'+label+' <span>'+count+'</span></button>').join('')+'</div>';
  const structureCount=Object.values(selected.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0);
- return '<div class="section-label">Construct in '+selected.name+'</div><p class="tiny">Choose a sector you control. Installations are local to that sector. '+(owned?'You have '+structureCount+' / 16 structure slots used.':'Capture this sector before constructing here.')+'</p>'+filters+'<div class="action-list">'+visible.map(b=>{const locked=S.age<b.age,afford=canAfford(b.cost),builders=(selected.localJobs?.builders||0)>0,full=structureCount>=16;return '<button class="action-card" data-build="'+b.id+'" '+(!owned||locked||!afford||!builders||full?'disabled':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(locked?' · Requires '+ageNames[b.age-1]:!builders?' · Assign a builder in this sector': '')+(full?' · Sector full':'')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';}).join('')+'</div><p class="tiny" style="margin-top:12px">Buildings require at least one assigned builder. Existing structures remain if a rival captures a region.</p>';
+ const engineers=empireBuilderCount();
+ const overview='<div class="construction-readiness"><div class="metric"><span>Engineers across your empire</span><strong>🛠️ '+engineers+'</strong></div><div class="metric"><span>Selected sector capacity</span><strong>'+structureCount+' / 16</strong></div><p class="tiny">'+(engineers?'Your engineers can construct in any friendly sector; resources are pooled across your empire.':'Assign at least one Engineer in Overview to unlock construction.')+'</p></div>';
+ const cards=visible.map(b=>{
+  const reason=constructionBlockReason(b,selected),blocked=!!reason;
+  return '<button class="action-card" data-build="'+b.id+'" '+(blocked?'disabled':'')+(blocked?' title="'+reason.replace(/"/g,'&quot;')+'"':'')+'><span class="art">'+b.icon+'</span><span class="copy"><b>'+b.name+'</b><small>'+b.desc+(reason?'<span class="build-blocker"> · '+reason+'</span>':'<span class="build-ready"> · Ready to build</span>')+'</small></span><span class="cost">'+costText(b.cost)+'</span></button>';
+ }).join('');
+ return '<div class="section-label">Construction yard · '+selected.name+'</div><p class="tiny">'+(owned?'Sector structures are built locally, using pooled empire stockpiles.':'Capture this sector before constructing here.')+'</p>'+overview+filters+'<div class="action-list">'+cards+'</div>';
 }
 function renderResearch(){
  const allEpochs=Array.from({length:9},(_,index)=>index+1);
@@ -1286,15 +1307,18 @@ function changeJob(job,delta){
  r.localJobs[job]+=delta;syncWorkforceTotals();syncRegionVisual(S.selected);renderAll();saveGame(false);
 }
 function buildStructure(id){
- const b=buildings.find(x=>x.id===id),r=S.regions[S.selected];if(!b||r.owner!=='player')return;
- const structureCount=Object.values(r.buildings||{}).reduce((sum,count)=>sum+Math.max(0,Number(count)||0),0);
- if(structureCount>=16){toast('This sector has reached its 16-building layout limit.');return;}
- if((r.localJobs?.builders||0)<1){toast('Assign at least one builder in this sector first.');return;}
- if(S.age<b.age){toast('You need '+ageNames[b.age-1]+' technology.');return;}
- if(!spend(b.cost)){toast('Not enough resources.');return;}
- r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;if(id==='house')r.localHousing=(r.localHousing||0)+6;
- if(id==='tower')r.defence+=1;if(id==='fortress')r.defence+=6;
- syncRegionVisual(S.selected);logEvent(b.icon+' '+b.name+' completed in '+r.name+'.','good');toast(b.name+' built in '+r.name+'.');renderAll();saveGame(false);
+ const b=buildings.find(x=>x.id===id),r=S.regions[S.selected];
+ const reason=constructionBlockReason(b,r);
+ if(reason){toast(reason,7000);return false;}
+ if(!spend(b.cost)){syncEmpireResources();renderAll();toast('Construction could not be completed. Check your empire stockpiles and try again.',7000);return false;}
+ r.buildings=r.buildings||{};r.buildings[id]=(r.buildings[id]||0)+1;
+ if(id==='house')r.localHousing=(r.localHousing||0)+6;
+ if(id==='tower')r.defence+=1;
+ if(id==='fortress')r.defence+=6;
+ syncRegionVisual(S.selected);
+ logEvent(b.icon+' '+b.name+' completed in '+r.name+'.','good');
+ toast(b.name+' built in '+r.name+'.');
+ renderAll();saveGame(false);return true;
 }
 function researchTech(id){
  const t=techs.find(x=>x.id===id);if(!t||S.tech.includes(id))return;
@@ -1642,7 +1666,13 @@ function selectCampaignWorld(index){
  next.forEach((r,i)=>{if(i===0){r.owner='player';r.faction='player';r.garrison=Math.min(8,Math.max(2,Math.floor(survivors*.2)));}else if(r.owner!=='enemy'){r.owner='neutral';r.faction='neutral';}});
  const people=survivors;next[0].localPopulation=people;next[0].localHousing=Math.max(24,people);
  const marines=Math.min(next[0].garrison,Math.max(1,Math.floor(people*.2)));
- next[0].localJobs={farmers:Math.min(4,Math.max(1,Math.floor(people*.25))),woodcutters:Math.min(2,Math.floor(people*.12)),miners:Math.min(2,Math.floor(people*.12)),researchers:Math.min(2,Math.floor(people*.1)),builders:Math.min(2,Math.floor(people*.12)),marines};
+ let crewRemaining=Math.max(0,people-marines);
+ const builders=Math.min(2,Math.max(1,Math.floor(people*.12)),crewRemaining);crewRemaining-=builders;
+ const farmers=Math.min(4,Math.max(1,Math.floor(people*.25)),crewRemaining);crewRemaining-=farmers;
+ const woodcutters=Math.min(2,Math.floor(people*.12),crewRemaining);crewRemaining-=woodcutters;
+ const miners=Math.min(2,Math.floor(people*.12),crewRemaining);crewRemaining-=miners;
+ const researchers=Math.min(2,Math.floor(people*.1),crewRemaining);
+ next[0].localJobs={farmers,woodcutters,miners,researchers,builders,marines};
  next[0].garrison=marines;next[0].unitMix={militia:marines,spearmen:0,archers:0,knights:0};
  next[0].localStock={food:Math.max(45,carry.food||0),wood:Math.max(25,carry.wood||0),stone:Math.max(20,carry.stone||0),iron:carry.iron||0,knowledge:carry.knowledge||0};
  S.islandIndex=index;S.epoch=Math.min(9,Math.floor(index/3)+1);S.islandName=islandName(index);S.age=Math.max(S.age,Math.min(4,S.epoch));S.year=1;S.selected=0;

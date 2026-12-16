@@ -468,3 +468,15 @@ body.mode-mobile #left-panel .tabs{grid-template-columns:repeat(3,minmax(0,1fr))
 .command-subtab span{display:inline-block;margin-left:4px;color:#d9edff;font-variant-numeric:tabular-nums}
 .command-subtab.active{border-color:#8acfff;background:linear-gradient(145deg,#294a70,#172c4a);color:#eef8ff;box-shadow:inset 0 0 0 1px #8dd8ff28}
 @media(max-width:700px){body.mode-mobile #left-panel .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.command-subtabs{gap:4px}.command-subtab{padding:8px 4px;font-size:9px}}
+
+
+/* Construction yard feedback: clearly distinguish blocked items from ready projects. */
+.command-subtabs.build-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.construction-readiness{margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(133,173,221,.22);border-radius:7px;background:rgba(20,34,59,.5)}
+.construction-readiness .metric{margin:4px 0;font-size:12px}
+.construction-readiness .tiny{margin:6px 0 0}
+.build-blocker{display:block;color:#e4b184;font-weight:650}
+.build-ready{display:block;color:#8ed8be;font-weight:650}
+.action-card:disabled{opacity:.72;cursor:not-allowed}
+.action-card:disabled .art{filter:grayscale(.45)}
+@media(max-width:520px){.command-subtabs.build-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
