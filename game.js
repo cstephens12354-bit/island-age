@@ -369,12 +369,8 @@ function init3D(){
   // A low energy perimeter ring frames the moon-sized tactical surface.
   const shore=mesh(world,new THREE.TorusGeometry(63.68,.34,7,112),new THREE.MeshStandardMaterial({color:0x63cbe8,emissive:0x164a6a,emissiveIntensity:.55,roughness:.35}),0,.96,0);shore.rotation.x=Math.PI/2;
   const orbitRing=mesh(world,new THREE.TorusGeometry(83,.12,5,144),new THREE.MeshStandardMaterial({color:0x718bd4,emissive:0x263a80,emissiveIntensity:.5,transparent:true,opacity:.72}),0,-.8,0);orbitRing.rotation.x=Math.PI/2;
-  const weather=new THREE.Group();weather.name='weather';scene.add(weather);
-  for(let i=0;i<6;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=mesh(cloud,new THREE.SphereGeometry(1.05+(j%2)*.25,9,7),new THREE.MeshStandardMaterial({color:0xd6e1df,transparent:true,opacity:.14,roughness:1}),j*.75,.1+(j%2)*.2,0);puff.scale.set(1.2,.35,.65);}cloud.position.set(-88+i*36,52+(i%3)*5.6,-72+(i%4)*40);weather.add(cloud);weatherClouds.push({cloud,speed:.35+(i%3)*.08});}
-  const dropCount=displayMode==='mobile'?90:180,dropPositions=new Float32Array(dropCount*3);
-  for(let i=0;i<dropCount;i++){dropPositions[i*3]=(Math.random()-.5)*144;dropPositions[i*3+1]=Math.random()*18+2;dropPositions[i*3+2]=(Math.random()-.5)*36;}
-  const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
-  weatherParticles=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb9d4dc,size:.045,transparent:true,opacity:0,depthWrite:false}));weather.add(weatherParticles);
+  // Airless lunar theatre: no weather system, only the distant starfield and orbital assets.
+  weatherParticles=null;
   // Meteor craters, mineral shards and low rubble make the surface read as an airless moon.
   for(let i=0;i<24;i++){
    const a=i*2.399,r=13+(i%6)*7,x=Math.cos(a)*r,z=Math.sin(a)*r,rad=.9+(i%4)*.35;
