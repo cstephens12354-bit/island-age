@@ -84,6 +84,52 @@ const planetThemes = [
  {name:'Ascendant Prime',sky:0x080d20,void:0x0b1530,giant:0xb39a60,bedrock:0x4c4a69,regolith:0x8981a4,ring:0xe9d18a,crystal:0xd8c6ff,rubble:0x595777,feature:'crystal'}
 ];
 function planetTheme(index=S.islandIndex){return planetThemes[clamp(Math.floor(index/3),0,8)]||planetThemes[0];}
+
+function createPlanetSurfaceTexture(theme){
+ const size=1024,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d');
+ const base=new THREE.Color(theme.regolith),deep=new THREE.Color(theme.bedrock),accent=new THREE.Color(theme.crystal);
+ const css=c=>c.getStyle();
+ ctx.fillStyle=css(base);ctx.fillRect(0,0,size,size);
+ const wash=ctx.createRadialGradient(360,330,30,512,512,760);
+ wash.addColorStop(0,css(base.clone().lerp(accent,.13)));wash.addColorStop(.62,css(base));wash.addColorStop(1,css(deep));
+ ctx.fillStyle=wash;ctx.fillRect(0,0,size,size);
+ let seed=(S.islandIndex+1)*7919+173;
+ const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ // Fine mineral scatter gives the planetary surface detail even when fully zoomed out.
+ for(let i=0;i<6200;i++){
+  const x=random()*size,y=random()*size,r=.35+random()*2.1;
+  ctx.globalAlpha=.08+random()*.2;ctx.fillStyle=random()>.52?'#e4e0c8':'#171b2c';
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ // Broad impact basins and their raised ejecta rims create readable planetary relief.
+ for(let i=0;i<34;i++){
+  const x=45+random()*(size-90),y=45+random()*(size-90),r=9+random()*46;
+  ctx.fillStyle='rgba(13,18,32,.10)';ctx.beginPath();ctx.ellipse(x,y,r,r*(.58+random()*.55),random()*Math.PI,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(226,225,205,.19)';ctx.lineWidth=1.5+random()*2;
+  ctx.beginPath();ctx.ellipse(x,y,r*1.06,r*(.62+random()*.55),0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(20,25,40,.17)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,r*.78,r*.48,0,0,Math.PI*2);ctx.stroke();
+ }
+ // Contour sweeps make the ground read as a sculpted moon rather than a flat colour.
+ for(let i=0;i<24;i++){
+  const cx=random()*size,cy=random()*size,rx=24+random()*135,ry=18+random()*95,rotation=random()*Math.PI;
+  for(let ring=0;ring<3;ring++){
+   ctx.beginPath();ctx.ellipse(cx,cy,rx+ring*7,ry+ring*5,rotation,random()*.2,Math.PI*1.7+random()*.25);
+   ctx.strokeStyle=ring===0?'rgba(17,24,39,.18)':'rgba(235,230,204,.10)';ctx.lineWidth=1.2;ctx.stroke();
+  }
+ }
+ // The four-by-four tactical grid is subtly etched into the planetary surface beneath the sector tiles.
+ const grid=[-51.2,-25.6,0,25.6,51.2].map(v=>(v+64)/128*size);
+ ctx.setLineDash([7,9]);ctx.lineWidth=2;ctx.strokeStyle='rgba(197,220,218,.19)';
+ grid.forEach(p=>{ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,size);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(size,p);ctx.stroke();});
+ ctx.setLineDash([]);ctx.lineWidth=3;ctx.strokeStyle='rgba(228,194,122,.18)';
+ ctx.strokeRect(grid[0],grid[0],grid[4]-grid[0],grid[4]-grid[0]);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+ if(renderer)texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ return texture;
+}
 function islandName(index){if(index===27)return 'Mother of Battles';const epoch=Math.floor(index/3),island=index%3;return islandNames[epoch][island];}
 
 const militaryUnits = [
@@ -129,7 +175,7 @@ function freshState(){
  };
 }
 let S = freshState();
-let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='',distantGiant=null;
+let scene,camera,renderer,world,raycaster,mouse,strategicFleetVisual=null,strategicFleetSignature='',distantGiant=null,planetSurfaceMesh=null;
 const orbitalStrikeVisuals=[];
 let regionMeshes=[],regionGroups=[],decorGroups=[],trees=[],fleetAnimations=[];
 let lastTick=performance.now(),tickAccumulator=0,toastTimer=0,dragging=false,dragStart=null,dragMoved=false,autoSaveTimer=0;
@@ -415,6 +461,7 @@ function init3D(){
   mesh(world,new THREE.CircleGeometry(128,80),mat('spaceVoid',theme.void),0,-2.2,0).rotation.x=-Math.PI/2;
   mesh(world,new THREE.CylinderGeometry(64.8,67.2,1.45,64),mat('lunarBedrock',theme.bedrock),0,-.1,0);
   mesh(world,new THREE.CylinderGeometry(64,64.4,.42,64),mat('lunarRegolith',theme.regolith),0,.72,0);
+  planetSurfaceMesh=mesh(world,new THREE.CircleGeometry(63.96,96),new THREE.MeshStandardMaterial({map:createPlanetSurfaceTexture(theme),roughness:1,metalness:0}),0,.936,0);planetSurfaceMesh.name='planet-surface-cartography';planetSurfaceMesh.rotation.x=-Math.PI/2;
   // A low energy perimeter ring frames the moon-sized tactical surface.
   const shore=mesh(world,new THREE.TorusGeometry(63.68,.34,7,112),new THREE.MeshStandardMaterial({color:theme.ring,emissive:theme.ring,emissiveIntensity:.25,roughness:.35}),0,.96,0);shore.name='planet-perimeter-ring';shore.rotation.x=Math.PI/2;
   const orbitRing=mesh(world,new THREE.TorusGeometry(83,.12,5,144),new THREE.MeshStandardMaterial({color:theme.ring,emissive:theme.ring,emissiveIntensity:.25,transparent:true,opacity:.72}),0,-.8,0);orbitRing.name='orbital-navigation-ring';orbitRing.rotation.x=Math.PI/2;
@@ -1386,6 +1433,7 @@ function applyPlanetTheme(){
  if(mats.spaceVoid)mats.spaceVoid.color.setHex(theme.void);
  if(mats.lunarBedrock)mats.lunarBedrock.color.setHex(theme.bedrock);
  if(mats.lunarRegolith)mats.lunarRegolith.color.setHex(theme.regolith);
+ if(planetSurfaceMesh){const previous=planetSurfaceMesh.material.map;planetSurfaceMesh.material.map=createPlanetSurfaceTexture(theme);planetSurfaceMesh.material.needsUpdate=true;if(previous)previous.dispose();}
  const perimeter=world?.getObjectByName('planet-perimeter-ring'),orbitRing=world?.getObjectByName('orbital-navigation-ring');
  if(perimeter){perimeter.material.color.setHex(theme.ring);perimeter.material.emissive.setHex(theme.ring);}
  if(orbitRing){orbitRing.material.color.setHex(theme.ring);orbitRing.material.emissive.setHex(theme.ring);}
