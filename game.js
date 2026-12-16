@@ -783,7 +783,7 @@ function renderSector(){
     const outlookClass=margin>=8?'good':margin>=-8?'':'enemy';
     action='<div class="divider"></div><div class="section-label">Battle forecast</div>'+
       (attackSrc<0?'<p class="tiny">You need at least three marines in a neighbouring friendly sector to launch an assault. Capture or reinforce a neighbouring region first.</p>':
-      '<div class="metric"><span>Launching from</span><strong>'+S.regions[src].name+'</strong></div>'+
+      '<div class="metric"><span>Launching from</span><strong>'+S.regions[attackSrc].name+'</strong></div>'+
       '<div class="metric"><span>Marines committed</span><strong>🛡️ '+marines+'</strong></div>'+
       '<div class="metric"><span>Estimated attack strength</span><strong>'+attackRating+'</strong></div>'+
       '<div class="metric"><span>Estimated enemy defence</span><strong>'+defenceRating+'</strong></div>'+
