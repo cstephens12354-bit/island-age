@@ -229,6 +229,7 @@ try {
   await page.locator('#pause-btn').click({force:true});
   assert.match(await page.locator('#context-action').innerText(),/Attack with 59 marines/);
   await page.locator('#context-action').click({force:true});
+  console.log('DEBUG battle start',await page.evaluate(()=>({toast:document.querySelector('#toast')?.innerText,report:document.querySelector('#message-screen')?.className,advanceDisabled:document.querySelector('#next-year')?.disabled})),failures);
   assert.equal(await page.locator('#next-year').isDisabled(),true,'cycle advance must lock during battle');
   assert.equal(await page.locator('#save-btn').isDisabled(),true,'saving must lock during battle');
   assert.equal(await page.locator('#menu-btn').isDisabled(),true,'menu actions must lock during battle');
