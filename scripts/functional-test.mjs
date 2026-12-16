@@ -131,6 +131,8 @@ try {
   await page.locator('#menu-desktop').click({force:true});
   await page.locator('#menu-resume').click({force:true});
 
+  await page.reload({waitUntil:'commit'});
+  await page.waitForSelector('#start-screen:not(.hidden)');
   // Reload a deliberately prepared mid-game save to exercise gated late-game controls.
   await page.evaluate(() => {
     const key='dave-in-space-campaign-v1';
@@ -154,8 +156,6 @@ try {
     for (const faction of Object.values(save.factions)) faction.pactTurns=5;
     localStorage.setItem(key,JSON.stringify(save));
   });
-  await page.reload({waitUntil:'commit'});
-  await page.waitForSelector('#start-screen:not(.hidden)');
   await page.locator('#choose-desktop').click();
   await page.locator('#continue-game').click();
   await page.waitForFunction(()=>document.querySelector('#start-screen').classList.contains('hidden'));
