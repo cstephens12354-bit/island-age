@@ -1405,7 +1405,7 @@ function loadData(data){
  applyPlanetTheme();syncWorkforceTotals();syncEmpireResources();S.regions.forEach((r,i)=>syncRegionVisual(i));renderAll();saveGame(false);if(S.pendingPlanetSelection)openCampaignMap();
 }
 function continueSaved(){
- try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
+ try{const raw=localStorage.getItem(SAVE_KEY);if(!raw){toast('No saved campaign found.');return false;}loadData(JSON.parse(raw));$('start-screen').classList.add('hidden');$('intro-screen').classList.add('hidden');toast('Campaign loaded.');return true;}catch(e){toast('Could not load save: '+e.message);return false;}
 }
 function exportSave(){
  const data=JSON.stringify(S,null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='dave-in-space-save.json';a.click();URL.revokeObjectURL(url);toast('Save exported.');
@@ -1413,7 +1413,7 @@ function exportSave(){
 function importSave(file){
  const reader=new FileReader();reader.onload=()=>{try{loadData(JSON.parse(reader.result));$('menu-screen').classList.add('hidden');toast('Save imported.');}catch(e){toast('Import failed: '+e.message);}};reader.readAsText(file);
 }
-function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
+function newCampaign(){S=freshState();S.paused=false;applyPlanetTheme();S.regions.forEach((r,i)=>syncRegionVisual(i));setTab('overview');renderAll();saveGame(false);$('start-screen').classList.add('hidden');$('intro-screen').classList.add('hidden');$('menu-screen').classList.add('hidden');toast('Your new planetary campaign begins.');logEvent('🌅 Your landing party has established its first outpost. The planet awaits.','good');}
 function setPaused(paused){if(S.pendingPlanetSelection&&!paused){openCampaignMap();toast('Choose your next planet before resuming the campaign.');return;}S.paused=paused;$('pause-btn').textContent=paused?'▶':'Ⅱ';if(paused)toast('Game paused.');}
 function wireUI(){
  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
