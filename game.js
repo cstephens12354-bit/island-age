@@ -297,12 +297,21 @@ function rebuildRegionDecor(i){
    if(age>=2)addWindmill(group,x+.58,z-.45,.68);
   }else if(type==='house')addHouse(group,x,z,.7,S.age>=3?0x665c55:S.age>=2?0x8a6848:0x985a47);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
   if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54,.34);}
-  // Small ground details scale with the region and keep unbuilt land from looking empty.
-  for(let k=0;k<7;k++){
-   const a=k*2.399,rad=.9+(k%3)*.25;
-   if(k%2===0)addGrassTuft(group,Math.cos(a)*rad,Math.sin(a)*rad,.55,.34);
-   else addRock(group,Math.cos(a)*rad,.46,Math.sin(a)*rad,.48,k%4===1?0x96958a:0x7f857a);
+  // Stronger sector identity: forests, cultivated ground and mineral outcrops are visible before construction.
+  if(r.resource==='wood'||r.type==='Forest'){
+   for(let k=0;k<11;k++){const a=k*2.399+.35,rad=1.05+(k%4)*.25;addTree(group,Math.cos(a)*rad,Math.sin(a)*rad,.62+(k%3)*.09,.34);}
+   for(let k=0;k<3;k++)addGrassTuft(group,-.22+k*.22,.25,.62,.34);
+  }else if(r.resource==='food'||r.type==='Farmland'||r.type==='Grassland'||r.type==='Homeland'){
+   for(let row=0;row<4;row++){const z=-1.55+row*.28;for(let col=0;col<5;col++){const x=-1.48+col*.22;addGrassTuft(group,x,z,.38,.34);}}
+   for(const side of [-1,1])for(let k=0;k<5;k++){const shrub=addTree(group,side*1.72,-1.35+k*.62,.28,.34);shrub.scale.setScalar(.72);}
+  }else if(r.resource==='stone'||r.resource==='iron'||r.type==='Highland'){
+   for(let k=0;k<9;k++){const a=k*2.399,rad=.85+(k%4)*.31;addRock(group,Math.cos(a)*rad,.43,Math.sin(a)*rad,.62+(k%3)*.12,r.resource==='iron'?0x777d7d:0x96958a);}
+   if(r.resource==='iron')for(let k=0;k<4;k++)addRock(group,-.42+k*.28,.45,.18,.42,0x565e60);
   }
+  const footpath=box(group,0,.355,1.55,1.12,.025,.28,mat('sectorpath',0xb39a70));
+  footpath.rotation.y=(i%2)*.08;
+  // Small ground details soften empty corners without obscuring buildings or workers.
+  for(let k=0;k<7;k++){const a=k*2.399,rad=1.65+(k%3)*.12;if(k%2===0)addGrassTuft(group,Math.cos(a)*rad,Math.sin(a)*rad,.48,.34);else addRock(group,Math.cos(a)*rad,.46,Math.sin(a)*rad,.38,k%4===1?0x96958a:0x7f857a);}
 }
 function syncRegionVisual(i){
   const r=S.regions[i];if(!regionMeshes[i])return;regionMeshes[i].material=mat('owner'+(r.faction||r.owner),factionColour(r));const g=regionGroups[i];if(g){const flag=g.children.find(c=>c.geometry&&c.geometry.type==='PlaneGeometry');if(flag)flag.material=mat('flagowner'+(r.faction||r.owner),factionColour(r));const ring=g.children.find(c=>c.name==='sector-selection');if(ring)ring.visible=i===S.selected;}
