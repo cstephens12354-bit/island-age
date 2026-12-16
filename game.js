@@ -189,9 +189,14 @@ function createVillagers(index){
   else if(role==='researchers')mesh(person,new THREE.BoxGeometry(.2,.14,.035),mat('researchBook',0x8c654a),.18,.34,.03);
   else if(role==='builders')mesh(person,new THREE.BoxGeometry(.18,.1,.12),mat('builderToolbox',0x9b7952),.19,.34,0);
   else if(role==='soldiers')mesh(person,new THREE.BoxGeometry(.2,.25,.07),mat('workerShield'+owner,owner==='player'?0x8eb7c8:0xc16d59),.17,.25,.03);
+  const carry=role==='farmers'||role==='woodcutters'||role==='miners'?mesh(person,new THREE.BoxGeometry(.16,.14,.13),mat('workerCargo',role==='farmers'?0xb18b55:role==='woodcutters'?0x8d6847:0x8c8d91),.02,.37,.16):null;
+  if(carry)carry.visible=false;
   group.add(person);
   const station={farmers:[-.82,.62],woodcutters:[-1.05,-.48],miners:[.92,-.55],researchers:[.1,-1.05],builders:[.95,.72],soldiers:[-.15,.95],idle:[.05,.15]}[role];
-  workerAnimations.push({region:index,person,legL,legR,armL,armR,phase:n*1.7,speed:.65+(n%3)*.12,role,stationX:station[0]+(n%2)*.22,stationZ:station[1]+Math.floor(n/2)*.16});
+  const homeX=station[0]+(n%2)*.22,homeZ=station[1]+Math.floor(n/2)*.16;
+  const workX=role==='farmers'?-1.28:role==='woodcutters'?-1.45:role==='miners'?1.35:role==='researchers'?.1:role==='builders'?1.35:homeX;
+  const workZ=role==='farmers'?1.05:role==='woodcutters'?-1.02:role==='miners'?-1.12:role==='researchers'?-1.45:role==='builders'?1.2:homeZ;
+  workerAnimations.push({region:index,person,legL,legR,armL,armR,carry,phase:n*.19,speed:.13+(n%3)*.012,role,homeX,homeZ,workX,workZ});
  }
 }
 function updateVillagers(dt){
@@ -206,12 +211,24 @@ function updateVillagers(dt){
  for(const c of weatherClouds){c.cloud.position.x+=c.speed*.0015;if(c.cloud.position.x>25)c.cloud.position.x=-25;}
  if(weatherParticles){const p=weatherParticles.geometry.attributes.position.array,rain=(Math.sin(clock*.12)+.35)>0.82;weatherParticles.material.opacity=rain?.28:0;for(let i=0;i<p.length;i+=3){p[i+1]-=rain?.16:.015;if(p[i+1]<0){p[i+1]=18+Math.random()*5;p[i]=(Math.random()-.5)*36;p[i+2]=(Math.random()-.5)*36;}}weatherParticles.geometry.attributes.position.needsUpdate=true;}
  for(const w of workerAnimations){
-  const t=performance.now()*.001*w.speed+w.phase;
-  const workCycle=t*.72+w.phase,step=Math.sin(workCycle*2.2);
-  w.person.position.set(w.stationX+Math.cos(workCycle)*.2,.39+Math.abs(step)*.025,w.stationZ+Math.sin(workCycle)*.16);
-  w.person.rotation.y=-workCycle+Math.PI/2;
-  w.legL.rotation.x=step*.22;w.legR.rotation.x=-step*.22;
-  const workSwing=Math.sin(t*4.2+w.phase)*.72;
+  const t=clock*w.speed+w.phase,cycle=(t%1+1)%1,step=Math.sin(t*16);
+  let x=w.homeX,z=w.homeZ,moving=false,heading=0;
+  if(['farmers','woodcutters','miners'].includes(w.role)){
+   if(cycle<.38){const p=cycle/.38;x=THREE.MathUtils.lerp(w.homeX,w.workX,p);z=THREE.MathUtils.lerp(w.homeZ,w.workZ,p);moving=true;heading=Math.atan2(w.workX-w.homeX,w.workZ-w.homeZ);}
+   else if(cycle<.58){x=w.workX;z=w.workZ;}
+   else if(cycle<.96){const p=(cycle-.58)/.38;x=THREE.MathUtils.lerp(w.workX,w.homeX,p);z=THREE.MathUtils.lerp(w.workZ,w.homeZ,p);moving=true;heading=Math.atan2(w.homeX-w.workX,w.homeZ-w.workZ);}
+   else{x=w.homeX;z=w.homeZ;}
+   if(w.carry)w.carry.visible=cycle>=.58&&cycle<.96;
+  }else if(w.role==='researchers'||w.role==='builders'){
+   x=w.homeX+Math.cos(t*2.1)*.16;z=w.homeZ+Math.sin(t*2.1)*.13;heading=-t*2.1;
+  }else if(w.role==='soldiers'){
+   x=w.homeX+Math.sin(t*1.1)*.13;z=w.homeZ+Math.cos(t*1.1)*.13;heading=-t*1.1;
+  }
+  w.person.position.set(x,.39+(moving?Math.abs(step)*.025:Math.abs(Math.sin(t*2))*.012),z);
+  w.person.rotation.y=moving?heading:heading;
+  const gait=moving?step*.42:Math.sin(t*3)*.08;
+  w.legL.rotation.x=gait;w.legR.rotation.x=-gait;
+  const workSwing=moving?-.1:Math.sin(t*4.2)*.42;
   w.armL.rotation.x=-.35+workSwing*.25;w.armR.rotation.x=.45-workSwing*.85;
  }
 }
