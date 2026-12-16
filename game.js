@@ -150,6 +150,19 @@ function addTower(parent,x,z,scale=1,colour=0x8d9b86){
  for(let i=0;i<8;i++){const a=i*Math.PI/4;box(g,Math.cos(a)*.31*scale,1.61*scale,Math.sin(a)*.31*scale,.15*scale,.22*scale,.15*scale,mat('battlement'+colour,colour));}
  g.position.set(x,.34,z);parent.add(g);return g;
 }
+function addFortificationWalls(parent,level=1){
+ const stoneAge=(S.age||1)>=3,material=mat(stoneAge?'fortWallStone':'fortWallTimber',stoneAge?0x898b80:0x79563b);
+ const cap=mat(stoneAge?'fortWallCapStone':'fortWallCapTimber',stoneAge?0xb1ad9d:0x9b7548);
+ const height=level>=2?0.72:0.48,thick=level>=2?0.19:0.14,half=1.98;
+ const run=(z,gate=false)=>{const gaps=gate?[[ -.55,-.12],[.12,.55]]:[[-1.72,1.72]];
+  for(const [start,end] of gaps){const length=end-start;box(parent,(start+end)/2,.37+height/2,z,length,height,thick,material);for(const x of [start,end])box(parent,x,.37+height+.07,z,.16,.14,thick+.04,cap);}
+  if(gate){for(const x of [-.55,.55]){box(parent,x,.37+height/2,z,.16,height+.12,.22,cap);for(let y=0;y<2;y++)box(parent,x,.37+height+.12+y*.14,z,.2,.1,.24,cap);}}
+ };
+ const side=(x)=>{box(parent,x,.37+height/2,0,thick,height,3.96,material);for(const z of [-half,half])box(parent,x,.37+height+.07,z,thick+.04,.14,.16,cap);};
+ run(-half,false);run(half,true);side(-half);side(half);
+ // Corner posts make the defensive line read clearly from the isometric camera.
+ for(const x of [-half,half])for(const z of [-half,half]){box(parent,x,.37+height+.12,z,.25,.24,.25,cap);}
+}
 function addFlag(parent,x,z,colour){mesh(parent,new THREE.CylinderGeometry(.035,.045,1.55,7),mat('flagpole',0xe0d7b9),x,1.65,z);const flag=mesh(parent,new THREE.PlaneGeometry(.78,.42),new THREE.MeshStandardMaterial({color:colour,side:THREE.DoubleSide,roughness:.85}),x+.35,2.05,z);flag.rotation.y=-.16;flagAnimations.push({flag,baseY:flag.rotation.y,phase:flagAnimations.length*.8});}
 function addWindmill(parent,x,z,scale=1){
  const g=new THREE.Group(),wood=mat('windmillWood',0x75553b);
@@ -311,6 +324,9 @@ function rebuildRegionDecor(i){
    addFarmAnimal(group,x-.53,z+.42,.72,'sheep');addFarmAnimal(group,x+.52,z+.4,.72,'cow');
    if(age>=2)addWindmill(group,x+.58,z-.45,.68);
   }else if(type==='house')addHouse(group,x,z,.7,S.age>=3?0x665c55:S.age>=2?0x8a6848:0x985a47);else if(type==='sawmill'){addHouse(group,x,z,.72,0x7c5942);box(group,x,.4,z+.45,.72,.18,.14,mat('timber',0x9c7a4f));}else if(type==='quarry'||type==='mine'){for(let k=0;k<3;k++)mesh(group,new THREE.DodecahedronGeometry(.2+k*.035,0),mat('ore'+k,type==='mine'?0x7b7771:0x99968d),x-.25+k*.22,.43,z+.15);}}});
+  // Fortified settlements gain a visible perimeter: palisades in the early ages, stone curtain walls later.
+  const wallLevel=(b.fortress||0)>0?2:((b.tower||0)>=2?1:0);
+  if(wallLevel)addFortificationWalls(group,wallLevel);
   if(n===0){for(let k=0;k<3;k++)addTree(group,-.55+k*.5,-.5+(k%2)*.4,.54,.34);}
   // Stronger sector identity: forests, cultivated ground and mineral outcrops are visible before construction.
   if(r.resource==='wood'||r.type==='Forest'){
